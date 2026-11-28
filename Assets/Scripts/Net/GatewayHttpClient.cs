@@ -23,30 +23,21 @@ namespace BuyuClient.Net
     }
 
     [Serializable]
-    public sealed class AssignGateRequest
+    public sealed class FishingRoomSummaryDto
     {
-        public uint zone_id;
-        public string account;
-        public string device_id;
-        public string queue_token;
+        public ulong room_id;
+        public uint sea_zone;
+        public string sea_name;
+        public int occupied_seats;
+        public int max_seats;
+        public uint min_bet;
+        public uint max_bet;
     }
 
     [Serializable]
-    public sealed class AssignGateResponse
+    public sealed class FishingRoomListResponse
     {
-        public const int CodeOk = 0;
-        public const int CodeQueueing = 100;
-
-        public int code;
-        public string gate_ip;
-        public uint gate_port;
-        public uint gate_ws_port;
-        public string token_payload;
-        public string token_signature;
-        public long token_deadline;
-        public string queue_token;
-        public long retry_after_ms;
-        public string error;
+        public FishingRoomSummaryDto[] rooms;
     }
 
     [Serializable]
@@ -70,14 +61,15 @@ namespace BuyuClient.Net
         public string battle_host;
         public uint battle_tcp_port;
         public uint battle_ws_port;
+        public bool battle_ws_tls;
         public string ticket_payload;
         public string ticket_signature;
         public long ticket_deadline_sec;
     }
 
     /// <summary>
-    /// HTTP client for gateway_node / buyu_fishing HTTP match endpoints (:8081).
-    /// Works identically on PC/Mobile and WebGL2 mini-games via UnityWebRequest.
+    /// HTTP client for buyu-fishing-server match/room endpoints (:8081).
+    /// Uses UnityWebRequest across all 5 platforms: PC, Android, iOS, WebGL, WeChat Mini-Game.
     /// </summary>
     public sealed class GatewayHttpClient
     {
@@ -90,26 +82,33 @@ namespace BuyuClient.Net
 
         public IEnumerator GetServerList(Action<ServerListResponse> onOk, Action<string> onError)
         {
-            using var req = UnityWebRequest.Get($"{_baseUrl}/api/server-list");
-            req.timeout = 10;
-            yield return req.SendWebRequest();
-
-            if (req.result != UnityWebRequest.Result.Success)
-            {
-                onError?.Invoke(req.error);
-                yield break;
-            }
-            onOk?.Invoke(JsonUtility.FromJson<ServerListResponse>(req.downloadHandler.text));
+            yield return GetJson($"{_baseUrl}/api/server-list", onOk, onError);
         }
 
-        public IEnumerator AssignGate(AssignGateRequest payload, Action<AssignGateResponse> onOk, Action<string> onError)
+        public IEnumerator GetRooms(uint seaZoneFilter, Action<FishingRoomListResponse> onOk, Action<string> onError)
         {
-            yield return PostJson($"{_baseUrl}/api/assign-gate", payload, onOk, onError);
+            string url = seaZoneFilter > 0
+                ? $"{_baseUrl}/api/fishing/rooms?sea_zone={seaZoneFilter}"
+                : $"{_baseUrl}/api/fishing/rooms";
+            yield return GetJson(url, onOk, onError);
         }
 
         public IEnumerator JoinSea(JoinSeaHttpRequest payload, Action<JoinSeaHttpResponse> onOk, Action<string> onError)
         {
             yield return PostJson($"{_baseUrl}/api/fishing/join-sea", payload, onOk, onError);
+        }
+
+        private static IEnumerator GetJson<TResp>(string url, Action<TResp> onOk, Action<string> onError)
+        {
+            using var req = UnityWebRequest.Get(url);
+            req.timeout = 10;
+            yield return req.SendWebRequest();
+            if (req.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(req.error);
+                yield break;
+            }
+            onOk?.Invoke(JsonUtility.FromJson<TResp>(req.downloadHandler.text));
         }
 
         private static IEnumerator PostJson<TReq, TResp>(string url, TReq payload, Action<TResp> onOk, Action<string> onError)

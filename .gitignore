@@ -12,6 +12,10 @@
 /Assets/AddressableAssetsData/*/*.bin*
 /Assets/StreamingAssets/aa.meta
 /Assets/StreamingAssets/aa/*
+/Assets/StreamingAssets/BuyuArt/
+/Assets/StreamingAssets/BuyuArt.meta
+/Assets/Resources/Buyu/Fonts/
+/Assets/Resources/Buyu/Fonts.meta
 
 /.vs/
 /.vscode/

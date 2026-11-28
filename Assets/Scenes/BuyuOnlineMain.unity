@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &34569722
+--- !u!1 &589100902
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 34569725}
-  - component: {fileID: 34569724}
-  - component: {fileID: 34569723}
+  - component: {fileID: 589100905}
+  - component: {fileID: 589100904}
+  - component: {fileID: 589100903}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: Untagged
@@ -137,21 +137,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &34569723
+--- !u!81 &589100903
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 34569722}
+  m_GameObject: {fileID: 589100902}
   m_Enabled: 1
---- !u!20 &34569724
+--- !u!20 &589100904
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 34569722}
+  m_GameObject: {fileID: 589100902}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -196,13 +196,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &34569725
+--- !u!4 &589100905
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 34569722}
+  m_GameObject: {fileID: 589100902}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -211,7 +211,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &985692442
+--- !u!1 &1357316628
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -219,9 +219,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 985692445}
-  - component: {fileID: 985692444}
-  - component: {fileID: 985692443}
+  - component: {fileID: 1357316631}
+  - component: {fileID: 1357316630}
+  - component: {fileID: 1357316629}
   m_Layer: 0
   m_Name: BuyuOnlineApp
   m_TagString: Untagged
@@ -229,13 +229,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &985692443
+--- !u!114 &1357316629
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 985692442}
+  m_GameObject: {fileID: 1357316628}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9776a10a941ecb743b1509b933aae30e, type: 3}
@@ -244,13 +244,14 @@ MonoBehaviour:
   devPlayerId: 0
   devDisplayName: "\u9752\u4E91\u6E14\u4ED9"
   devPortraitIndex: 0
---- !u!114 &985692444
+  runtimeArtCdnBaseUrl: 
+--- !u!114 &1357316630
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 985692442}
+  m_GameObject: {fileID: 1357316628}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc65c693cff9ee244a9bca84fea17c1d, type: 3}
@@ -258,13 +259,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyuClient::BuyuClient.Net.BuyuSessionCoordinator
   gatewayHttpBaseUrl: http://127.0.0.1:8081
   preferWebSocketOnNative: 0
---- !u!4 &985692445
+--- !u!4 &1357316631
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 985692442}
+  m_GameObject: {fileID: 1357316628}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -277,5 +278,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 34569725}
-  - {fileID: 985692445}
+  - {fileID: 589100905}
+  - {fileID: 1357316631}
