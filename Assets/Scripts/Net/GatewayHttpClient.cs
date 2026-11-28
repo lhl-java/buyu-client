@@ -49,9 +49,35 @@ namespace BuyuClient.Net
         public string error;
     }
 
+    [Serializable]
+    public sealed class JoinSeaHttpRequest
+    {
+        public ulong player_id;
+        public string display_name;
+        public uint portrait_index;
+        public uint sea_zone;
+        public ulong preferred_room_id;
+    }
+
+    [Serializable]
+    public sealed class JoinSeaHttpResponse
+    {
+        public int code;
+        public string error;
+        public ulong room_id;
+        public uint sea_zone;
+        public uint seat_index;
+        public string battle_host;
+        public uint battle_tcp_port;
+        public uint battle_ws_port;
+        public string ticket_payload;
+        public string ticket_signature;
+        public long ticket_deadline_sec;
+    }
+
     /// <summary>
-    /// HTTP client for xuanming-server-mmo Java gateway_node (:8081).
-    /// Supports both native and WebGL2 (UnityWebRequest).
+    /// HTTP client for gateway_node / buyu_fishing HTTP match endpoints (:8081).
+    /// Works identically on PC/Mobile and WebGL2 mini-games via UnityWebRequest.
     /// </summary>
     public sealed class GatewayHttpClient
     {
@@ -78,10 +104,20 @@ namespace BuyuClient.Net
 
         public IEnumerator AssignGate(AssignGateRequest payload, Action<AssignGateResponse> onOk, Action<string> onError)
         {
+            yield return PostJson($"{_baseUrl}/api/assign-gate", payload, onOk, onError);
+        }
+
+        public IEnumerator JoinSea(JoinSeaHttpRequest payload, Action<JoinSeaHttpResponse> onOk, Action<string> onError)
+        {
+            yield return PostJson($"{_baseUrl}/api/fishing/join-sea", payload, onOk, onError);
+        }
+
+        private static IEnumerator PostJson<TReq, TResp>(string url, TReq payload, Action<TResp> onOk, Action<string> onError)
+        {
             string json = JsonUtility.ToJson(payload);
             byte[] body = Encoding.UTF8.GetBytes(json);
 
-            using var req = new UnityWebRequest($"{_baseUrl}/api/assign-gate", UnityWebRequest.kHttpVerbPOST);
+            using var req = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST);
             req.uploadHandler = new UploadHandlerRaw(body);
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
@@ -93,7 +129,7 @@ namespace BuyuClient.Net
                 onError?.Invoke(req.error);
                 yield break;
             }
-            onOk?.Invoke(JsonUtility.FromJson<AssignGateResponse>(req.downloadHandler.text));
+            onOk?.Invoke(JsonUtility.FromJson<TResp>(req.downloadHandler.text));
         }
     }
 }

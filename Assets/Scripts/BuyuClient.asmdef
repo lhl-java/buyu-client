@@ -1,7 +1,9 @@
 {
     "name": "BuyuClient",
     "rootNamespace": "BuyuClient",
-    "references": [],
+    "references": [
+        "UnityEngine.UI"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
