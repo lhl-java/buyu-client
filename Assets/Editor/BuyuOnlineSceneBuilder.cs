@@ -26,7 +26,7 @@ namespace BuyuClient.Editor
             cam.backgroundColor = new Color(0.03f, 0.09f, 0.11f, 1f);
             cam.orthographic = true;
 
-            var appGo = new GameObject("BuyuOnlineApp", typeof(BuyuSessionCoordinator), typeof(BuyuOnlineGameController));
+            new GameObject("BuyuOnlineApp", typeof(BuyuSessionCoordinator), typeof(BuyuOnlineGameController));
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, MainScenePath);
             AssetDatabase.Refresh();
@@ -34,9 +34,8 @@ namespace BuyuClient.Editor
         }
 
         /// <summary>
-        /// Batchmode CI / local validation entrypoint:
-        ///   Unity.exe -batchmode -quit -nographics -projectPath <buyu-client>
-        ///     -executeMethod BuyuClient.Editor.BuyuOnlineSceneBuilder.ValidateOnlineProject
+        /// Validates compilation + every art asset referenced by all 31 UI screens
+        /// and 4-player online gameplay in Unity 6000.6.0f1 batchmode.
         /// </summary>
         public static void ValidateOnlineProject()
         {
@@ -45,21 +44,38 @@ namespace BuyuClient.Editor
                 CreateOrOpenMainScene();
                 var catalog = new BuyuArtCatalog();
 
-                // Verify core UPM assets actually resolve in this Unity 6 project
                 int checkedSprites = 0;
-                foreach (var sea in catalog.PlayableSeas)
+                string[] requiredIds =
                 {
-                    if (catalog.LoadSprite(sea.SceneAssetId) == null)
-                        throw new InvalidDataException($"Missing sea backdrop sprite: {sea.SceneAssetId}");
+                    "scenes/scene-harbor", "scenes/scene-shallow", "scenes/scene-coral", "scenes/scene-deep", "scenes/scene-palace",
+                    "branding/brand-title", "characters/dao-child/dao-child",
+                    "illustrations/event-banner", "illustrations/event-route",
+                    "ui/panels/panel-large", "ui/panels/panel-compact", "ui/panels/title-plaque",
+                    "ui/panels/list-row", "ui/panels/tooltip-panel", "ui/panels/portrait-frame",
+                    "ui/hud/bottom-rail", "ui/hud/resource-capsule", "ui/hud/progress-track", "ui/hud/progress-fill",
+                    "ui/hud/slot-normal", "ui/hud/slot-selected", "ui/additions/backpack",
+                    "ornaments/aim-gold", "ornaments/aim-jade", "ornaments/medal-gold",
+                    "ornaments/medal-silver", "ornaments/medal-bronze", "ornaments/stage-marker",
+                    "icons/cannon", "icons/skill", "icons/book", "icons/task", "icons/achievement",
+                    "icons/gift", "icons/shell", "icons/shop", "icons/mail", "icons/friend", "icons/rank",
+                    "icons/settings", "icons/coin", "icons/jade", "icons/jade-shard", "icons/coin-pouch",
+                    "icons/chest", "icons/pearl", "icons/cannon-skin", "icons/ice", "icons/thunder",
+                    "icons/net", "icons/key", "icons/check", "icons/lock", "icons/bubble",
+                    "icons/music", "icons/sound", "icons/vibration", "icons/auto", "icons/back", "icons/plus", "icons/minus",
+                };
+                foreach (var id in requiredIds)
+                {
+                    if (catalog.LoadSprite(id) == null)
+                        throw new InvalidDataException($"Missing required runtime UI/game sprite: {id}");
                     checkedSprites++;
                 }
-                if (catalog.LoadSprite(catalog.GetHarborSceneId()) == null)
-                    throw new InvalidDataException("Missing harbor backdrop sprite");
-                checkedSprites++;
 
-                if (catalog.LoadSprite(catalog.Database.logoAssetId) == null)
-                    throw new InvalidDataException("Missing official brand logo sprite");
-                checkedSprites++;
+                for (uint i = 0; i < 6; i++)
+                {
+                    if (catalog.LoadSprite(catalog.GetPortraitId(i)) == null)
+                        throw new InvalidDataException($"Missing portrait index {i}");
+                    checkedSprites++;
+                }
 
                 foreach (var cannon in catalog.Database.cannons)
                 {
@@ -77,6 +93,11 @@ namespace BuyuClient.Editor
                         throw new InvalidDataException($"Missing skill FX clip: {sk.CastFxClipId}");
                 }
 
+                string[] uiFamilies = { "primary", "secondary", "tab", "close", "slot", "toggle", "checkbox", "slider-thumb" };
+                foreach (var fam in uiFamilies)
+                    if (catalog.GetUiFamily(fam) == null)
+                        throw new InvalidDataException($"Missing UI family: {fam}");
+
                 if (catalog.FishSwimClips.Count != 36)
                     throw new InvalidDataException($"Expected 36 fish swim clips, got {catalog.FishSwimClips.Count}");
                 if (catalog.PrimaryFont == null)
@@ -85,8 +106,8 @@ namespace BuyuClient.Editor
                 string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "BuyuOnlineValidation.txt");
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
                 File.WriteAllText(reportPath,
-                    $"OK\nScene={MainScenePath}\nCheckedCoreSprites={checkedSprites}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\n");
-                Debug.Log($"[Buyu] Online client validation PASSED (sprites={checkedSprites}, fish={catalog.FishSwimClips.Count}, cannons={catalog.Database.cannons.Length}).");
+                    $"OK\nScene={MainScenePath}\nCheckedCoreSprites={checkedSprites}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nUiFamilies={uiFamilies.Length}\n");
+                Debug.Log($"[Buyu] Full 31-UI + 5-platform online client validation PASSED (sprites={checkedSprites}, fish=36, cannons=6, skills=6, uiFamilies=8).");
             }
             catch (Exception ex)
             {

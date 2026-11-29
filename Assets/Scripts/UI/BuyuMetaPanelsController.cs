@@ -1,0 +1,888 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Buyu;
+using BuyuClient.Art;
+using BuyuClient.Fishing;
+using BuyuClient.Net;
+using BuyuClient.Proto.Fishing;
+using UnityEngine;
+using UnityEngine.UI;
+using DomainSeaZone = BuyuClient.Fishing.FishingSeaZone;
+
+namespace BuyuClient.UI
+{
+    /// <summary>
+    /// Production UI controller implementing all meta-game & utility screens
+    /// mapped to buyu-image's 31-screen suite:
+    ///   04-rooms, 06-cannons, 07-upgrade, 08-skills, 09-encyclopedia,
+    ///   10-fish-detail, 11-bag, 12-item-use, 13-tasks, 14-achievements,
+    ///   15-signin, 16-events, 17-event-detail, 18-shop, 19-purchase,
+    ///   20-mail, 21-friends, 22-ranking, 23-profile, 24-settings, 25-help,
+    ///   26-settlement, plus 27-rewards, 29-dialogs, 30-empty-states.
+    /// </summary>
+    public sealed class BuyuMetaPanelsController
+    {
+        private readonly MonoBehaviour _host;
+        private readonly Transform _overlayRoot;
+        private readonly BuyuArtCatalog _catalog;
+        private readonly BuyuMetaApiClient _metaApi;
+        private readonly GatewayHttpClient _gatewayApi;
+        private readonly Func<PlayerProfileDto> _getProfile;
+        private readonly Action<PlayerProfileDto> _setProfile;
+        private readonly Func<List<ShopItemDto>> _getShop;
+        private readonly Action<DomainSeaZone, ulong> _enterSeaOnline;
+        private readonly Func<bool> _getPreferWebSocket;
+        private readonly Action<bool> _setPreferWebSocket;
+        private readonly Action<string> _toast;
+
+        private RectTransform _activeModal;
+        private RectTransform _activeSubModal;
+
+        private bool _musicOn = true;
+        private bool _sfxOn = true;
+        private bool _vibrateOn = true;
+
+        public BuyuMetaPanelsController(
+            MonoBehaviour host,
+            Transform overlayRoot,
+            BuyuArtCatalog catalog,
+            BuyuMetaApiClient metaApi,
+            GatewayHttpClient gatewayApi,
+            Func<PlayerProfileDto> getProfile,
+            Action<PlayerProfileDto> setProfile,
+            Func<List<ShopItemDto>> getShop,
+            Action<DomainSeaZone, ulong> enterSeaOnline,
+            Func<bool> getPreferWebSocket,
+            Action<bool> setPreferWebSocket,
+            Action<string> toast)
+        {
+            _host = host;
+            _overlayRoot = overlayRoot;
+            _catalog = catalog;
+            _metaApi = metaApi;
+            _gatewayApi = gatewayApi;
+            _getProfile = getProfile;
+            _setProfile = setProfile;
+            _getShop = getShop;
+            _enterSeaOnline = enterSeaOnline;
+            _getPreferWebSocket = getPreferWebSocket;
+            _setPreferWebSocket = setPreferWebSocket;
+            _toast = toast;
+        }
+
+        public void CloseAll()
+        {
+            CloseSubModal();
+            if (_activeModal != null)
+            {
+                UnityEngine.Object.Destroy(_activeModal.gameObject);
+                _activeModal = null;
+            }
+        }
+
+        private void CloseSubModal()
+        {
+            if (_activeSubModal != null)
+            {
+                UnityEngine.Object.Destroy(_activeSubModal.gameObject);
+                _activeSubModal = null;
+            }
+        }
+
+        private RectTransform OpenWindow(string title, bool large, out RectTransform body)
+        {
+            CloseAll();
+            _activeModal = BuyuUiToolkit.CreateModalWindow(_overlayRoot, _catalog, title, large, CloseAll, out body);
+            return _activeModal;
+        }
+
+        // ==================== 04-rooms ====================
+        public void OpenRoomsPanel(DomainSeaZone initialSea = DomainSeaZone.ShallowShores)
+        {
+            OpenWindow("渔场与多人房间", true, out var body);
+            var seas = _catalog.PlayableSeas;
+            for (int i = 0; i < seas.Count; i++)
+            {
+                var s = seas[i];
+                var btn = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", s.Title,
+                    new Vector2(0.14f + i * 0.24f, 0.93f), Vector2.zero, () => OpenRoomsPanel(s.Zone), 0.78f);
+                btn.Selected = s.Zone == initialSea;
+            }
+
+            var spec = _catalog.GetSeaSpec(initialSea);
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.14f), new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
+
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", $"快速入桌 · {spec.Title}",
+                new Vector2(0.5f, 0.06f), Vector2.zero, () => { CloseAll(); _enterSeaOnline(initialSea, 0); }, 0.82f);
+
+            var loading = BuyuUiToolkit.CreateText(list, "Loading", _catalog.PrimaryFont, "正在刷新实时在线房间...", 22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            loading.gameObject.AddComponent<LayoutElement>().preferredHeight = 60f;
+
+            _host.StartCoroutine(_gatewayApi.GetRooms((uint)initialSea, resp =>
+            {
+                if (list == null) return;
+                UnityEngine.Object.Destroy(loading.gameObject);
+                if (resp?.rooms == null || resp.rooms.Length == 0)
+                {
+                    BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/bubble", $"当前 {spec.Title} 暂无活跃房间，点击下方“快速入桌”即可开新桌等待道友加入！");
+                    return;
+                }
+                foreach (var r in resp.rooms)
+                {
+                    var row = BuyuUiToolkit.CreateListRow(list, _catalog, 92f);
+                    var thumb = BuyuUiToolkit.CreateImage(row, "Thumb", _catalog.LoadSprite(spec.SceneAssetId));
+                    thumb.rectTransform.anchorMin = thumb.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                    thumb.rectTransform.anchoredPosition = new Vector2(82f, 0f);
+                    thumb.rectTransform.sizeDelta = new Vector2(116f, 66f);
+
+                    var info = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont,
+                        $"房间 #{r.room_id} · {r.sea_name}   ({r.occupied_seats}/{r.max_seats} 人)   倍率 {r.min_bet}-{r.max_bet}x",
+                        23, BuyuUiToolkit.DarkInk);
+                    info.rectTransform.anchorMin = new Vector2(0f, 0f);
+                    info.rectTransform.anchorMax = new Vector2(0.75f, 1f);
+                    info.rectTransform.offsetMin = new Vector2(160f, 8f);
+                    info.rectTransform.offsetMax = new Vector2(-10f, -8f);
+
+                    ulong rid = r.room_id;
+                    bool full = r.occupied_seats >= r.max_seats;
+                    var joinBtn = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "primary", full ? "已满" : "加入同桌",
+                        new Vector2(0.89f, 0.5f), Vector2.zero, () => { CloseAll(); _enterSeaOnline(initialSea, rid); }, 0.62f);
+                    joinBtn.Interactable = !full;
+                }
+            },
+            err =>
+            {
+                if (loading != null) loading.text = $"离线或未连接战斗服 ({err})，点击下方可直接尝试联机";
+            }));
+        }
+
+        // ==================== 06-cannons + 07-upgrade ====================
+        public void OpenCannonsPanel()
+        {
+            OpenWindow("仙炮与升阶", true, out var body);
+            var prof = _getProfile();
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            for (int i = 0; i < _catalog.Database.cannons.Length; i++)
+            {
+                var art = _catalog.Database.cannons[i];
+                uint cid = (uint)(i + 1);
+                var st = prof.cannons.FirstOrDefault(c => c.cannon_id == cid) ??
+                         new CannonStateDto { cannon_id = cid, name = art.name, unlocked = cid == 1, level = 1 };
+
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 112f);
+                var icon = BuyuUiToolkit.CreateImage(row, "CannonBarrel", _catalog.LoadSprite(art.barrelAssetId));
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(72f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(76f, 84f);
+
+                string status = st.unlocked
+                    ? (prof.equipped_cannon == cid ? $"【已装备】Lv.{st.level} · 捕获威力 +{st.power_pct}%" : $"已解锁 · Lv.{st.level} · 威力 +{st.power_pct}%")
+                    : "未解锁（消耗灵币 + 灵玉碎片解锁）";
+                var txt = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont, $"{art.name}\n{status}", 22, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.62f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(130f, 8f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -8f);
+
+                if (!st.unlocked)
+                {
+                    BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "primary", "解锁装备",
+                        new Vector2(0.84f, 0.5f), Vector2.zero, () => CallProfileAction(_metaApi.UnlockCannon(prof.player_id, cid, null, null), () =>
+                        {
+                            _host.StartCoroutine(_metaApi.UnlockCannon(prof.player_id, cid, r => HandleProfileReply(r, $"已解锁并装备 {art.name}！", OpenCannonsPanel), e => _toast(e)));
+                        }), 0.65f);
+                }
+                else
+                {
+                    BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "secondary", "装备",
+                        new Vector2(0.72f, 0.5f), Vector2.zero, () =>
+                        {
+                            _host.StartCoroutine(_metaApi.UnlockCannon(prof.player_id, cid, r => HandleProfileReply(r, $"已切换 {art.name}", OpenCannonsPanel), e =>
+                            {
+                                prof.equipped_cannon = cid;
+                                _setProfile(prof);
+                                OpenCannonsPanel();
+                            }));
+                        }, 0.58f);
+
+                    BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "primary", $"升阶 Lv.{st.level + 1}",
+                        new Vector2(0.90f, 0.5f), Vector2.zero, () =>
+                        {
+                            _host.StartCoroutine(_metaApi.UpgradeCannon(prof.player_id, cid, r => HandleProfileReply(r, $"{art.name} 升阶成功！", OpenCannonsPanel), e => _toast(e)));
+                        }, 0.62f);
+                }
+            }
+        }
+
+        // ==================== 08-skills ====================
+        public void OpenSkillsPanel()
+        {
+            OpenWindow("六大仙法技能", true, out var body);
+            var prof = _getProfile();
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            string[] descs =
+            {
+                "全桌 4 人同步冰封鱼群 5 秒，Boss 与大鱼停止游动",
+                "释放道家雷网，连锁电击并直接结算多条高倍灵鱼",
+                "召唤“聚鱼灵阵”阵型鱼潮，全桌齐射大丰收",
+                "开启黄金追踪锁鱼环，炮弹自动寻的锁定目标鱼",
+                "在自己炮台展开护持灵盾，10 秒内稳固仙气",
+                "激流奔涌冲击大范围鱼群，造成范围捕获与 Boss 伤害",
+            };
+            var skills = _catalog.Skills;
+            for (int i = 0; i < skills.Count; i++)
+            {
+                var sk = skills[i];
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 100f);
+                var icon = BuyuUiToolkit.CreateImage(row, "SkillIcon", _catalog.LoadSprite(sk.IconAssetId));
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(68f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(74f, 74f);
+
+                uint bagCount = prof.bag != null && prof.bag.TryGetValue(sk.Key, out var cnt) ? cnt : 0;
+                var txt = BuyuUiToolkit.CreateText(row, "Desc", _catalog.PrimaryFont,
+                    $"{sk.Title}   消耗 {sk.CostCoins} 灵币 · 冷却 {sk.CooldownSec:0}s   (背包符箓: {bagCount})\n{descs[i]}",
+                    21, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = Vector2.one;
+                txt.rectTransform.offsetMin = new Vector2(126f, 8f);
+                txt.rectTransform.offsetMax = new Vector2(-24f, -8f);
+            }
+        }
+
+        // ==================== 09-encyclopedia + 10-fish-detail ====================
+        public void OpenEncyclopediaPanel()
+        {
+            OpenWindow("三十六鱼图鉴", true, out var body);
+            var prof = _getProfile();
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            var swims = _catalog.FishSwimClips;
+            for (int i = 0; i < swims.Count; i++)
+            {
+                uint spIdx = (uint)(i + 1);
+                var clip = swims[i];
+                EncyclopediaEntryDto entry = null;
+                prof.encyclopedia?.TryGetValue(spIdx, out entry);
+                bool discovered = entry != null && entry.caught_count > 0;
+
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 92f);
+                var fishSprite = BuyuArtLoader.LoadSprite(clip.frames[0]);
+                var icon = BuyuUiToolkit.CreateImage(row, "FishThumb", fishSprite);
+                icon.preserveAspect = true;
+                icon.color = discovered ? Color.white : new Color(0.25f, 0.30f, 0.32f, 0.8f);
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(76f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(98f, 74f);
+
+                string tag = spIdx >= 34 ? "【海域 Boss】" : spIdx >= 20 ? "【稀有灵鱼】" : "【常见鱼种】";
+                string stat = discovered ? $"已捕获 {entry.caught_count} 次 · 最高单次 +{entry.best_reward:N0} 灵币" : "未发现 · 前往渔场捕获解锁首捕奖";
+                var txt = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont, $"{spIdx:00}. {clip.name.Replace("·游动", "")}  {tag}\n{stat}", 21, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.75f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(142f, 8f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -8f);
+
+                var capturedClip = clip;
+                var capturedEntry = entry;
+                BuyuUiToolkit.CreateRegisteredButton(row, _catalog, discovered && !entry.claimed_first ? "primary" : "secondary",
+                    discovered && !entry.claimed_first ? "领首捕奖" : "详情",
+                    new Vector2(0.89f, 0.5f), Vector2.zero, () => OpenFishDetailModal(spIdx, capturedClip, capturedEntry), 0.62f);
+            }
+        }
+
+        private void OpenFishDetailModal(uint spIdx, ArtClip swimClip, EncyclopediaEntryDto entry)
+        {
+            CloseSubModal();
+            var prof = _getProfile();
+            _activeSubModal = BuyuUiToolkit.CreateModalWindow(_overlayRoot, _catalog, swimClip.name.Replace("·游动", "") + " · 图鉴详情", false, CloseSubModal, out var body);
+
+            var preview = BuyuUiToolkit.CreateImage(body, "FishBig", BuyuArtLoader.LoadSprite(swimClip.frames[0]));
+            preview.preserveAspect = true;
+            preview.rectTransform.anchorMin = preview.rectTransform.anchorMax = new Vector2(0.5f, 0.72f);
+            preview.rectTransform.sizeDelta = new Vector2(240f, 170f);
+
+            string habitat = spIdx >= 34 ? "东海龙宫 / 深海共斗" : spIdx >= 18 ? "玄渊深海 / 灵珊瑚礁" : "青澜浅海";
+            string stat = entry != null && entry.caught_count > 0
+                ? $"栖息海域：{habitat}\n累计捕获：{entry.caught_count} 条 · 最高单次收益：{entry.best_reward:N0} 灵币"
+                : $"栖息海域：{habitat}\n尚未捕获，首次捕获可领取 15 灵玉 + 1500 灵币！";
+            var desc = BuyuUiToolkit.CreateText(body, "Desc", _catalog.PrimaryFont, stat, 22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            desc.rectTransform.anchorMin = desc.rectTransform.anchorMax = new Vector2(0.5f, 0.36f);
+            desc.rectTransform.sizeDelta = new Vector2(620f, 100f);
+
+            if (entry != null && entry.caught_count > 0 && !entry.claimed_first)
+            {
+                BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "领取首捕奖励 (+15灵玉)",
+                    new Vector2(0.5f, 0.14f), Vector2.zero, () =>
+                    {
+                        _host.StartCoroutine(_metaApi.ClaimEncyclopediaFirst(prof.player_id, spIdx, r =>
+                        {
+                            CloseSubModal();
+                            HandleProfileReply(r, "领取图鉴首捕奖：+15 灵玉，+1500 灵币！", OpenEncyclopediaPanel);
+                        }, e => _toast(e)));
+                    }, 0.80f);
+            }
+        }
+
+        // ==================== 11-bag + 12-item-use ====================
+        public void OpenBagPanel()
+        {
+            OpenWindow("仙渔背包", true, out var body);
+            var prof = _getProfile();
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            var items = new (string key, string title, string icon, bool usable)[]
+            {
+                ("coin-pouch",  "灵币钱袋（打开得 2500 灵币）", "icons/coin-pouch", true),
+                ("chest",       "仙海宝箱（开出 6000 灵币 + 12 碎片）", "icons/chest", true),
+                ("pearl",       "东海灵珠（炼化得 25 灵玉）", "icons/pearl", true),
+                ("cannon-skin", "仙炮流光印（转化 50 灵玉碎片）", "icons/cannon-skin", true),
+                ("jade-shard",  "灵玉碎片（解锁与升阶炮台）", "icons/jade-shard", false),
+                ("shell",       "东海灵贝（商城兑换宝箱）", "icons/shell", false),
+                ("ice",         "冰封仙符（渔场释放冰封）", "icons/ice", false),
+                ("thunder",     "雷网仙符（渔场释放雷网）", "icons/thunder", false),
+                ("net",         "金丝渔网（渔场捕鱼加成）", "icons/net", false),
+                ("key",         "龙宫秘钥（活动开启秘藏）", "icons/key", false),
+            };
+
+            bool any = false;
+            foreach (var it in items)
+            {
+                uint count = prof.bag != null && prof.bag.TryGetValue(it.key, out var c) ? c : 0;
+                if (count == 0) continue;
+                any = true;
+
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 90f);
+                var icon = BuyuUiToolkit.CreateImage(row, "Icon", _catalog.LoadSprite(it.icon));
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(66f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(66f, 66f);
+
+                var txt = BuyuUiToolkit.CreateText(row, "Name", _catalog.PrimaryFont, $"{it.title}   × {count}", 22, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.75f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(120f, 8f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -8f);
+
+                if (it.usable)
+                {
+                    string k = it.key;
+                    string t = it.title;
+                    BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "primary", "使用",
+                        new Vector2(0.89f, 0.5f), Vector2.zero, () =>
+                        {
+                            BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "道具使用", $"确认使用 1 个 {t}？", () =>
+                            {
+                                _host.StartCoroutine(_metaApi.UseBagItem(prof.player_id, k, 1, r =>
+                                    HandleProfileReply(r, r?.message ?? "道具使用成功", OpenBagPanel), e => _toast(e)));
+                            });
+                        }, 0.62f);
+                }
+            }
+            if (!any)
+                BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/chest", "背包空空如也，快去渔场捕鱼和领签到吧！");
+        }
+
+        // ==================== 13-tasks + 14-achievements ====================
+        public void OpenTasksPanel(bool achievementsTab = false)
+        {
+            OpenWindow(achievementsTab ? "仙渔成就" : "每日任务", true, out var body);
+            var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "每日任务",
+                new Vector2(0.32f, 0.93f), Vector2.zero, () => OpenTasksPanel(false), 0.80f);
+            t1.Selected = !achievementsTab;
+            var t2 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "生涯成就",
+                new Vector2(0.68f, 0.93f), Vector2.zero, () => OpenTasksPanel(true), 0.80f);
+            t2.Selected = achievementsTab;
+
+            var prof = _getProfile();
+            var items = achievementsTab ? prof.achievements : prof.daily_tasks;
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.85f), Vector2.zero, Vector2.zero);
+
+            foreach (var t in items)
+            {
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 100f);
+                var icon = BuyuUiToolkit.CreateImage(row, "Icon", _catalog.LoadSprite(achievementsTab ? "ornaments/medal-gold" : "icons/task"));
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(64f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(66f, 66f);
+
+                var txt = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont,
+                    $"{t.title}  ({Math.Min(t.current, t.target)}/{t.target})\n{t.description} · 奖励 +{t.reward_coins:N0} 灵币 +{t.reward_shards} 碎片",
+                    20, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.75f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(118f, 8f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -8f);
+
+                bool ready = !t.claimed && t.current >= t.target;
+                string tid = t.id;
+                var btn = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, ready ? "primary" : "secondary",
+                    t.claimed ? "已领取" : ready ? "领取" : "进行中",
+                    new Vector2(0.89f, 0.5f), Vector2.zero, () =>
+                    {
+                        var call = achievementsTab
+                            ? _metaApi.ClaimAchievement(prof.player_id, tid, r => HandleProfileReply(r, $"成就奖励已到账：+{t.reward_coins:N0} 灵币", () => OpenTasksPanel(true)), e => _toast(e))
+                            : _metaApi.ClaimTask(prof.player_id, tid, r => HandleProfileReply(r, $"任务奖励已到账：+{t.reward_coins:N0} 灵币", () => OpenTasksPanel(false)), e => _toast(e));
+                        _host.StartCoroutine(call);
+                    }, 0.62f);
+                btn.Interactable = ready;
+            }
+        }
+
+        // ==================== 15-signin ====================
+        public void OpenSignInPanel()
+        {
+            OpenWindow("七日仙港签到", true, out var body);
+            var prof = _getProfile();
+
+            var dao = BuyuUiToolkit.CreateImage(body, "DaoChild", _catalog.LoadSprite("characters/dao-child/dao-child"));
+            dao.preserveAspect = true;
+            dao.rectTransform.anchorMin = dao.rectTransform.anchorMax = new Vector2(0.14f, 0.48f);
+            dao.rectTransform.sizeDelta = new Vector2(260f, 440f);
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0.28f, 0f), Vector2.one, Vector2.zero, Vector2.zero);
+            foreach (var d in prof.signin)
+            {
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 84f);
+                var icon = BuyuUiToolkit.CreateImage(row, "Icon", _catalog.LoadSprite(string.IsNullOrEmpty(d.icon_id) ? "icons/coin" : d.icon_id));
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(56f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(56f, 56f);
+
+                var txt = BuyuUiToolkit.CreateText(row, "Title", _catalog.PrimaryFont,
+                    $"{d.title}   {(d.coins > 0 ? $"+{d.coins:N0}灵币 " : "")}{(d.shards > 0 ? $"+{d.shards}碎片 " : "")}{(d.item_count > 0 ? $"+{d.item_id}×{d.item_count}" : "")}",
+                    21, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.72f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(102f, 8f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -8f);
+
+                bool canClaim = !d.claimed && d.day == prof.signin_days_done + 1;
+                int dayNum = d.day;
+                var btn = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, canClaim ? "primary" : "secondary",
+                    d.claimed ? "已签到" : canClaim ? "签到" : "未到",
+                    new Vector2(0.87f, 0.5f), Vector2.zero, () =>
+                    {
+                        _host.StartCoroutine(_metaApi.ClaimSignIn(prof.player_id, dayNum, r =>
+                            HandleProfileReply(r, $"第 {dayNum} 日签到成功！", OpenSignInPanel), e => _toast(e)));
+                    }, 0.58f);
+                btn.Interactable = canClaim;
+            }
+        }
+
+        // ==================== 16-events + 17-event-detail ====================
+        public void OpenEventsPanel()
+        {
+            OpenWindow("四海寻宝活动", true, out var body);
+            var prof = _getProfile();
+
+            var banner = BuyuUiToolkit.CreateImage(body, "EventBanner", _catalog.LoadSprite("illustrations/event-banner"));
+            banner.preserveAspect = true;
+            banner.rectTransform.anchorMin = new Vector2(0f, 0.68f);
+            banner.rectTransform.anchorMax = new Vector2(0.48f, 0.98f);
+            banner.rectTransform.offsetMin = banner.rectTransform.offsetMax = Vector2.zero;
+
+            var route = BuyuUiToolkit.CreateImage(body, "EventRoute", _catalog.LoadSprite("illustrations/event-route"));
+            route.preserveAspect = true;
+            route.rectTransform.anchorMin = new Vector2(0f, 0.04f);
+            route.rectTransform.anchorMax = new Vector2(0.48f, 0.64f);
+            route.rectTransform.offsetMin = route.rectTransform.offsetMax = Vector2.zero;
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0.50f, 0f), Vector2.one, Vector2.zero, Vector2.zero);
+            foreach (var n in prof.event_nodes)
+            {
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 96f);
+                var marker = BuyuUiToolkit.CreateImage(row, "Marker", _catalog.LoadSprite(n.claimed ? "icons/check" : prof.total_caught >= n.required_fish ? "ornaments/stage-marker" : "icons/lock"));
+                marker.rectTransform.anchorMin = marker.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                marker.rectTransform.anchoredPosition = new Vector2(46f, 0f);
+                marker.rectTransform.sizeDelta = new Vector2(52f, 52f);
+
+                var txt = BuyuUiToolkit.CreateText(row, "Node", _catalog.PrimaryFont,
+                    $"节点 {n.node_id} · {n.title}  (累计捕鱼 {prof.total_caught}/{n.required_fish})\n+{n.reward_coins:N0} 灵币 · +{n.reward_shards} 碎片 · +{n.reward_shells} 灵贝",
+                    19, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.70f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(86f, 6f);
+                txt.rectTransform.offsetMax = new Vector2(-6f, -6f);
+
+                bool ready = !n.claimed && prof.total_caught >= n.required_fish;
+                int nid = n.node_id;
+                var btn = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, ready ? "primary" : "secondary",
+                    n.claimed ? "已领" : ready ? "领宝" : "未达",
+                    new Vector2(0.85f, 0.5f), Vector2.zero, () =>
+                    {
+                        _host.StartCoroutine(_metaApi.ClaimEventNode(prof.player_id, nid, r =>
+                            HandleProfileReply(r, $"寻宝节点 {n.title} 奖励已领取！", OpenEventsPanel), e => _toast(e)));
+                    }, 0.54f);
+                btn.Interactable = ready;
+            }
+        }
+
+        // ==================== 18-shop + 19-purchase ====================
+        public void OpenShopPanel()
+        {
+            OpenWindow("蓬莱仙市商城", true, out var body);
+            var prof = _getProfile();
+            var shop = _getShop();
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            if (shop == null || shop.Count == 0)
+            {
+                BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/shop", "商城货架刷新中，请先连接独立服务端。");
+                return;
+            }
+
+            foreach (var item in shop)
+            {
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 96f);
+                var icon = BuyuUiToolkit.CreateImage(row, "Icon", _catalog.LoadSprite(item.icon_id));
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(64f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(66f, 66f);
+
+                string curLabel = item.currency == "jade" ? "灵玉" : item.currency == "shells" ? "灵贝" : "灵币";
+                var txt = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont,
+                    $"{item.title}   价格：{item.price:N0} {curLabel}\n{item.description}", 21, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.74f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(118f, 8f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -8f);
+
+                var captured = item;
+                BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "primary", "购买",
+                    new Vector2(0.89f, 0.5f), Vector2.zero, () =>
+                    {
+                        BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "购买确认",
+                            $"消耗 {captured.price:N0} {curLabel} 购买 {captured.title}？", () =>
+                            {
+                                _host.StartCoroutine(_metaApi.BuyShopItem(prof.player_id, captured.id, 1, r =>
+                                    HandleProfileReply(r, $"已购入 {captured.title}！", OpenShopPanel), e => _toast(e)));
+                            }, "确认购买");
+                    }, 0.62f);
+            }
+        }
+
+        // ==================== 20-mail ====================
+        public void OpenMailPanel()
+        {
+            OpenWindow("仙港飞书邮件", true, out var body);
+            var prof = _getProfile();
+            if (prof.mails == null || prof.mails.Count == 0)
+            {
+                BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/mail", "暂无新邮件。参与同桌 Boss 共斗后，分红将自动发至此信箱！");
+                return;
+            }
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.14f), Vector2.one, Vector2.zero, Vector2.zero);
+            bool hasUnclaimed = false;
+            foreach (var m in prof.mails)
+            {
+                if (!m.claimed) hasUnclaimed = true;
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 108f);
+                var icon = BuyuUiToolkit.CreateImage(row, "Icon", _catalog.LoadSprite(m.claimed ? "icons/check" : "icons/mail"));
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(62f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(62f, 62f);
+
+                var txt = BuyuUiToolkit.CreateText(row, "Body", _catalog.PrimaryFont,
+                    $"{m.title}\n{m.body}\n附件：+{m.reward_coins:N0}灵币 +{m.reward_shards}碎片 +{m.reward_shells}灵贝", 18, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.75f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(114f, 6f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -6f);
+
+                ulong mid = m.mail_id;
+                var btn = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, m.claimed ? "secondary" : "primary",
+                    m.claimed ? "已领" : "领取", new Vector2(0.89f, 0.5f), Vector2.zero, () =>
+                    {
+                        _host.StartCoroutine(_metaApi.ClaimMail(prof.player_id, mid, r =>
+                            HandleProfileReply(r, "邮件附件已领取！", OpenMailPanel), e => _toast(e)));
+                    }, 0.60f);
+                btn.Interactable = !m.claimed;
+            }
+
+            var claimAll = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "一键领取全部附件",
+                new Vector2(0.5f, 0.06f), Vector2.zero, () =>
+                {
+                    _host.StartCoroutine(_metaApi.ClaimMail(prof.player_id, 0, r =>
+                        HandleProfileReply(r, "全部邮件附件已领完！", OpenMailPanel), e => _toast(e)));
+                }, 0.80f);
+            claimAll.Interactable = hasUnclaimed;
+        }
+
+        // ==================== 21-friends ====================
+        public void OpenFriendsPanel()
+        {
+            OpenWindow("道友与同桌组队", true, out var body);
+            var prof = _getProfile();
+
+            // Quick add friend by ID (default next player ID for fast 2-client dev testing)
+            ulong suggestedId = prof.player_id == 10001 ? 10002UL : 10001UL;
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", $"添加示例道友 #{suggestedId}",
+                new Vector2(0.5f, 0.93f), Vector2.zero, () =>
+                {
+                    _host.StartCoroutine(_metaApi.AddFriend(prof.player_id, suggestedId, r =>
+                    {
+                        _toast($"已添加道友 #{suggestedId}！");
+                        OpenFriendsPanel();
+                    }, e => _toast(e)));
+                }, 0.78f);
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
+            _host.StartCoroutine(_metaApi.ListFriends(prof.player_id, resp =>
+            {
+                if (list == null) return;
+                if (resp?.friends == null || resp.friends.Count == 0)
+                {
+                    BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/friend", "暂无好友，点击上方按钮添加同桌道友，在线时可一键跟随进同一张渔桌！");
+                    return;
+                }
+                foreach (var f in resp.friends)
+                {
+                    var row = BuyuUiToolkit.CreateListRow(list, _catalog, 96f);
+                    var pImg = BuyuUiToolkit.CreateImage(row, "Portrait", _catalog.LoadSprite(_catalog.GetPortraitId(f.portrait_index)));
+                    pImg.rectTransform.anchorMin = pImg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                    pImg.rectTransform.anchoredPosition = new Vector2(62f, 0f);
+                    pImg.rectTransform.sizeDelta = new Vector2(66f, 66f);
+
+                    string status = f.online && f.room_id > 0
+                        ? $"在线捕鱼中 · 房间 #{f.room_id}（可一键同桌！）"
+                        : (f.online ? "在线 · 仙港大厅" : "离线");
+                    var txt = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont, $"{f.display_name} (#{f.player_id})\n{status}", 21, BuyuUiToolkit.DarkInk);
+                    txt.rectTransform.anchorMin = Vector2.zero;
+                    txt.rectTransform.anchorMax = new Vector2(0.72f, 1f);
+                    txt.rectTransform.offsetMin = new Vector2(114f, 8f);
+                    txt.rectTransform.offsetMax = new Vector2(-10f, -8f);
+
+                    if (f.online && f.room_id > 0)
+                    {
+                        ulong rid = f.room_id;
+                        var sea = (DomainSeaZone)Math.Max(1u, f.sea_zone);
+                        BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "primary", "一键跟桌",
+                            new Vector2(0.88f, 0.5f), Vector2.zero, () => { CloseAll(); _enterSeaOnline(sea, rid); }, 0.62f);
+                    }
+                }
+            }, e => BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/friend", $"暂未连接服务器 ({e})")));
+        }
+
+        // ==================== 22-ranking ====================
+        public void OpenRankingPanel(string tab = "coins")
+        {
+            OpenWindow("灵海仙渔排行榜", true, out var body);
+            var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "灵币财富榜",
+                new Vector2(0.20f, 0.93f), Vector2.zero, () => OpenRankingPanel("coins"), 0.78f);
+            t1.Selected = tab == "coins";
+            var t2 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "捕鱼战绩榜",
+                new Vector2(0.50f, 0.93f), Vector2.zero, () => OpenRankingPanel("captures"), 0.78f);
+            t2.Selected = tab == "captures";
+            var t3 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "单次爆金榜",
+                new Vector2(0.80f, 0.93f), Vector2.zero, () => OpenRankingPanel("biggest"), 0.78f);
+            t3.Selected = tab == "biggest";
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
+            _host.StartCoroutine(_metaApi.GetRanking(tab, resp =>
+            {
+                if (list == null) return;
+                if (resp?.entries == null || resp.entries.Count == 0)
+                {
+                    BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/rank", "排行榜虚位以待，快去捕鱼登顶！");
+                    return;
+                }
+                foreach (var e in resp.entries)
+                {
+                    var row = BuyuUiToolkit.CreateListRow(list, _catalog, 88f);
+                    if (e.rank <= 3)
+                    {
+                        string medal = e.rank == 1 ? "ornaments/medal-gold" : e.rank == 2 ? "ornaments/medal-silver" : "ornaments/medal-bronze";
+                        var mImg = BuyuUiToolkit.CreateImage(row, "Medal", _catalog.LoadSprite(medal));
+                        mImg.rectTransform.anchorMin = mImg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                        mImg.rectTransform.anchoredPosition = new Vector2(56f, 0f);
+                        mImg.rectTransform.sizeDelta = new Vector2(56f, 56f);
+                    }
+                    else
+                    {
+                        var rTxt = BuyuUiToolkit.CreateText(row, "RankNum", _catalog.PrimaryFont, $"#{e.rank}", 24, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+                        rTxt.rectTransform.anchorMin = rTxt.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                        rTxt.rectTransform.anchoredPosition = new Vector2(56f, 0f);
+                        rTxt.rectTransform.sizeDelta = new Vector2(64f, 40f);
+                    }
+
+                    var pImg = BuyuUiToolkit.CreateImage(row, "Portrait", _catalog.LoadSprite(_catalog.GetPortraitId(e.portrait_index)));
+                    pImg.rectTransform.anchorMin = pImg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                    pImg.rectTransform.anchoredPosition = new Vector2(126f, 0f);
+                    pImg.rectTransform.sizeDelta = new Vector2(58f, 58f);
+
+                    string unit = tab == "captures" ? " 条" : " 灵币";
+                    var info = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont,
+                        $"{e.display_name} (#{e.player_id})        {e.score:N0}{unit}", 23, BuyuUiToolkit.DarkInk);
+                    info.rectTransform.anchorMin = Vector2.zero;
+                    info.rectTransform.anchorMax = Vector2.one;
+                    info.rectTransform.offsetMin = new Vector2(178f, 8f);
+                    info.rectTransform.offsetMax = new Vector2(-24f, -8f);
+                }
+            }, err => BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/rank", $"离线模式无法拉取全服排行 ({err})")));
+        }
+
+        // ==================== 23-profile ====================
+        public void OpenProfilePanel()
+        {
+            OpenWindow("道友个人资料", true, out var body);
+            var prof = _getProfile();
+
+            var dao = BuyuUiToolkit.CreateImage(body, "DaoFull", _catalog.LoadSprite("characters/dao-child/dao-child"));
+            dao.preserveAspect = true;
+            dao.rectTransform.anchorMin = dao.rectTransform.anchorMax = new Vector2(0.18f, 0.50f);
+            dao.rectTransform.sizeDelta = new Vector2(280f, 460f);
+
+            int discovered = prof.encyclopedia != null ? prof.encyclopedia.Count : 0;
+            int unlockedCannons = prof.cannons != null ? prof.cannons.Count(c => c.unlocked) : 1;
+            var stats = BuyuUiToolkit.CreateText(body, "Stats", _catalog.PrimaryFont,
+                $"道号：{prof.display_name}   (ID: {prof.player_id})\n" +
+                $"灵币：{prof.coins:N0}   ·   灵玉：{prof.jade:N0}   ·   灵玉碎片：{prof.shards}   ·   灵贝：{prof.shells}\n" +
+                $"生涯捕鱼：{prof.total_caught} 条   ·   Boss 参与击杀：{prof.boss_kills} 次   ·   最高单次爆金：{prof.biggest_catch:N0}\n" +
+                $"图鉴收集：{discovered} / 36   ·   解锁仙炮：{unlockedCannons} / 6\n\n点击下方头像立即切换：",
+                22, BuyuUiToolkit.DarkInk);
+            stats.rectTransform.anchorMin = new Vector2(0.36f, 0.42f);
+            stats.rectTransform.anchorMax = new Vector2(0.98f, 0.96f);
+            stats.rectTransform.offsetMin = stats.rectTransform.offsetMax = Vector2.zero;
+
+            for (uint i = 0; i < 6; i++)
+            {
+                uint pidx = i;
+                var slotGo = new GameObject($"Avatar_{i}", typeof(RectTransform), typeof(Image), typeof(Button));
+                slotGo.transform.SetParent(body, false);
+                var frame = slotGo.GetComponent<Image>();
+                frame.sprite = _catalog.LoadSprite(prof.portrait_index == pidx ? "ui/hud/slot-selected" : "ui/hud/slot-normal");
+                var rt = frame.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.42f + i * 0.105f, 0.22f);
+                rt.sizeDelta = new Vector2(96f, 96f);
+
+                var face = BuyuUiToolkit.CreateImage(rt, "Face", _catalog.LoadSprite(_catalog.GetPortraitId(pidx)));
+                face.rectTransform.anchorMin = face.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                face.rectTransform.sizeDelta = new Vector2(72f, 72f);
+
+                slotGo.GetComponent<Button>().onClick.AddListener(() =>
+                {
+                    _host.StartCoroutine(_metaApi.UpdateProfile(prof.player_id, prof.display_name, pidx, r =>
+                        HandleProfileReply(r, "头像已更新！", OpenProfilePanel), _ =>
+                        {
+                            prof.portrait_index = pidx;
+                            _setProfile(prof);
+                            OpenProfilePanel();
+                        }));
+                });
+            }
+        }
+
+        // ==================== 24-settings + 25-help ====================
+        public void OpenSettingsPanel(bool helpTab = false)
+        {
+            OpenWindow(helpTab ? "玩法说明" : "系统设置", true, out var body);
+            var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "系统设置",
+                new Vector2(0.32f, 0.93f), Vector2.zero, () => OpenSettingsPanel(false), 0.78f);
+            t1.Selected = !helpTab;
+            var t2 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "玩法说明",
+                new Vector2(0.68f, 0.93f), Vector2.zero, () => OpenSettingsPanel(true), 0.78f);
+            t2.Selected = helpTab;
+
+            if (helpTab)
+            {
+                var help = BuyuUiToolkit.CreateText(body, "HelpBody", _catalog.PrimaryFont,
+                    "【操作指南】\n" +
+                    "1. 点击或长按海面（移动端触屏 / PC 鼠标）即可旋转炮台并开炮，空格键也可发射。\n" +
+                    "2. 支持 4 人同屏实时联机，全桌共享鱼潮、阵型鱼阵、全桌悬赏与海域 Boss 共斗血池。\n" +
+                    "3. 捕获灵鱼积攒仙气，满 100 触发 8 秒【仙炮狂暴】：射速翻倍 + 捕获与金币双加成！\n" +
+                    "4. 击败龙王 / 金龙锦鲤 / 玄海巨鲸按全桌伤害占比分红，最后一击独享诛龙彩金并通过邮件再发宝箱。\n" +
+                    "5. 全 5 端（PC / Android / iOS / WebGL / 微信小游戏）跨端同桌联机互通。",
+                    23, BuyuUiToolkit.DarkInk, TextAnchor.UpperLeft);
+                help.rectTransform.anchorMin = new Vector2(0.05f, 0.08f);
+                help.rectTransform.anchorMax = new Vector2(0.95f, 0.82f);
+                help.rectTransform.offsetMin = help.rectTransform.offsetMax = Vector2.zero;
+                return;
+            }
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
+            AddSettingRow(list, "icons/music", "背景音乐", _musicOn, v => _musicOn = v);
+            AddSettingRow(list, "icons/sound", "捕鱼音效", _sfxOn, v => _sfxOn = v);
+            AddSettingRow(list, "icons/vibration", "捕获震动反馈（移动端）", _vibrateOn, v => _vibrateOn = v);
+            AddSettingRow(list, "icons/settings", "原生端优先 WebSocket（WebGL/微信小游戏强制 WS）", _getPreferWebSocket(), v => _setPreferWebSocket(v));
+        }
+
+        private void AddSettingRow(RectTransform list, string iconId, string title, bool initial, Action<bool> onChanged)
+        {
+            var row = BuyuUiToolkit.CreateListRow(list, _catalog, 92f);
+            var icon = BuyuUiToolkit.CreateImage(row, "Icon", _catalog.LoadSprite(iconId));
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            icon.rectTransform.anchoredPosition = new Vector2(60f, 0f);
+            icon.rectTransform.sizeDelta = new Vector2(56f, 56f);
+
+            var lbl = BuyuUiToolkit.CreateText(row, "Title", _catalog.PrimaryFont, title, 23, BuyuUiToolkit.DarkInk);
+            lbl.rectTransform.anchorMin = Vector2.zero;
+            lbl.rectTransform.anchorMax = new Vector2(0.76f, 1f);
+            lbl.rectTransform.offsetMin = new Vector2(110f, 8f);
+            lbl.rectTransform.offsetMax = new Vector2(-10f, -8f);
+
+            BuyuRegisteredControl toggle = null;
+            toggle = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "toggle", string.Empty,
+                new Vector2(0.89f, 0.5f), Vector2.zero, () => onChanged(toggle.Selected), 0.90f);
+            toggle.Selected = initial;
+        }
+
+        // ==================== 26-settlement ====================
+        public void OpenSettlementPanel(FishingLeaveTableResponse report, Action onDone)
+        {
+            OpenWindow("本局渔获结算", true, out var body);
+            long net = report.CoinsWon - report.CoinsSpent;
+            string sign = net >= 0 ? "+" : "";
+
+            var summary = BuyuUiToolkit.CreateText(body, "Summary", _catalog.PrimaryFont,
+                $"发射灵弹：{report.ShotsFired} 发   ·   总投入：{report.CoinsSpent:N0}   ·   总收益：{report.CoinsWon:N0}   ·   净盈亏：{sign}{net:N0}\n" +
+                $"累计捕获：{report.TotalCaught} 条   ·   获得灵玉碎片：+{report.ShardsGained}   ·   获得灵贝：+{report.ShellsGained}   ·   当前灵币：{report.FinalCoins:N0}",
+                22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            summary.rectTransform.anchorMin = new Vector2(0f, 0.78f);
+            summary.rectTransform.anchorMax = new Vector2(1f, 0.98f);
+            summary.rectTransform.offsetMin = summary.rectTransform.offsetMax = Vector2.zero;
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.16f), new Vector2(1f, 0.76f), Vector2.zero, Vector2.zero);
+            if (report.Catches.Count == 0)
+            {
+                BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/coin-pouch", "本局暂未捕获灵鱼，下次瞄准高倍鱼潮再战！");
+            }
+            else
+            {
+                foreach (var c in report.Catches)
+                {
+                    var row = BuyuUiToolkit.CreateListRow(list, _catalog, 80f);
+                    var txt = BuyuUiToolkit.CreateText(row, "Catch", _catalog.PrimaryFont,
+                        $"鱼种 #{c.SpeciesIndex:00} ({c.ActorId})     捕获 ×{c.Count}     共赢取 +{c.TotalCoins:N0} 灵币",
+                        22, BuyuUiToolkit.DarkInk);
+                    txt.rectTransform.anchorMin = Vector2.zero;
+                    txt.rectTransform.anchorMax = Vector2.one;
+                    txt.rectTransform.offsetMin = new Vector2(36f, 6f);
+                    txt.rectTransform.offsetMax = new Vector2(-24f, -6f);
+                }
+            }
+
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "返回仙港",
+                new Vector2(0.5f, 0.07f), Vector2.zero, () => { CloseAll(); onDone?.Invoke(); }, 0.82f);
+        }
+
+        private void HandleProfileReply(MetaProfileResponse resp, string okMsg, Action refresh)
+        {
+            if (resp == null || resp.code != 0)
+            {
+                _toast(resp?.error ?? "操作失败");
+                return;
+            }
+            if (resp.profile != null)
+                _setProfile(resp.profile);
+            BuyuUiToolkit.ShowRewardPopup(_overlayRoot, _catalog, "操作成功", okMsg);
+            refresh?.Invoke();
+        }
+
+        private static void CallProfileAction(object _, Action invoke) => invoke();
+    }
+}
