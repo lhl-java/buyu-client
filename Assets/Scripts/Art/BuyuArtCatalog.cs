@@ -49,13 +49,52 @@ namespace BuyuClient.Art
         }
     }
 
+    public readonly struct TacticalEmoteSpec
+    {
+        public string EmoteId { get; }
+        public string ShortLabel { get; }
+        public string IconAssetId { get; }
+
+        public TacticalEmoteSpec(string emoteId, string shortLabel, string iconAssetId)
+        {
+            EmoteId = emoteId;
+            ShortLabel = shortLabel;
+            IconAssetId = iconAssetId;
+        }
+    }
+
     /// <summary>
-    /// High-level typed facade over BuyuArtLoader and buyu-image's accepted
-    /// art-database.json. Preserves native pivots, nine-slice borders, muzzle
-    /// coordinates, and per-frame clip durations without modifying source art.
+    /// High-level typed facade over BuyuArtLoader and the merged art-database.json
+    /// (924 baseline PNGs / 89 clips + 112 multiplayer-v1 PNGs / 7 clips = 1,036 PNGs / 96 clips).
     /// </summary>
     public sealed class BuyuArtCatalog
     {
+        // Multiplayer-v1 static UI & icon asset IDs
+        public const string BannerShoalArrival    = "ui/multiplayer-v1/banner-shoal-arrival";
+        public const string BannerBossArrival     = "ui/multiplayer-v1/banner-boss-arrival";
+        public const string BossHealthFrame       = "ui/multiplayer-v1/boss-health-frame";
+        public const string BossHealthFill        = "ui/multiplayer-v1/boss-health-fill";
+        public const string JackpotDialRing       = "ui/multiplayer-v1/jackpot-dial-ring";
+        public const string TableBountyPlaque     = "ui/multiplayer-v1/table-bounty-plaque";
+        public const string RageEnergyFrame       = "ui/multiplayer-v1/cannon-rage-energy-frame";
+        public const string RageEnergyFill        = "ui/multiplayer-v1/cannon-rage-energy-fill";
+        public const string RageEnergyAura        = "ui/multiplayer-v1/cannon-rage-energy-aura";
+        public const string IceFrostScreen        = "ui/multiplayer-v1/ice-frost-screen";
+        public const string ChatBubble            = "ui/multiplayer-v1/chat-bubble";
+        public const string SeatSelfHalo          = "ui/multiplayer-v1/seat-self-halo";
+        public const string SeatSelfBadge         = "ui/multiplayer-v1/seat-self-badge";
+        public const string SeatEmptyPedestal     = "ui/multiplayer-v1/seat-empty-pedestal";
+        public const string IconDisconnected      = "icons/multiplayer-v1/teammate-disconnected";
+        public const string IconHostLeader        = "icons/multiplayer-v1/host-leader";
+        public const string IconInviteFriend      = "icons/multiplayer-v1/invite-friend-to-table";
+
+        // Multiplayer-v1 animation clip IDs
+        public const string ClipMuzzleFlash       = "fx-muzzle-flash";
+        public const string ClipCoinFlight        = "fx-coin-flight";
+        public const string ClipNetLow            = "fx-net";
+        public const string ClipNetMid            = "fx-net-mid";
+        public const string ClipNetHigh           = "fx-net-high";
+
         public ArtDatabase Database { get; }
         public Font PrimaryFont { get; }
         public IReadOnlyDictionary<string, ArtAsset> Assets => _assets;
@@ -64,6 +103,7 @@ namespace BuyuClient.Art
         public IReadOnlyList<ArtClip> FishSwimClips => _fishSwimClips;
         public IReadOnlyList<SeaZoneArtSpec> PlayableSeas => _seas;
         public IReadOnlyList<SkillArtSpec> Skills => _skills;
+        public IReadOnlyList<TacticalEmoteSpec> TacticalEmotes => _tacticalEmotes;
 
         private readonly Dictionary<string, ArtAsset> _assets;
         private readonly Dictionary<string, ArtClip> _clips;
@@ -73,9 +113,9 @@ namespace BuyuClient.Art
 
         private static readonly SeaZoneArtSpec[] _seas =
         {
-            new(FishingSeaZone.ShallowShores, "青澜浅海", "1-20 倍 · 新手仙渔", "scenes/scene-shallow", 1, 20),
-            new(FishingSeaZone.SpiritCoral,   "灵珊瑚礁", "10-100 倍 · 灵锦鲤出没", "scenes/scene-coral", 10, 100),
-            new(FishingSeaZone.AbyssTrench,   "玄渊深海", "50-500 倍 · 玄海巨鲸", "scenes/scene-deep", 50, 500),
+            new(FishingSeaZone.ShallowShores,    "青澜浅海", "1-20 倍 · 新手仙渔", "scenes/scene-shallow", 1, 20),
+            new(FishingSeaZone.SpiritCoral,      "灵珊瑚礁", "10-100 倍 · 灵锦鲤出没", "scenes/scene-coral", 10, 100),
+            new(FishingSeaZone.AbyssTrench,      "玄渊深海", "50-500 倍 · 玄海巨鲸", "scenes/scene-deep", 50, 500),
             new(FishingSeaZone.DragonKingPalace, "东海龙宫", "100-1000 倍 · 龙王共斗", "scenes/scene-palace", 100, 1000),
         };
 
@@ -87,6 +127,26 @@ namespace BuyuClient.Art
             new(FishingSkillId.LockTarget, "track",   "追踪", "skills/skill-track",   null,         10, 10f),
             new(FishingSkillId.Guard,      "guard",   "护持", "skills/skill-guard",   "fx-guard",   25, 20f),
             new(FishingSkillId.Surge,      "surge",   "激流", "skills/skill-surge",   "fx-surge",   40, 14f),
+        };
+
+        private static readonly TacticalEmoteSpec[] _tacticalEmotes =
+        {
+            new("focus-boss", "集火", "icons/multiplayer-v1/tactic-focus-boss"),
+            new("ice-now",    "冰封", "icons/multiplayer-v1/tactic-freeze"),
+            new("nice",       "漂亮", "icons/multiplayer-v1/tactic-thumbs-up"),
+            new("haha",       "大丰收", "icons/multiplayer-v1/tactic-big-haul"),
+            new("thanks",     "多谢", "icons/multiplayer-v1/tactic-thanks"),
+            new("hold-on",    "稳住", "icons/multiplayer-v1/tactic-hold"),
+        };
+
+        private static readonly string[] CannonProjectileIds =
+        {
+            "cannons/projectiles/hulu",
+            "cannons/projectiles/yunwen",
+            "cannons/projectiles/lianhua",
+            "cannons/projectiles/leizhen",
+            "cannons/projectiles/hanjing",
+            "cannons/projectiles/longyu",
         };
 
         private static readonly string[] PortraitIds =
@@ -124,6 +184,7 @@ namespace BuyuClient.Art
             return asset;
         }
 
+        public bool HasAsset(string id) => _assets.ContainsKey(id);
         public Sprite LoadSprite(string assetId) => BuyuArtLoader.LoadSprite(GetAsset(assetId));
 
         public ArtClip GetClip(string clipId)
@@ -148,6 +209,44 @@ namespace BuyuClient.Art
             return Database.cannons[idx];
         }
 
+        public string GetCannonProjectileId(uint cannonId1Based)
+        {
+            int idx = Mathf.Clamp((int)cannonId1Based - 1, 0, CannonProjectileIds.Length - 1);
+            return CannonProjectileIds[idx];
+        }
+
+        public string GetTacticalEmoteIconId(string emoteId)
+        {
+            foreach (var e in _tacticalEmotes)
+                if (string.Equals(e.EmoteId, emoteId, StringComparison.Ordinal))
+                    return e.IconAssetId;
+            return _tacticalEmotes[2].IconAssetId;
+        }
+
+        public string GetNetFxClipForShot(uint cannonBet, uint cannonId)
+        {
+            if (cannonBet >= 50 || cannonId >= 5) return ClipNetHigh;
+            if (cannonBet >= 10 || cannonId >= 3) return ClipNetMid;
+            return ClipNetLow;
+        }
+
+        public string GetBossDisplayName(string bossActorId) => bossActorId switch
+        {
+            "34-jinlongli" => "金龙鲤王",
+            "35-longwang"  => "东海龙王",
+            "36-xuanjing"  => "玄渊灵鲸",
+            _              => string.IsNullOrEmpty(bossActorId) ? "灵海妖王" : bossActorId,
+        };
+
+        public static string GetJackpotGlyphAssetId(char ch)
+        {
+            if (ch >= '0' && ch <= '9') return $"ui/multiplayer-v1/jackpot-glyphs/glyph-{ch}";
+            if (ch == '+') return "ui/multiplayer-v1/jackpot-glyphs/glyph-plus";
+            if (ch == '×' || ch == 'x' || ch == 'X') return "ui/multiplayer-v1/jackpot-glyphs/glyph-multiply";
+            if (ch == ',') return "ui/multiplayer-v1/jackpot-glyphs/glyph-comma";
+            return null;
+        }
+
         public SeaZoneArtSpec GetSeaSpec(FishingSeaZone zone)
         {
             foreach (var s in _seas)
@@ -157,10 +256,7 @@ namespace BuyuClient.Art
 
         public string GetHarborSceneId() => "scenes/scene-harbor";
 
-        public string GetPortraitId(uint portraitIndex)
-        {
-            return PortraitIds[portraitIndex % (uint)PortraitIds.Length];
-        }
+        public string GetPortraitId(uint portraitIndex) => PortraitIds[portraitIndex % (uint)PortraitIds.Length];
 
         public string ResolveFishActorId(uint speciesIndex1Based, string explicitActorId)
         {
@@ -172,9 +268,6 @@ namespace BuyuClient.Art
             return _fishSwimClips[idx].actorId;
         }
 
-        /// <summary>
-        /// Guard active shield uses peak frame index 6 of fx-guard per skill-art-bindings.json.
-        /// </summary>
         public ArtFrame GetGuardActiveShieldFrame()
         {
             var clip = GetClip("fx-guard");

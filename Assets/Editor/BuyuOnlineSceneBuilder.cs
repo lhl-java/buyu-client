@@ -34,8 +34,8 @@ namespace BuyuClient.Editor
         }
 
         /// <summary>
-        /// Validates compilation + every art asset referenced by all 31 UI screens
-        /// and 4-player online gameplay in Unity 6000.6.0f1 batchmode.
+        /// Validates compilation + every baseline sprite AND all 112 newly delivered
+        /// multiplayer-v1 PNGs (42 static + 7 clips / 70 frames) in Unity 6000.6.0f1.
         /// </summary>
         public static void ValidateOnlineProject()
         {
@@ -47,6 +47,7 @@ namespace BuyuClient.Editor
                 int checkedSprites = 0;
                 string[] requiredIds =
                 {
+                    // Baseline UI & scenes
                     "scenes/scene-harbor", "scenes/scene-shallow", "scenes/scene-coral", "scenes/scene-deep", "scenes/scene-palace",
                     "branding/brand-title", "characters/dao-child/dao-child",
                     "illustrations/event-banner", "illustrations/event-route",
@@ -62,13 +63,83 @@ namespace BuyuClient.Editor
                     "icons/chest", "icons/pearl", "icons/cannon-skin", "icons/ice", "icons/thunder",
                     "icons/net", "icons/key", "icons/check", "icons/lock", "icons/bubble",
                     "icons/music", "icons/sound", "icons/vibration", "icons/auto", "icons/back", "icons/plus", "icons/minus",
+
+                    // All 16 multiplayer-v1 deliverables (42 static PNGs!)
+                    BuyuArtCatalog.BannerShoalArrival,
+                    BuyuArtCatalog.BannerBossArrival,
+                    BuyuArtCatalog.BossHealthFrame,
+                    BuyuArtCatalog.BossHealthFill,
+                    BuyuArtCatalog.JackpotDialRing,
+                    BuyuArtCatalog.TableBountyPlaque,
+                    BuyuArtCatalog.RageEnergyFrame,
+                    BuyuArtCatalog.RageEnergyFill,
+                    BuyuArtCatalog.RageEnergyAura,
+                    BuyuArtCatalog.IceFrostScreen,
+                    BuyuArtCatalog.ChatBubble,
+                    BuyuArtCatalog.SeatSelfHalo,
+                    BuyuArtCatalog.SeatSelfBadge,
+                    BuyuArtCatalog.SeatEmptyPedestal,
+                    BuyuArtCatalog.IconDisconnected,
+                    BuyuArtCatalog.IconHostLeader,
+                    BuyuArtCatalog.IconInviteFriend,
                 };
                 foreach (var id in requiredIds)
                 {
                     if (catalog.LoadSprite(id) == null)
-                        throw new InvalidDataException($"Missing required runtime UI/game sprite: {id}");
+                        throw new InvalidDataException($"Missing required sprite: {id}");
                     checkedSprites++;
                 }
+
+                // Validate all 13 jackpot art glyphs
+                foreach (char ch in "0123456789+×,")
+                {
+                    string gid = BuyuArtCatalog.GetJackpotGlyphAssetId(ch);
+                    if (catalog.LoadSprite(gid) == null)
+                        throw new InvalidDataException($"Missing jackpot glyph sprite: {gid}");
+                    checkedSprites++;
+                }
+
+                // Validate all 6 tactical emote icons
+                foreach (var em in catalog.TacticalEmotes)
+                {
+                    if (catalog.LoadSprite(em.IconAssetId) == null)
+                        throw new InvalidDataException($"Missing tactical emote icon: {em.IconAssetId}");
+                    checkedSprites++;
+                }
+
+                // Validate all 6 exclusive cannon projectiles
+                for (uint cid = 1; cid <= 6; cid++)
+                {
+                    string pid = catalog.GetCannonProjectileId(cid);
+                    if (catalog.LoadSprite(pid) == null)
+                        throw new InvalidDataException($"Missing cannon projectile: {pid}");
+                    checkedSprites++;
+                }
+
+                // Validate all 7 new multiplayer-v1 animation clips (all 70 frames!)
+                int checkedMpFrames = 0;
+                string[] mpClips =
+                {
+                    BuyuArtCatalog.ClipMuzzleFlash,
+                    BuyuArtCatalog.ClipCoinFlight,
+                    BuyuArtCatalog.ClipNetMid,
+                    BuyuArtCatalog.ClipNetHigh,
+                    "34-jinlongli/enrage-coop",
+                    "35-longwang/enrage-coop",
+                    "36-xuanjing/enrage-coop",
+                };
+                foreach (var clipId in mpClips)
+                {
+                    var clip = catalog.GetClip(clipId);
+                    foreach (var frame in clip.frames)
+                    {
+                        if (BuyuArtLoader.LoadSprite(frame) == null)
+                            throw new InvalidDataException($"Failed to load clip frame {clipId} -> {frame.file}");
+                        checkedMpFrames++;
+                    }
+                }
+                if (checkedMpFrames != 70)
+                    throw new InvalidDataException($"Expected 70 multiplayer-v1 clip frames, got {checkedMpFrames}");
 
                 for (uint i = 0; i < 6; i++)
                 {
@@ -106,8 +177,8 @@ namespace BuyuClient.Editor
                 string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "BuyuOnlineValidation.txt");
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
                 File.WriteAllText(reportPath,
-                    $"OK\nScene={MainScenePath}\nCheckedCoreSprites={checkedSprites}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nUiFamilies={uiFamilies.Length}\n");
-                Debug.Log($"[Buyu] Full 31-UI + 5-platform online client validation PASSED (sprites={checkedSprites}, fish=36, cannons=6, skills=6, uiFamilies=8).");
+                    $"OK\nScene={MainScenePath}\nCheckedStaticSprites={checkedSprites}\nCheckedMultiplayerClipFrames={checkedMpFrames}\nTotalAssetsInDb={catalog.Database.assets.Length}\nTotalClipsInDb={catalog.Database.clips.Length}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nUiFamilies={uiFamilies.Length}\n");
+                Debug.Log($"[Buyu] Full multiplayer-v1 integration validation PASSED (staticSprites={checkedSprites}, mpClipFrames={checkedMpFrames}/70, totalClips={catalog.Database.clips.Length}).");
             }
             catch (Exception ex)
             {

@@ -11,6 +11,7 @@ namespace BuyuClient.UI
     public sealed class BuyuSafeAreaFitter : MonoBehaviour
     {
         [SerializeField] private float weChatExtraRightNormalized = 0.04f;
+        public float WeChatExtraRightNormalized => weChatExtraRightNormalized;
 
         private RectTransform _rect;
         private Rect _lastSafeArea;

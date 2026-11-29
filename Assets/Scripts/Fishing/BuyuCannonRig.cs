@@ -1,18 +1,19 @@
 using System;
 using Buyu;
 using BuyuClient.Art;
+using BuyuClient.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace BuyuClient.Fishing
 {
     /// <summary>
-    /// One of the 4 multiplayer cannon seats around the fishing table:
-    ///   Seat 0: bottom-left   (faces up)
-    ///   Seat 1: bottom-right  (faces up)
-    ///   Seat 2: top-left      (faces down)
-    ///   Seat 3: top-right     (faces down)
-    /// Uses buyu-image's exact barrel pivot and registered muzzle child transform.
+    /// One of the 4 multiplayer cannon seats around the fishing table wired to
+    /// multiplayer-v1 art:
+    ///   - seat-empty-pedestal + invite-friend-to-table clickable button
+    ///   - seat-self-halo + seat-self-badge for local player
+    ///   - host-leader badge (seat 0) & teammate-disconnected badge (offline)
+    ///   - fx-muzzle-flash spawned at registered muzzle transform on every shot
     /// </summary>
     public sealed class BuyuCannonRig : MonoBehaviour
     {
@@ -21,28 +22,33 @@ namespace BuyuClient.Fishing
         public bool IsOccupied { get; private set; }
         public bool IsLocalSeat { get; private set; }
         public uint CannonId { get; private set; } = 1;
+        public uint CannonBet { get; private set; } = 1;
         public ulong PlayerId { get; private set; }
         public RectTransform MuzzleTransform => _muzzle;
         public RectTransform RootRect => _root;
 
         private BuyuArtCatalog _catalog;
         private RectTransform _root;
+        private GameObject _emptyPedestalRoot;
+        private GameObject _occupiedGroup;
+        private Image _selfHalo;
+        private GameObject _selfBadgeRoot;
         private Image _seatBadgeBg;
         private Image _portraitImage;
+        private Image _disconnectedBadge;
+        private Image _hostLeaderBadge;
         private Text _nameLabel;
         private Text _coinLabel;
         private Text _betLabel;
-        private Text _emptyHintLabel;
         private Image _cannonBase;
         private Image _cannonBarrel;
         private RectTransform _muzzle;
         private Image _guardShieldOverlay;
-        private GameObject _occupiedGroup;
 
         private ulong _guardUntilMs;
         private float _aimAngleDeg;
 
-        public void Initialize(BuyuArtCatalog catalog, uint seatIndex, Vector2 anchor)
+        public void Initialize(BuyuArtCatalog catalog, uint seatIndex, Vector2 anchor, Action onInviteFriendClick = null)
         {
             _catalog = catalog;
             SeatIndex = seatIndex;
@@ -53,41 +59,43 @@ namespace BuyuClient.Fishing
             _root.anchoredPosition = Vector2.zero;
             _root.sizeDelta = new Vector2(360f, 180f);
 
-            // Empty slot hint (temporary programmatic text until Codex delivers seat-empty-pad art)
-            var emptyGo = new GameObject("EmptySeatHint", typeof(RectTransform), typeof(Image));
-            emptyGo.transform.SetParent(_root, false);
-            var emptyBg = emptyGo.GetComponent<Image>();
-            emptyBg.sprite = catalog.LoadSprite("ui/panels/tooltip-panel");
-            emptyBg.type = Image.Type.Sliced;
-            emptyBg.color = new Color(1f, 1f, 1f, 0.65f);
-            emptyBg.raycastTarget = false;
-            var emptyRt = emptyBg.rectTransform;
-            emptyRt.anchorMin = emptyRt.anchorMax = new Vector2(0.5f, 0.5f);
-            emptyRt.sizeDelta = new Vector2(220f, 70f);
+            // 12. Real seat-empty-pedestal + 15. invite-friend-to-table clickable button
+            var pedestalAsset = catalog.GetAsset(BuyuArtCatalog.SeatEmptyPedestal);
+            _emptyPedestalRoot = new GameObject("EmptySeatPedestal", typeof(RectTransform), typeof(Image), typeof(Button));
+            _emptyPedestalRoot.transform.SetParent(_root, false);
+            var pedImg = _emptyPedestalRoot.GetComponent<Image>();
+            pedImg.sprite = BuyuArtLoader.LoadSprite(pedestalAsset);
+            var pedRt = pedImg.rectTransform;
+            pedRt.anchorMin = pedRt.anchorMax = new Vector2(0.5f, 0.5f);
+            pedRt.sizeDelta = new Vector2(pedestalAsset.displayWidth * 0.86f, pedestalAsset.displayHeight * 0.86f);
+            _emptyPedestalRoot.GetComponent<Button>().onClick.AddListener(() => onInviteFriendClick?.Invoke());
 
-            var emptyTextGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
-            emptyTextGo.transform.SetParent(emptyRt, false);
-            _emptyHintLabel = emptyTextGo.GetComponent<Text>();
-            _emptyHintLabel.font = catalog.PrimaryFont;
-            _emptyHintLabel.fontSize = 20;
-            _emptyHintLabel.alignment = TextAnchor.MiddleCenter;
-            _emptyHintLabel.color = new Color(0.95f, 0.90f, 0.72f, 0.9f);
-            _emptyHintLabel.raycastTarget = false;
-            _emptyHintLabel.text = $"座位 {seatIndex + 1} · 虚位以待";
-            StretchFull(_emptyHintLabel.rectTransform);
+            var inviteIcon = CreateImage(pedRt, "InviteIcon", new Vector2(0.28f, 0.52f));
+            inviteIcon.sprite = catalog.LoadSprite(BuyuArtCatalog.IconInviteFriend);
+            inviteIcon.rectTransform.sizeDelta = new Vector2(38f, 38f);
+
+            var emptyLbl = CreateText(pedRt, "EmptyText", catalog.PrimaryFont, 18, new Vector2(118f, 4f), new Vector2(150f, 36f));
+            emptyLbl.color = BuyuUiToolkit.WarmGold;
+            emptyLbl.text = $"邀请道友 (座{seatIndex + 1})";
 
             // Occupied seat container
             _occupiedGroup = new GameObject("OccupiedSeat", typeof(RectTransform));
             _occupiedGroup.transform.SetParent(_root, false);
             StretchFull(_occupiedGroup.GetComponent<RectTransform>());
 
-            // Cannon base + rotating barrel (rotated 180 for top seats)
             var turretPivot = new GameObject("TurretPivot", typeof(RectTransform));
             turretPivot.transform.SetParent(_occupiedGroup.transform, false);
             var turretRt = turretPivot.GetComponent<RectTransform>();
             turretRt.anchorMin = turretRt.anchorMax = new Vector2(0.5f, IsTopSeat ? 0.62f : 0.38f);
             turretRt.anchoredPosition = Vector2.zero;
             turretRt.sizeDelta = Vector2.zero;
+
+            // 11. Local player seat-self-halo underneath cannon base
+            var haloAsset = catalog.GetAsset(BuyuArtCatalog.SeatSelfHalo);
+            _selfHalo = CreateImage(turretRt, "SelfSeatHalo", new Vector2(0.5f, 0.5f));
+            _selfHalo.sprite = BuyuArtLoader.LoadSprite(haloAsset);
+            _selfHalo.rectTransform.sizeDelta = new Vector2(haloAsset.displayWidth * 0.78f, haloAsset.displayHeight * 0.78f);
+            _selfHalo.gameObject.SetActive(false);
 
             _cannonBase = CreateImage(turretRt, "CannonBase", new Vector2(0.5f, 0.5f));
             _cannonBarrel = CreateImage(turretRt, "CannonBarrel", new Vector2(0.5f, 0.5f));
@@ -98,7 +106,7 @@ namespace BuyuClient.Fishing
             _muzzle.anchoredPosition = Vector2.zero;
             _muzzle.sizeDelta = Vector2.zero;
 
-            // Persistent guard shield overlay (fx-guard peak frame 6 per skill-art-bindings.json)
+            // Persistent guard shield overlay (fx-guard peak frame 6)
             _guardShieldOverlay = CreateImage(turretRt, "GuardShieldOverlay", new Vector2(0.5f, 0.5f));
             var shieldFrame = catalog.GetGuardActiveShieldFrame();
             _guardShieldOverlay.sprite = BuyuArtLoader.LoadSprite(shieldFrame);
@@ -106,7 +114,22 @@ namespace BuyuClient.Fishing
             _guardShieldOverlay.rectTransform.sizeDelta = new Vector2(shieldFrame.displayWidth, shieldFrame.displayHeight) * 0.75f;
             _guardShieldOverlay.gameObject.SetActive(false);
 
-            // Player nameplate & coin capsule beside the cannon
+            // 11. seat-self-badge ("我") plaque
+            var selfBadgeAsset = catalog.GetAsset(BuyuArtCatalog.SeatSelfBadge);
+            _selfBadgeRoot = new GameObject("SelfBadge", typeof(RectTransform), typeof(Image));
+            _selfBadgeRoot.transform.SetParent(turretRt, false);
+            var sbImg = _selfBadgeRoot.GetComponent<Image>();
+            sbImg.sprite = BuyuArtLoader.LoadSprite(selfBadgeAsset);
+            sbImg.raycastTarget = false;
+            var sbRt = sbImg.rectTransform;
+            sbRt.anchorMin = sbRt.anchorMax = new Vector2(0.5f, 0.5f);
+            sbRt.anchoredPosition = new Vector2(0f, IsTopSeat ? -64f : 64f);
+            sbRt.sizeDelta = new Vector2(selfBadgeAsset.displayWidth * 0.88f, selfBadgeAsset.displayHeight * 0.88f);
+            var sbLbl = BuyuUiToolkit.CreateText(sbRt, "Label", catalog.PrimaryFont, "本机", 16, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            StretchFull(sbLbl.rectTransform);
+            _selfBadgeRoot.SetActive(false);
+
+            // Player nameplate & coin capsule beside cannon
             float sideSign = (seatIndex % 2 == 0) ? -1f : 1f;
             var plateGo = new GameObject("SeatPlate", typeof(RectTransform), typeof(Image));
             plateGo.transform.SetParent(_occupiedGroup.transform, false);
@@ -116,25 +139,35 @@ namespace BuyuClient.Fishing
             _seatBadgeBg.raycastTarget = false;
             var plateRt = _seatBadgeBg.rectTransform;
             plateRt.anchorMin = plateRt.anchorMax = new Vector2(0.5f, IsTopSeat ? 0.72f : 0.28f);
-            plateRt.anchoredPosition = new Vector2(sideSign * 170f, 0f);
-            plateRt.sizeDelta = new Vector2(215f, 76f);
+            plateRt.anchoredPosition = new Vector2(sideSign * 172f, 0f);
+            plateRt.sizeDelta = new Vector2(224f, 78f);
 
             var portraitFrame = CreateImage(plateRt, "PortraitFrame", new Vector2(0f, 0.5f));
             portraitFrame.sprite = catalog.LoadSprite("ui/panels/portrait-frame");
-            portraitFrame.rectTransform.anchoredPosition = new Vector2(34f, 0f);
+            portraitFrame.rectTransform.anchoredPosition = new Vector2(36f, 0f);
             portraitFrame.rectTransform.sizeDelta = new Vector2(60f, 60f);
 
             _portraitImage = CreateImage(portraitFrame.rectTransform, "Portrait", new Vector2(0.5f, 0.5f));
             _portraitImage.rectTransform.sizeDelta = new Vector2(46f, 46f);
 
-            _nameLabel = CreateText(plateRt, "Name", catalog.PrimaryFont, 17, new Vector2(68f, 16f), new Vector2(140f, 24f));
-            _coinLabel = CreateText(plateRt, "Coins", catalog.PrimaryFont, 18, new Vector2(68f, -14f), new Vector2(140f, 24f));
-            _coinLabel.color = new Color(1f, 0.89f, 0.45f);
+            // 15. Teammate disconnected & host-leader badges
+            _disconnectedBadge = CreateImage(portraitFrame.rectTransform, "DisconnectedBadge", new Vector2(1f, 0f));
+            _disconnectedBadge.sprite = catalog.LoadSprite(BuyuArtCatalog.IconDisconnected);
+            _disconnectedBadge.rectTransform.sizeDelta = new Vector2(28f, 28f);
+            _disconnectedBadge.gameObject.SetActive(false);
 
-            // Bet tag below/above cannon base
+            _hostLeaderBadge = CreateImage(portraitFrame.rectTransform, "HostLeaderBadge", new Vector2(0f, 1f));
+            _hostLeaderBadge.sprite = catalog.LoadSprite(BuyuArtCatalog.IconHostLeader);
+            _hostLeaderBadge.rectTransform.sizeDelta = new Vector2(30f, 30f);
+            _hostLeaderBadge.gameObject.SetActive(false);
+
+            _nameLabel = CreateText(plateRt, "Name", catalog.PrimaryFont, 17, new Vector2(70f, 16f), new Vector2(146f, 24f));
+            _coinLabel = CreateText(plateRt, "Coins", catalog.PrimaryFont, 18, new Vector2(70f, -14f), new Vector2(146f, 24f));
+            _coinLabel.color = BuyuUiToolkit.WarmGold;
+
             _betLabel = CreateText(turretRt, "BetTag", catalog.PrimaryFont, 19, new Vector2(0f, IsTopSeat ? 54f : -54f), new Vector2(120f, 28f));
             _betLabel.alignment = TextAnchor.MiddleCenter;
-            _betLabel.color = new Color(1f, 0.94f, 0.65f);
+            _betLabel.color = BuyuUiToolkit.WarmGold;
 
             ApplyCannonArt(1);
             SetVacant();
@@ -146,7 +179,7 @@ namespace BuyuClient.Fishing
             IsLocalSeat = false;
             PlayerId = 0;
             _occupiedGroup.SetActive(false);
-            _emptyHintLabel.transform.parent.gameObject.SetActive(true);
+            _emptyPedestalRoot.SetActive(true);
         }
 
         public void ApplySeatState(
@@ -164,16 +197,21 @@ namespace BuyuClient.Fishing
             IsOccupied = true;
             IsLocalSeat = isLocal;
             PlayerId = playerId;
+            CannonBet = Math.Max(1u, cannonBet);
             _guardUntilMs = guardUntilMs;
             _occupiedGroup.SetActive(true);
-            _emptyHintLabel.transform.parent.gameObject.SetActive(false);
+            _emptyPedestalRoot.SetActive(false);
 
             if (CannonId != cannonId || _cannonBarrel.sprite == null)
                 ApplyCannonArt(cannonId);
 
             _portraitImage.sprite = _catalog.LoadSprite(_catalog.GetPortraitId(portraitIndex));
-            string tag = isLocal ? "[我] " : (!online ? "[断线] " : string.Empty);
-            _nameLabel.text = tag + (string.IsNullOrEmpty(displayName) ? $"渔仙{playerId % 1000}" : displayName);
+            _selfHalo.gameObject.SetActive(isLocal);
+            _selfBadgeRoot.SetActive(isLocal);
+            _disconnectedBadge.gameObject.SetActive(!online);
+            _hostLeaderBadge.gameObject.SetActive(SeatIndex == 0);
+
+            _nameLabel.text = string.IsNullOrEmpty(displayName) ? $"渔仙{playerId % 1000}" : displayName;
             _nameLabel.color = isLocal ? new Color(0.55f, 1f, 0.82f) : Color.white;
             _coinLabel.text = coins.ToString("N0");
             _betLabel.text = $"{cannonBet} 倍";
@@ -185,29 +223,46 @@ namespace BuyuClient.Fishing
         public void SetAimAngle(float worldAngleDeg)
         {
             _aimAngleDeg = worldAngleDeg;
-            // Registered cannon barrel artwork points straight UP (90 deg).
             _cannonBarrel.rectTransform.localRotation = Quaternion.Euler(0f, 0f, worldAngleDeg - 90f);
         }
 
-        public Vector2 GetTurretStagePosition(RectTransform stage)
+        /// <summary>10. Plays fx-muzzle-flash aligned to the barrel muzzle and angle.</summary>
+        public void PlayMuzzleFlash(RectTransform fxLayer, RectTransform stage)
         {
-            return (Vector2)stage.InverseTransformPoint(_cannonBarrel.rectTransform.position);
+            if (!_catalog.TryGetClip(BuyuArtCatalog.ClipMuzzleFlash, out var clip)) return;
+            var go = new GameObject("FX_MuzzleFlash", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(fxLayer, false);
+            var img = go.GetComponent<Image>();
+            img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = GetMuzzleStagePosition(stage);
+            rt.localRotation = Quaternion.Euler(0f, 0f, _aimAngleDeg - 90f);
+
+            var player = go.AddComponent<BuyuClipPlayer>();
+            player.Target = img;
+            player.SetClip(clip, autoPlay: true, onComplete: () => { if (go != null) Destroy(go); });
         }
 
+        public Vector2 GetTurretStagePosition(RectTransform stage)
+            => (Vector2)stage.InverseTransformPoint(_cannonBarrel.rectTransform.position);
+
         public Vector2 GetMuzzleStagePosition(RectTransform stage)
-        {
-            return (Vector2)stage.InverseTransformPoint(_muzzle.position);
-        }
+            => (Vector2)stage.InverseTransformPoint(_muzzle.position);
 
         public void TickVisual(ulong serverNowMs)
         {
             if (!IsOccupied) return;
+            if (IsLocalSeat && _selfHalo != null)
+            {
+                float haloAlpha = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 3.2f);
+                _selfHalo.color = new Color(1f, 1f, 1f, haloAlpha);
+            }
             bool guardActive = _guardUntilMs > serverNowMs;
             if (_guardShieldOverlay.gameObject.activeSelf != guardActive)
                 _guardShieldOverlay.gameObject.SetActive(guardActive);
             if (guardActive)
             {
-                // Pulse between 0.8 and 1.0 over 1200ms per skill-art-bindings.json
                 float pulse = 0.9f + 0.1f * Mathf.Sin(Time.unscaledTime * (Mathf.PI * 2f / 1.2f));
                 _guardShieldOverlay.color = new Color(1f, 1f, 1f, pulse);
             }

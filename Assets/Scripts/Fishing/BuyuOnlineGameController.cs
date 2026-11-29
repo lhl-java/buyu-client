@@ -17,8 +17,8 @@ namespace BuyuClient.Fishing
 {
     /// <summary>
     /// Full 5-platform (PC + Android + iOS + WebGL + WeChat Mini-Game) online
-    /// multiplayer Buyu client wired to all 31 UI screens, all 924 buyu-image art
-    /// assets, and the standalone buyu-fishing-server battle + meta backend.
+    /// multiplayer Buyu client wired to ALL 31 UI screens, ALL 924 baseline PNGs,
+    /// and ALL 16 multiplayer-v1 art deliverables (112 new PNGs, 7 new clips).
     /// </summary>
     [RequireComponent(typeof(BuyuSessionCoordinator))]
     public sealed class BuyuOnlineGameController : MonoBehaviour
@@ -27,12 +27,25 @@ namespace BuyuClient.Fishing
         {
             public ulong BulletId;
             public uint SeatIndex;
+            public uint CannonId;
+            public uint CannonBet;
             public bool IsLocal;
             public ulong TargetFishId;
             public Vector2 Position;
             public Vector2 Velocity;
             public Image Image;
             public float LifeRemaining;
+        }
+
+        private sealed class FlyingCoin
+        {
+            public GameObject Go;
+            public RectTransform Rect;
+            public Vector2 Start;
+            public Vector2 Ctrl;
+            public Vector2 End;
+            public float Elapsed;
+            public float Duration;
         }
 
         private sealed class FloatingPopup
@@ -74,8 +87,7 @@ namespace BuyuClient.Fishing
 
         private Image _seaBackdrop;
         private Image _freezeOverlay;
-        private Image _feverFill;
-        private Text _feverLabel;
+        private BuyuClippedBar _feverBar;
         private Text _bountyLabel;
         private Text _lobbyStatusLabel;
         private Text _lobbyCoinsLabel;
@@ -91,6 +103,7 @@ namespace BuyuClient.Fishing
         private readonly BuyuCannonRig[] _seatRigs = new BuyuCannonRig[4];
         private readonly Dictionary<ulong, BuyuFishView> _fishes = new();
         private readonly List<ActiveBullet> _bullets = new();
+        private readonly List<FlyingCoin> _flyingCoins = new();
         private readonly List<FloatingPopup> _popups = new();
         private readonly Dictionary<DomainSkillId, float> _skillCooldownEnd = new();
 
@@ -147,9 +160,8 @@ namespace BuyuClient.Fishing
             };
 
             BuildRootCanvas();
-
-            // 02-loading async preload on non-Editor 5 platforms (PC/Android/iOS/WebGL/WeChat)
             BuildLoadingUI();
+
 #if !UNITY_EDITOR
             var db = BuyuArtLoader.LoadDatabase();
             var paths = CollectAllRuntimeArtPaths(db);
@@ -177,7 +189,6 @@ namespace BuyuClient.Fishing
             _ready = true;
             ShowStartScreen();
 
-            // Sync player meta-game state from buyu-fishing-server in background
             StartCoroutine(_metaApi.Login(devPlayerId, devDisplayName, devPortraitIndex, resp =>
             {
                 if (resp != null && resp.code == 0 && resp.profile != null)
@@ -185,7 +196,7 @@ namespace BuyuClient.Fishing
                     if (resp.shop != null) _shopCatalog = resp.shop;
                     ApplyProfileDto(resp.profile);
                 }
-            }, _ => { /* keep offline fallback profile until server starts */ }));
+            }, _ => { }));
         }
 
         private void ApplyProfileDto(PlayerProfileDto p)
@@ -202,7 +213,7 @@ namespace BuyuClient.Fishing
 
         private static List<string> CollectAllRuntimeArtPaths(ArtDatabase db)
         {
-            var list = new List<string>(1024);
+            var list = new List<string>(1100);
             if (db.assets != null)
                 foreach (var a in db.assets)
                     if (a != null && !string.IsNullOrEmpty(a.file)) list.Add(a.file);
@@ -248,7 +259,6 @@ namespace BuyuClient.Fishing
             }
         }
 
-        // ==================== 02-loading ====================
         private void BuildLoadingUI()
         {
             _loadingRoot = new GameObject("LoadingScreen", typeof(RectTransform), typeof(Image));
@@ -285,7 +295,6 @@ namespace BuyuClient.Fishing
             _loadingLabel.rectTransform.sizeDelta = new Vector2(760f, 44f);
         }
 
-        // ==================== 01-start ====================
         private void BuildStartUI()
         {
             _startRoot = new GameObject("StartScreen", typeof(RectTransform));
@@ -325,11 +334,10 @@ namespace BuyuClient.Fishing
             tag.color = BuyuUiToolkit.LightCream;
 
             CreateIconButton(safeRt, "StartNotice", "icons/mail", new Vector2(1740f, 990f), new Vector2(62f, 62f), () =>
-                BuyuUiToolkit.ShowRewardPopup(_overlayRoot, _catalog, "仙港公告", "全 5 端多人联机捕鱼现已开放！支持阵型鱼潮、Boss 共斗分红、全桌悬赏与 6 大仙法！"));
+                BuyuUiToolkit.ShowRewardPopup(_overlayRoot, _catalog, "仙港公告", "全 5 端多人联机捕鱼现已开放！全套多人美术（6 炮专属弹丸、Boss 共斗怒态、阵型横幅与爆金转环）已全面实装！"));
             CreateIconButton(safeRt, "StartSettings", "icons/settings", new Vector2(1820f, 990f), new Vector2(62f, 62f), () => _panels.OpenSettingsPanel(false));
         }
 
-        // ==================== 03-lobby ====================
         private void BuildLobbyUI()
         {
             _lobbyRoot = new GameObject("HarborLobby", typeof(RectTransform));
@@ -363,7 +371,6 @@ namespace BuyuClient.Fishing
             guidePlayer.Target = guideImg;
             guidePlayer.SetClip(_catalog.GetClip("dao-child/idle"), autoPlay: true);
 
-            // Top-left clickable player profile capsule -> 23-profile
             var profGo = new GameObject("ProfileCapsule", typeof(RectTransform), typeof(Image), typeof(Button));
             profGo.transform.SetParent(lobbySafeRt, false);
             var profImg = profGo.GetComponent<Image>();
@@ -387,11 +394,9 @@ namespace BuyuClient.Fishing
             _lobbyCoinsLabel.color = BuyuUiToolkit.WarmGold;
             _lobbyCoinsLabel.alignment = TextAnchor.MiddleLeft;
 
-            // Top-right resource pills (Jade & Shards)
             _lobbyJadeLabel = CreateResourcePill(lobbySafeRt, "icons/jade", new Vector2(1420f, 1020f));
             _lobbyShardsLabel = CreateResourcePill(lobbySafeRt, "icons/jade-shard", new Vector2(1660f, 1020f));
 
-            // 4 Sea Zone selection cards
             var seas = _catalog.PlayableSeas;
             for (int i = 0; i < seas.Count; i++)
             {
@@ -422,13 +427,11 @@ namespace BuyuClient.Fishing
                     new Vector2(0.5f, 0.15f), Vector2.zero, () => EnterSeaOnline(spec.Zone, 0), 0.78f);
             }
 
-            // Room browser & offline preview buttons
             BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "secondary", "浏览多人房间",
                 new Vector2(0.39f, 0.25f), Vector2.zero, () => _panels.OpenRoomsPanel(DomainSeaZone.ShallowShores), 0.78f);
             BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "secondary", "离线预览渔场",
                 new Vector2(0.61f, 0.25f), Vector2.zero, () => EnterSeaOffline(DomainSeaZone.ShallowShores), 0.78f);
 
-            // Bottom Harbor Meta-System Navigation Bar (wires ALL 31 UI screens!)
             var navRail = CreateImage(lobbySafeRt, "LobbyNavRail");
             navRail.sprite = _catalog.LoadSprite("ui/hud/bottom-rail");
             navRail.type = Image.Type.Sliced;
@@ -440,26 +443,22 @@ namespace BuyuClient.Fishing
 
             var navItems = new (string icon, string label, Action action)[]
             {
-                ("icons/cannon",      "炮台", () => _panels.OpenCannonsPanel()),
-                ("icons/skill",       "技能", () => _panels.OpenSkillsPanel()),
-                ("icons/book",        "图鉴", () => _panels.OpenEncyclopediaPanel()),
+                ("icons/cannon",          "炮台", () => _panels.OpenCannonsPanel()),
+                ("icons/skill",           "技能", () => _panels.OpenSkillsPanel()),
+                ("icons/book",            "图鉴", () => _panels.OpenEncyclopediaPanel()),
                 ("ui/additions/backpack", "背包", () => _panels.OpenBagPanel()),
-                ("icons/task",        "任务", () => _panels.OpenTasksPanel(false)),
-                ("icons/achievement", "成就", () => _panels.OpenTasksPanel(true)),
-                ("icons/gift",        "签到", () => _panels.OpenSignInPanel()),
-                ("icons/shell",       "活动", () => _panels.OpenEventsPanel()),
-                ("icons/shop",        "商城", () => _panels.OpenShopPanel()),
-                ("icons/mail",        "邮件", () => _panels.OpenMailPanel()),
-                ("icons/friend",      "好友", () => _panels.OpenFriendsPanel()),
-                ("icons/rank",        "排行", () => _panels.OpenRankingPanel("coins")),
-                ("icons/settings",    "设置", () => _panels.OpenSettingsPanel(false)),
+                ("icons/task",            "任务", () => _panels.OpenTasksPanel(false)),
+                ("icons/achievement",     "成就", () => _panels.OpenTasksPanel(true)),
+                ("icons/gift",            "签到", () => _panels.OpenSignInPanel()),
+                ("icons/shell",           "活动", () => _panels.OpenEventsPanel()),
+                ("icons/shop",            "商城", () => _panels.OpenShopPanel()),
+                ("icons/mail",            "邮件", () => _panels.OpenMailPanel()),
+                ("icons/friend",          "好友", () => _panels.OpenFriendsPanel()),
+                ("icons/rank",            "排行", () => _panels.OpenRankingPanel("coins")),
+                ("icons/settings",        "设置", () => _panels.OpenSettingsPanel(false)),
             };
             for (int i = 0; i < navItems.Length; i++)
-            {
-                var item = navItems[i];
-                float x = 78f + i * 104f;
-                CreateLabeledNavIcon(navRt, item.icon, item.label, new Vector2(x, 54f), item.action);
-            }
+                CreateLabeledNavIcon(navRt, navItems[i].icon, navItems[i].label, new Vector2(78f + i * 104f, 54f), navItems[i].action);
 
             _lobbyStatusLabel = CreateLabel(lobbySafeRt, "LobbyStatus",
                 $"运行端：{CurrentPlatformLabel} · 独立多人捕鱼战斗服已就绪",
@@ -519,7 +518,6 @@ namespace BuyuClient.Fishing
             if (_lobbyShardsLabel != null) _lobbyShardsLabel.text = _profile.shards.ToString("N0");
         }
 
-        // ==================== 05-gameplay + 28-hud-overlays ====================
         private void BuildTableUI()
         {
             _tableRoot = new GameObject("FishingTable", typeof(RectTransform));
@@ -537,8 +535,10 @@ namespace BuyuClient.Fishing
             _seatLayer = CreateLayer(_stageRect, "SeatLayer");
             _popupLayer = CreateLayer(_stageRect, "PopupLayer");
 
-            _freezeOverlay = CreateImage(_stageRect, "FreezeOverlay");
-            _freezeOverlay.color = new Color(0.52f, 0.84f, 1f, 0.18f);
+            // Item 7: Full 1920x1080 real ice-frost-screen overlay (alpha=0 center)
+            _freezeOverlay = CreateImage(_stageRect, "IceFrostOverlay");
+            _freezeOverlay.sprite = _catalog.LoadSprite(BuyuArtCatalog.IceFrostScreen);
+            _freezeOverlay.color = Color.white;
             StretchFull(_freezeOverlay.rectTransform);
             _freezeOverlay.gameObject.SetActive(false);
 
@@ -553,64 +553,59 @@ namespace BuyuClient.Fishing
                 var seatGo = new GameObject($"CannonSeat_{i}", typeof(RectTransform));
                 seatGo.transform.SetParent(_seatLayer, false);
                 var rig = seatGo.AddComponent<BuyuCannonRig>();
-                rig.Initialize(_catalog, i, seatAnchors[i]);
+                rig.Initialize(_catalog, i, seatAnchors[i], () => _panels.OpenFriendsPanel());
                 _seatRigs[i] = rig;
             }
 
-            // Table Bounty HUD (top-left)
-            var bountyCard = CreateImage(hudSafeRt, "BountyCard");
-            bountyCard.sprite = _catalog.LoadSprite("ui/panels/tooltip-panel");
-            bountyCard.type = Image.Type.Sliced;
-            bountyCard.rectTransform.anchorMin = bountyCard.rectTransform.anchorMax = new Vector2(0f, 1f);
-            bountyCard.rectTransform.pivot = new Vector2(0f, 1f);
-            bountyCard.rectTransform.anchoredPosition = new Vector2(106f, -18f);
-            bountyCard.rectTransform.sizeDelta = new Vector2(360f, 68f);
-            _bountyLabel = CreateLabel(bountyCard.rectTransform, "BountyText", "全桌悬赏：等待刷新...", 17, Vector2.zero, new Vector2(340f, 54f));
-            _bountyLabel.alignment = TextAnchor.MiddleCenter;
-            _bountyLabel.color = BuyuUiToolkit.WarmGold;
+            // Item 5: Real table-bounty-plaque (641x337, display 256x135, contentRect [82,114,560,197])
+            var bountyAsset = _catalog.GetAsset(BuyuArtCatalog.TableBountyPlaque);
+            var bountyCard = CreateImage(hudSafeRt, "BountyPlaque");
+            bountyCard.sprite = BuyuArtLoader.LoadSprite(bountyAsset);
+            var bRt = bountyCard.rectTransform;
+            bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 1f);
+            bRt.pivot = new Vector2(0f, 1f);
+            bRt.anchoredPosition = new Vector2(96f, -8f);
+            bRt.sizeDelta = new Vector2(bountyAsset.displayWidth * 1.15f, bountyAsset.displayHeight * 1.15f);
+            _bountyLabel = BuyuUiToolkit.CreateText(bRt, "BountyText", _catalog.PrimaryFont, "全桌悬赏：等待刷新...", 15, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            _bountyLabel.rectTransform.anchorMin = new Vector2(82f / 641f, 1f - 197f / 337f);
+            _bountyLabel.rectTransform.anchorMax = new Vector2(560f / 641f, 1f - 114f / 337f);
+            _bountyLabel.rectTransform.offsetMin = _bountyLabel.rectTransform.offsetMax = Vector2.zero;
 
-            // Spirit Fever Gauge (above bottom rail)
-            var feverTrack = CreateImage(hudSafeRt, "FeverTrack");
-            feverTrack.sprite = _catalog.LoadSprite("ui/hud/progress-track");
-            feverTrack.type = Image.Type.Sliced;
-            feverTrack.rectTransform.anchorMin = feverTrack.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            feverTrack.rectTransform.anchoredPosition = new Vector2(0f, 110f);
-            feverTrack.rectTransform.sizeDelta = new Vector2(340f, 24f);
+            // Item 6: Real cannon-rage-energy-frame / -fill / -aura (1248x240, fillRect [201,119,1049,163])
+            _feverBar = BuyuClippedBar.Create(
+                hudSafeRt, _catalog,
+                BuyuArtCatalog.RageEnergyFrame,
+                BuyuArtCatalog.RageEnergyFill,
+                BuyuArtCatalog.RageEnergyAura,
+                new Vector2(310f, 60f),
+                Rect.MinMaxRect(201f, 119f, 1049f, 163f),
+                new Vector2(1248f, 240f),
+                14);
+            var feverRt = _feverBar.GetComponent<RectTransform>();
+            feverRt.anchorMin = feverRt.anchorMax = new Vector2(0.5f, 0f);
+            feverRt.anchoredPosition = new Vector2(0f, 126f);
+            _feverBar.SetProgress(0f, "仙气蓄力 0/100", false);
 
-            var feverFillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            feverFillGo.transform.SetParent(feverTrack.rectTransform, false);
-            _feverFill = feverFillGo.GetComponent<Image>();
-            _feverFill.sprite = _catalog.LoadSprite("ui/hud/progress-fill");
-            _feverFill.type = Image.Type.Filled;
-            _feverFill.fillMethod = Image.FillMethod.Horizontal;
-            _feverFill.fillAmount = 0f;
-            _feverFill.rectTransform.anchorMin = Vector2.zero;
-            _feverFill.rectTransform.anchorMax = Vector2.one;
-            _feverFill.rectTransform.offsetMin = new Vector2(4f, 4f);
-            _feverFill.rectTransform.offsetMax = new Vector2(-4f, -4f);
-
-            _feverLabel = CreateLabel(feverTrack.rectTransform, "FeverText", "仙气蓄力 0/100", 15, Vector2.zero, new Vector2(320f, 24f));
-            _feverLabel.alignment = TextAnchor.MiddleCenter;
-
-            // Quick Multiplayer Emote Bar (right side)
-            var emotes = new (string id, string text)[]
+            // Item 8: All 6 Tactical Emote Icon Buttons on right edge
+            var emotes = _catalog.TacticalEmotes;
+            for (int i = 0; i < emotes.Count; i++)
             {
-                ("focus-boss", "集火"), ("ice-now", "冰封"), ("nice", "漂亮"), ("thanks", "多谢")
-            };
-            for (int i = 0; i < emotes.Length; i++)
-            {
-                string eid = emotes[i].id;
-                string txt = emotes[i].text;
-                var eGo = new GameObject($"Emote_{eid}", typeof(RectTransform), typeof(Image), typeof(Button));
+                var em = emotes[i];
+                var eGo = new GameObject($"Emote_{em.EmoteId}", typeof(RectTransform), typeof(Image), typeof(Button));
                 eGo.transform.SetParent(hudSafeRt, false);
-                var eImg = eGo.GetComponent<Image>();
-                eImg.sprite = _catalog.LoadSprite("ui/hud/slot-normal");
-                eImg.rectTransform.anchorMin = eImg.rectTransform.anchorMax = new Vector2(1f, 0.64f - i * 0.085f);
-                eImg.rectTransform.anchoredPosition = new Vector2(-56f, 0f);
-                eImg.rectTransform.sizeDelta = new Vector2(72f, 54f);
-                var eLbl = CreateLabel(eImg.rectTransform, "Txt", txt, 16, Vector2.zero, new Vector2(68f, 32f));
-                eLbl.alignment = TextAnchor.MiddleCenter;
-                eGo.GetComponent<Button>().onClick.AddListener(() => SendQuickEmote(eid));
+                var eBg = eGo.GetComponent<Image>();
+                eBg.sprite = _catalog.LoadSprite("ui/hud/slot-normal");
+                eBg.rectTransform.anchorMin = eBg.rectTransform.anchorMax = new Vector2(1f, 0.72f - i * 0.082f);
+                eBg.rectTransform.anchoredPosition = new Vector2(-50f, 0f);
+                eBg.rectTransform.sizeDelta = new Vector2(68f, 68f);
+
+                var ic = CreateImage(eBg.rectTransform, "Icon");
+                ic.sprite = _catalog.LoadSprite(em.IconAssetId);
+                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                ic.rectTransform.sizeDelta = new Vector2(52f, 52f);
+
+                string capturedId = em.EmoteId;
+                eGo.GetComponent<Button>().onClick.AddListener(() => SendQuickEmote(capturedId));
             }
 
             // Bottom HUD Rail
@@ -667,7 +662,7 @@ namespace BuyuClient.Fishing
             CreateIconButton(hudSafeRt, "BackHarbor", "icons/back", new Vector2(54f, 1020f), new Vector2(62f, 62f), LeaveTableToLobby);
             CreateIconButton(hudSafeRt, "TableHelp", "icons/settings", new Vector2(1855f, 1020f), new Vector2(56f, 56f), () => _panels.OpenSettingsPanel(true));
 
-            _tableStatusLabel = CreateLabel(hudSafeRt, "TableStatus", "", 19, new Vector2(40f, 512f), new Vector2(880f, 34f));
+            _tableStatusLabel = CreateLabel(hudSafeRt, "TableStatus", "", 19, new Vector2(60f, 512f), new Vector2(820f, 34f));
             _tableStatusLabel.alignment = TextAnchor.MiddleCenter;
             _tableStatusLabel.color = BuyuUiToolkit.LightCream;
 
@@ -693,7 +688,6 @@ namespace BuyuClient.Fishing
             ClearTableEntities();
             RefreshLobbyHud();
 
-            // Refresh latest meta-game stats from server when returning from fishing table
             StartCoroutine(_metaApi.Login(devPlayerId, devDisplayName, devPortraitIndex, resp =>
             {
                 if (resp != null && resp.code == 0 && resp.profile != null)
@@ -775,6 +769,7 @@ namespace BuyuClient.Fishing
             _seatRigs[0].ApplySeatState(devPlayerId, devDisplayName, devPortraitIndex, _localCannonId, _localBet, _localCoins, 90f, true, true, 0);
             SpawnOfflineWave(8);
             RefreshCannonHud();
+            BuyuArrivalBanner.Show(_popupLayer, _catalog, false, "八卦灵阵 · 离线试玩鱼潮");
             SetStatus($"离线预览 · {_catalog.GetSeaSpec(sea).Title} · 触屏/点击鱼开炮或释放 6 大仙法");
         }
 
@@ -794,7 +789,7 @@ namespace BuyuClient.Fishing
             {
                 var leave = new FishingLeaveTableRequest { RoomId = _activeRoomId };
                 try { _session.FishingLink.SendRoomMessage(FishingLeaveTableRequest.Descriptor.FullName, leave.ToByteArray()); } catch { }
-                return; // Wait for FishingLeaveTableResponse to display 26-settlement!
+                return;
             }
             ShowLobby();
         }
@@ -803,8 +798,8 @@ namespace BuyuClient.Fishing
         {
             if (_offlineMode)
             {
-                SpawnPopup(_seatRigs[_localSeatIndex].GetTurretStagePosition(_stageRect) + new Vector2(0f, 80f),
-                    $"{devDisplayName}：集火 Boss！", BuyuUiToolkit.WarmGold, 22);
+                Vector2 pos = _seatRigs[_localSeatIndex].GetTurretStagePosition(_stageRect) + new Vector2(0f, 110f);
+                BuyuSeatChatBubble.Show(_popupLayer, _catalog, pos, _catalog.GetTacticalEmoteIconId(emoteId), $"{devDisplayName}：道友们一起冲！");
                 return;
             }
             if (_session.FishingLink.State == FishingLinkState.Verified)
@@ -852,10 +847,11 @@ namespace BuyuClient.Fishing
                 {
                     var batch = FishSpawnBatch.Parser.ParseFrom(frame.Payload);
                     foreach (var f in batch.Fishes) SpawnFishFromProto(f);
+                    // Items 1 & 2: Real Shoal / Boss Arrival Banners!
                     if (!string.IsNullOrEmpty(batch.FormationName))
-                        SpawnPopup(new Vector2(0f, 210f), $"鱼潮来袭 · {batch.FormationName}！", new Color(0.55f, 1f, 0.88f), 38);
+                        BuyuArrivalBanner.Show(_popupLayer, _catalog, false, $"鱼潮来袭 · {batch.FormationName}");
                     if (batch.BossIncoming)
-                        SpawnPopup(new Vector2(0f, 250f), $"海域 BOSS 降临 · {batch.BossActorId}（全桌共斗）！", new Color(1f, 0.42f, 0.30f), 38);
+                        BuyuArrivalBanner.Show(_popupLayer, _catalog, true, $"海域 BOSS 降临 · {_catalog.GetBossDisplayName(batch.BossActorId)}");
                     break;
                 }
                 case "fishing.FishingFireBroadcast":
@@ -873,9 +869,12 @@ namespace BuyuClient.Fishing
                 case "fishing.FishingEmoteBroadcast":
                 case "FishingEmoteBroadcast":
                 {
+                    // Item 8: Real 9-sliced chat-bubble + tactical emote icon
                     var em = FishingEmoteBroadcast.Parser.ParseFrom(frame.Payload);
-                    Vector2 pos = em.SeatIndex < 4 ? _seatRigs[em.SeatIndex].GetTurretStagePosition(_stageRect) + new Vector2(0f, em.SeatIndex >= 2 ? -90f : 90f) : Vector2.zero;
-                    SpawnPopup(pos, $"{em.DisplayName}：{em.Text}", new Color(0.75f, 1f, 0.85f), 22);
+                    Vector2 pos = em.SeatIndex < 4
+                        ? _seatRigs[em.SeatIndex].GetTurretStagePosition(_stageRect) + new Vector2(0f, em.SeatIndex >= 2 ? -115f : 115f)
+                        : Vector2.zero;
+                    BuyuSeatChatBubble.Show(_popupLayer, _catalog, pos, _catalog.GetTacticalEmoteIconId(em.EmoteId), $"{em.DisplayName}：{em.Text}");
                     break;
                 }
                 case "fishing.FishingBountyNotify":
@@ -885,11 +884,14 @@ namespace BuyuClient.Fishing
                 case "fishing.FishingBossSettleBroadcast":
                 case "FishingBossSettleBroadcast":
                 {
+                    // Item 4: Real jackpot-dial-ring + art-glyph numbers on Boss Co-op Victory!
                     var bs = FishingBossSettleBroadcast.Parser.ParseFrom(frame.Payload);
-                    string summary = $"全桌共斗击败 {bs.BossActorId}！总奖池 {bs.TotalPoolCoins:N0} 灵币\n";
+                    string bossTitle = _catalog.GetBossDisplayName(bs.BossActorId);
+                    BuyuJackpotOverlay.Show(_popupLayer, _catalog, $"同桌共斗·诛{bossTitle}", bs.TotalPoolCoins, 3.2f);
+                    string summary = $"全桌共斗击败 {bossTitle}！总奖池 {bs.TotalPoolCoins:N0} 灵币\n";
                     foreach (var e in bs.Entries)
                         summary += $"{e.DisplayName}{(e.IsKiller ? "【诛龙一击】" : "")}：伤害 {e.Damage} → +{e.CoopCoins:N0} 灵币 +{e.DropShards} 碎片\n";
-                    BuyuUiToolkit.ShowRewardPopup(_overlayRoot, _catalog, "Boss 共斗胜利", summary);
+                    SetStatus(summary.Replace("\n", " | "));
                     break;
                 }
                 case "fishing.FishingLeaveTableResponse":
@@ -916,9 +918,9 @@ namespace BuyuClient.Fishing
         {
             if (_bountyLabel == null || b == null) return;
             if (b.WinnerPlayerId != 0)
-                _bountyLabel.text = $"悬赏达成！{b.WinnerName} 斩获 +{b.RewardShards}碎片 +{b.RewardShells}灵贝";
+                _bountyLabel.text = $"{b.WinnerName} 夺得悬赏\n+{b.RewardShards}碎片 +{b.RewardShells}灵贝";
             else
-                _bountyLabel.text = $"全桌悬赏：{b.TargetName}  奖 {b.RewardShards}碎片+{b.RewardShells}灵贝";
+                _bountyLabel.text = $"目标：{b.TargetName}\n奖 {b.RewardShards}碎片+{b.RewardShells}灵贝";
         }
 
         private void ApplySnapshot(FishingTableSnapshot snap)
@@ -970,13 +972,17 @@ namespace BuyuClient.Fishing
         private void HandleFireBroadcast(FishingFireBroadcast fire)
         {
             if (fire.SeatIndex >= 4) return;
-            _seatRigs[fire.SeatIndex].SetAimAngle(fire.AimAngleDeg);
+            var rig = _seatRigs[fire.SeatIndex];
+            rig.SetAimAngle(fire.AimAngleDeg);
+            // Item 10: Real fx-muzzle-flash at barrel opening!
+            rig.PlayMuzzleFlash(_fxLayer, _stageRect);
+
             if (fire.PlayerId == devPlayerId)
             {
                 _localCoins = fire.RemainingCoins;
                 RefreshCannonHud();
             }
-            SpawnBulletVisual(fire.BulletId, fire.SeatIndex, fire.PlayerId == devPlayerId, fire.AimAngleDeg, fire.TargetFishId);
+            SpawnBulletVisual(fire.BulletId, fire.SeatIndex, fire.CannonId, fire.CannonBet, fire.PlayerId == devPlayerId, fire.AimAngleDeg, fire.TargetFishId);
         }
 
         private void HandleCaptureBroadcast(FishingCaptureBroadcast cap)
@@ -992,6 +998,10 @@ namespace BuyuClient.Fishing
             if (_fishes.TryGetValue(cap.FishId, out var fish))
             {
                 Vector2 pos = fish.GetBodyCenterStagePosition();
+                uint seatIdx = Math.Min(3u, cap.SeatIndex);
+                uint shooterBet = Math.Max(1u, _seatRigs[seatIdx].CannonBet);
+                string netClip = _catalog.GetNetFxClipForShot(shooterBet, _seatRigs[seatIdx].CannonId);
+
                 if (cap.IsBoss && !cap.Captured)
                 {
                     fish.UpdateBossHp(cap.FishCurHp, cap.FishMaxHp);
@@ -1001,17 +1011,55 @@ namespace BuyuClient.Fishing
                 else if (cap.Captured)
                 {
                     _fishes.Remove(cap.FishId);
-                    PlayOneShotFx("fx-net", pos);
+                    // Item 14: Tiered fishing net FX (fx-net / fx-net-mid / fx-net-high)
+                    PlayOneShotFx(netClip, pos);
                     PlayOneShotFx("fx-capture", pos);
-                    string extra = (cap.DropShards > 0 ? $" +{cap.DropShards}碎片" : "") + (cap.BountyClaimed ? " 【悬赏】" : "");
-                    SpawnPopup(pos + new Vector2(0f, 36f), $"+{cap.RewardCoins:N0}{extra}", BuyuUiToolkit.WarmGold, cap.IsBoss ? 40 : 28);
+                    // Item 13: Animated spinning flying coins arcing to winning seat!
+                    int coinBurst = cap.IsBoss ? 10 : (cap.RewardCoins >= shooterBet * 15 ? 6 : 3);
+                    SpawnFlyingCoins(pos, _seatRigs[seatIdx].GetTurretStagePosition(_stageRect), coinBurst);
+
+                    if (!cap.IsBoss && cap.RewardCoins >= shooterBet * 20)
+                        BuyuJackpotOverlay.Show(_popupLayer, _catalog, "仙海爆金", cap.RewardCoins, 2.0f);
+                    else
+                    {
+                        string extra = (cap.DropShards > 0 ? $" +{cap.DropShards}碎片" : "") + (cap.BountyClaimed ? " 【悬赏】" : "");
+                        SpawnPopup(pos + new Vector2(0f, 36f), $"+{cap.RewardCoins:N0}{extra}", BuyuUiToolkit.WarmGold, 28);
+                    }
                     fish.PlayCapture(() => { if (fish != null) Destroy(fish.gameObject); });
                 }
                 else
                 {
                     fish.TriggerHitFlash();
-                    PlayOneShotFx("fx-net", pos);
+                    PlayOneShotFx(netClip, pos);
                 }
+            }
+        }
+
+        private void SpawnFlyingCoins(Vector2 fromStage, Vector2 toStage, int count)
+        {
+            if (!_catalog.TryGetClip(BuyuArtCatalog.ClipCoinFlight, out var coinClip)) return;
+            for (int i = 0; i < count; i++)
+            {
+                var go = new GameObject("FX_FlyingCoin", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(_fxLayer, false);
+                var img = go.GetComponent<Image>();
+                img.raycastTarget = false;
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                Vector2 scatter = new Vector2(UnityEngine.Random.Range(-54f, 54f), UnityEngine.Random.Range(-42f, 42f));
+                rt.anchoredPosition = fromStage + scatter;
+
+                var player = go.AddComponent<BuyuClipPlayer>();
+                player.Target = img;
+                player.SetClip(coinClip, autoPlay: true);
+                player.SetFrame(i % coinClip.frames.Length);
+
+                Vector2 mid = (fromStage + toStage) * 0.5f + new Vector2(UnityEngine.Random.Range(-110f, 110f), 90f);
+                _flyingCoins.Add(new FlyingCoin
+                {
+                    Go = go, Rect = rt, Start = fromStage + scatter, Ctrl = mid, End = toStage,
+                    Elapsed = -i * 0.045f, Duration = 0.68f,
+                });
             }
         }
 
@@ -1050,9 +1098,12 @@ namespace BuyuClient.Fishing
             if (_freezeOverlay != null) _freezeOverlay.gameObject.SetActive(_frozenUntilMs > nowMs);
 
             bool fever = _localFeverUntilMs > nowMs;
-            if (_feverFill != null) _feverFill.fillAmount = fever ? 1f : Mathf.Clamp01(_localSpiritEnergy / 100f);
-            if (_feverLabel != null)
-                _feverLabel.text = fever ? $"仙炮狂暴中！({(_localFeverUntilMs - nowMs) / 1000.0:0.0}s)" : $"仙气蓄力 {_localSpiritEnergy}/100";
+            if (_feverBar != null)
+            {
+                float ratio = fever ? 1f : Mathf.Clamp01(_localSpiritEnergy / 100f);
+                string txt = fever ? $"仙炮狂暴！{(_localFeverUntilMs - nowMs) / 1000.0:0.0}s" : $"仙气 {_localSpiritEnergy}/100";
+                _feverBar.SetProgress(ratio, txt, fever);
+            }
 
             for (int i = 0; i < 4; i++) _seatRigs[i].TickVisual(nowMs);
 
@@ -1079,7 +1130,26 @@ namespace BuyuClient.Fishing
 
             HandleAimAndFireInput(dt, fever);
             TickBullets(dt);
+            TickFlyingCoins(dt);
             TickPopups(dt);
+        }
+
+        private void TickFlyingCoins(float dt)
+        {
+            for (int i = _flyingCoins.Count - 1; i >= 0; i--)
+            {
+                var c = _flyingCoins[i];
+                c.Elapsed += dt;
+                if (c.Elapsed < 0f) continue;
+                float t = Mathf.Clamp01(c.Elapsed / c.Duration);
+                if (t >= 1f)
+                {
+                    if (c.Go != null) Destroy(c.Go);
+                    _flyingCoins.RemoveAt(i);
+                    continue;
+                }
+                c.Rect.anchoredPosition = FishingCurveEvaluator.EvaluatePosition(c.Start, c.Ctrl, c.End, t * t * (3f - 2f * t));
+            }
         }
 
         private static bool TryGetPrimaryPointer(out Vector2 screenPos, out bool fireHeld, out bool overUi)
@@ -1147,7 +1217,8 @@ namespace BuyuClient.Fishing
                 if (_localCoins < _localBet) return;
                 _localCoins -= _localBet;
                 RefreshCannonHud();
-                SpawnBulletVisual(++_offlineNextId, _localSeatIndex, true, aimDeg, targetId);
+                localRig.PlayMuzzleFlash(_fxLayer, _stageRect);
+                SpawnBulletVisual(++_offlineNextId, _localSeatIndex, _localCannonId, _localBet, true, aimDeg, targetId);
             }
             else if (_session.FishingLink.State == FishingLinkState.Verified)
             {
@@ -1156,14 +1227,15 @@ namespace BuyuClient.Fishing
             }
         }
 
-        private void SpawnBulletVisual(ulong bulletId, uint seatIndex, bool isLocal, float aimAngleDeg, ulong targetFishId)
+        private void SpawnBulletVisual(ulong bulletId, uint seatIndex, uint cannonId, uint cannonBet, bool isLocal, float aimAngleDeg, ulong targetFishId)
         {
             var rig = _seatRigs[seatIndex];
-            var proj = _catalog.Database.projectile;
+            // Item 9: Dedicated cannon-exclusive projectile (facing UP 90 deg, headAnchor [0.5, 0.309375])
+            string projId = _catalog.GetCannonProjectileId(cannonId);
+            var asset = _catalog.GetAsset(projId);
             var img = CreateImage(_bulletLayer, $"Bullet_{bulletId}");
-            var asset = _catalog.GetAsset(proj.asset);
             img.sprite = BuyuArtLoader.LoadSprite(asset);
-            img.rectTransform.pivot = new Vector2(proj.headAnchor[0], 1f - proj.headAnchor[1]);
+            img.rectTransform.pivot = new Vector2(asset.pivotX, 1f - asset.pivotY);
             img.rectTransform.sizeDelta = new Vector2(asset.displayWidth, asset.displayHeight);
 
             Vector2 muzzlePos = rig.GetMuzzleStagePosition(_stageRect);
@@ -1171,13 +1243,13 @@ namespace BuyuClient.Fishing
 
             float rad = aimAngleDeg * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
-            float artAngle = Mathf.Atan2(-proj.artForward[1], proj.artForward[0]) * Mathf.Rad2Deg;
-            img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, aimAngleDeg - artAngle);
+            img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, aimAngleDeg - 90f);
 
             _bullets.Add(new ActiveBullet
             {
-                BulletId = bulletId, SeatIndex = seatIndex, IsLocal = isLocal, TargetFishId = targetFishId,
-                Position = muzzlePos, Velocity = dir * 1080f, Image = img, LifeRemaining = 4.0f,
+                BulletId = bulletId, SeatIndex = seatIndex, CannonId = cannonId, CannonBet = cannonBet,
+                IsLocal = isLocal, TargetFishId = targetFishId, Position = muzzlePos,
+                Velocity = dir * 1080f, Image = img, LifeRemaining = 4.0f,
             });
         }
 
@@ -1185,8 +1257,6 @@ namespace BuyuClient.Fishing
         {
             float halfW = _stageRect.rect.width * 0.5f;
             float halfH = _stageRect.rect.height * 0.5f;
-            var proj = _catalog.Database.projectile;
-            float artAngle = Mathf.Atan2(-proj.artForward[1], proj.artForward[0]) * Mathf.Rad2Deg;
 
             for (int i = _bullets.Count - 1; i >= 0; i--)
             {
@@ -1206,7 +1276,7 @@ namespace BuyuClient.Fishing
 
                 b.Image.rectTransform.anchoredPosition = b.Position;
                 float moveDeg = Mathf.Atan2(b.Velocity.y, b.Velocity.x) * Mathf.Rad2Deg;
-                b.Image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, moveDeg - artAngle);
+                b.Image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, moveDeg - 90f);
 
                 BuyuFishView hitFish = null;
                 foreach (var kv in _fishes) { if (kv.Value.ContainsStagePoint(b.Position)) { hitFish = kv.Value; break; } }
@@ -1226,12 +1296,16 @@ namespace BuyuClient.Fishing
                 bool captured = UnityEngine.Random.value < 0.45f;
                 long reward = captured ? _localBet * 10L : 0L;
                 _localCoins += reward;
+                uint nextEnergy = _localSpiritEnergy + (captured ? 25u : 0u);
+                ulong nextFever = _localFeverUntilMs;
+                if (nextEnergy >= 100u) { nextEnergy = 0; nextFever = NowServerMs + 8000UL; }
+
                 HandleCaptureBroadcast(new FishingCaptureBroadcast
                 {
                     SeatIndex = _localSeatIndex, PlayerId = devPlayerId, BulletId = b.BulletId,
                     FishId = fish.FishId, Captured = captured, RewardCoins = reward,
                     PlayerCoins = _localCoins, IsBoss = fish.IsBoss,
-                    SpiritEnergy = Math.Min(100u, _localSpiritEnergy + (captured ? 16u : 0u)),
+                    SpiritEnergy = nextEnergy, FeverUntilMs = nextFever,
                 });
                 return;
             }
@@ -1375,6 +1449,8 @@ namespace BuyuClient.Fishing
             _fishes.Clear();
             foreach (var b in _bullets) if (b.Image != null) Destroy(b.Image.gameObject);
             _bullets.Clear();
+            foreach (var c in _flyingCoins) if (c.Go != null) Destroy(c.Go);
+            _flyingCoins.Clear();
             foreach (var p in _popups) if (p.Label != null) Destroy(p.Label.gameObject);
             _popups.Clear();
             _lockedFishId = 0;

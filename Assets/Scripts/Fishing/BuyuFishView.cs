@@ -1,6 +1,7 @@
 using System;
 using Buyu;
 using BuyuClient.Art;
+using BuyuClient.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,7 +9,9 @@ namespace BuyuClient.Fishing
 {
     /// <summary>
     /// Live networked fish entity driven by server-authoritative Bezier curve
-    /// parameters and rendered with BuyuClipPlayer (native fixed-canvas frames).
+    /// parameters and rendered with BuyuClipPlayer:
+    ///   - Item 3: Dedicated Boss HP bar (boss-health-frame + boss-health-fill)
+    ///   - Item 16: Automatic switch to {ActorId}/enrage-coop loop at <= 50% Boss HP
     /// </summary>
     public sealed class BuyuFishView : MonoBehaviour
     {
@@ -25,9 +28,7 @@ namespace BuyuClient.Fishing
         private Image _image;
         private BuyuClipPlayer _player;
         private Image _lockReticle;
-        private GameObject _bossBarRoot;
-        private Image _bossBarFill;
-        private Text _bossHpText;
+        private BuyuClippedBar _bossHpBar;
 
         private Vector2 _start;
         private Vector2 _ctrl;
@@ -37,6 +38,7 @@ namespace BuyuClient.Fishing
         private ulong _frozenAccumMs;
         private uint _maxHp;
         private uint _curHp;
+        private bool _enraged;
         private bool _locked;
         private float _hitFlashTimer;
 
@@ -78,7 +80,7 @@ namespace BuyuClient.Fishing
             _player.Target = _image;
             _player.SetClip(catalog.GetClip(ActorId + "/swim"), autoPlay: true);
 
-            // Track-skill target lock overlay (ornaments/aim-gold per skill-art-bindings.json)
+            // Track-skill target lock overlay (ornaments/aim-gold)
             var lockGo = new GameObject("TrackLockOverlay", typeof(RectTransform), typeof(Image));
             lockGo.transform.SetParent(_rect, false);
             _lockReticle = lockGo.GetComponent<Image>();
@@ -95,43 +97,19 @@ namespace BuyuClient.Fishing
 
         private void BuildBossHpBar(BuyuArtCatalog catalog)
         {
-            _bossBarRoot = new GameObject("BossHpBar", typeof(RectTransform), typeof(Image));
-            _bossBarRoot.transform.SetParent(_rect, false);
-            var track = _bossBarRoot.GetComponent<Image>();
-            track.sprite = catalog.LoadSprite("ui/hud/progress-track");
-            track.type = Image.Type.Sliced;
-            track.raycastTarget = false;
-            var rt = track.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, 18f);
-            rt.sizeDelta = new Vector2(220f, 24f);
-
-            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            fillGo.transform.SetParent(rt, false);
-            _bossBarFill = fillGo.GetComponent<Image>();
-            _bossBarFill.sprite = catalog.LoadSprite("ui/hud/progress-fill");
-            _bossBarFill.type = Image.Type.Filled;
-            _bossBarFill.fillMethod = Image.FillMethod.Horizontal;
-            _bossBarFill.raycastTarget = false;
-            var fillRt = _bossBarFill.rectTransform;
-            fillRt.anchorMin = Vector2.zero;
-            fillRt.anchorMax = Vector2.one;
-            fillRt.offsetMin = new Vector2(4f, 4f);
-            fillRt.offsetMax = new Vector2(-4f, -4f);
-
-            var textGo = new GameObject("HpLabel", typeof(RectTransform), typeof(Text));
-            textGo.transform.SetParent(rt, false);
-            _bossHpText = textGo.GetComponent<Text>();
-            _bossHpText.font = catalog.PrimaryFont;
-            _bossHpText.fontSize = 15;
-            _bossHpText.alignment = TextAnchor.MiddleCenter;
-            _bossHpText.color = Color.white;
-            _bossHpText.raycastTarget = false;
-            var tRt = _bossHpText.rectTransform;
-            tRt.anchorMin = Vector2.zero;
-            tRt.anchorMax = Vector2.one;
-            tRt.offsetMin = tRt.offsetMax = Vector2.zero;
-
+            // Item 3: Dedicated multiplayer-v1 boss-health-frame + boss-health-fill (1248x240, fillRect [214,134,1035,170])
+            _bossHpBar = BuyuClippedBar.Create(
+                _rect, catalog,
+                BuyuArtCatalog.BossHealthFrame,
+                BuyuArtCatalog.BossHealthFill,
+                null,
+                new Vector2(300f, 58f),
+                Rect.MinMaxRect(214f, 134f, 1035f, 170f),
+                new Vector2(1248f, 240f),
+                14);
+            var barRt = _bossHpBar.GetComponent<RectTransform>();
+            barRt.anchorMin = barRt.anchorMax = new Vector2(0.5f, 1f);
+            barRt.anchoredPosition = new Vector2(0f, 22f);
             UpdateBossHp(_curHp, _maxHp);
         }
 
@@ -139,16 +117,22 @@ namespace BuyuClient.Fishing
         {
             _curHp = curHp;
             _maxHp = Math.Max(1u, maxHp);
-            if (_bossBarFill != null)
-                _bossBarFill.fillAmount = Mathf.Clamp01((float)_curHp / _maxHp);
-            if (_bossHpText != null)
-                _bossHpText.text = $"BOSS {_curHp}/{_maxHp}";
+            float ratio = Mathf.Clamp01((float)_curHp / _maxHp);
+            if (_bossHpBar != null)
+                _bossHpBar.SetProgress(ratio, $"BOSS {_curHp}/{_maxHp}");
+
+            // Item 16: Switch Boss to dedicated enrage-coop loop at <= 50% HP (shared fixed eye root 680,420)
+            if (IsBoss && !Capturing && !_enraged && _curHp > 0 && ratio <= 0.5f)
+            {
+                if (_catalog.TryGetClip(ActorId + "/enrage-coop", out var enrageClip))
+                {
+                    _enraged = true;
+                    _player.SetClip(enrageClip, autoPlay: true);
+                }
+            }
         }
 
-        public void TriggerHitFlash()
-        {
-            _hitFlashTimer = 0.14f;
-        }
+        public void TriggerHitFlash() => _hitFlashTimer = 0.14f;
 
         public void SetLocked(bool locked)
         {
@@ -162,7 +146,7 @@ namespace BuyuClient.Fishing
             if (Capturing) return;
             Capturing = true;
             SetLocked(false);
-            if (_bossBarRoot != null) _bossBarRoot.SetActive(false);
+            if (_bossHpBar != null) _bossHpBar.gameObject.SetActive(false);
 
             if (_catalog.TryGetClip(ActorId + "/capture", out var captureClip))
                 _player.SetClip(captureClip, autoPlay: true, onComplete: () => onFinished?.Invoke());
@@ -196,13 +180,12 @@ namespace BuyuClient.Fishing
             Vector2 dir = FishingCurveEvaluator.EvaluateTangent(_start, _ctrl, _end, Mathf.Clamp01(t));
             _rect.anchoredPosition = pos;
 
-            // Fish artwork faces right (+X); flip horizontally when swimming left.
             if (Mathf.Abs(dir.x) > 0.01f)
             {
                 float sx = dir.x < 0f ? -1f : 1f;
                 _rect.localScale = new Vector3(sx, 1f, 1f);
-                if (_bossBarRoot != null)
-                    _bossBarRoot.transform.localScale = new Vector3(sx, 1f, 1f);
+                if (_bossHpBar != null)
+                    _bossHpBar.transform.localScale = new Vector3(sx, 1f, 1f);
             }
 
             if (_hitFlashTimer > 0f)
@@ -217,7 +200,6 @@ namespace BuyuClient.Fishing
 
             if (_locked && _lockReticle != null)
             {
-                // Pulse opacity 0.75..1.0 over 900ms without scaling geometry per skill-art-bindings.json
                 float alpha = 0.875f + 0.125f * Mathf.Sin(Time.unscaledTime * (Mathf.PI * 2f / 0.9f));
                 _lockReticle.color = new Color(1f, 1f, 1f, alpha);
             }
@@ -245,9 +227,7 @@ namespace BuyuClient.Fishing
             var frame = _player.Clip.frames[_player.FrameIndex];
             var box = frame.alphaBounds;
             if (box == null || box.Length != 4)
-            {
                 return Vector2.Distance(stagePoint, _rect.anchoredPosition) <= 55f;
-            }
 
             float sx = frame.displayWidth / frame.width;
             float sy = frame.displayHeight / frame.height;
