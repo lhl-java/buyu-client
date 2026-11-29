@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Buyu;
 using BuyuClient.Art;
+using BuyuClient.Audio;
 using BuyuClient.Fishing;
 using BuyuClient.Net;
 using UnityEditor;
@@ -26,7 +27,7 @@ namespace BuyuClient.Editor
             cam.backgroundColor = new Color(0.03f, 0.09f, 0.11f, 1f);
             cam.orthographic = true;
 
-            new GameObject("BuyuOnlineApp", typeof(BuyuSessionCoordinator), typeof(BuyuOnlineGameController));
+            new GameObject("BuyuOnlineApp", typeof(BuyuAudioEngine), typeof(BuyuSessionCoordinator), typeof(BuyuOnlineGameController));
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, MainScenePath);
             AssetDatabase.Refresh();
@@ -140,6 +141,16 @@ namespace BuyuClient.Editor
                 }
                 if (checkedMpFrames != 70)
                     throw new InvalidDataException($"Expected 70 multiplayer-v1 clip frames, got {checkedMpFrames}");
+
+                // Validate Boss attack clips & animated Dao Child clips
+                string[] extraClips =
+                {
+                    "34-jinlongli/attack", "35-longwang/attack", "36-xuanjing/attack",
+                    "dao-child/idle", "dao-child/point", "dao-child/celebrate",
+                };
+                foreach (var cid in extraClips)
+                    if (catalog.GetClip(cid)?.frames == null || catalog.GetClip(cid).frames.Length == 0)
+                        throw new InvalidDataException($"Missing or empty extra clip: {cid}");
 
                 for (uint i = 0; i < 6; i++)
                 {

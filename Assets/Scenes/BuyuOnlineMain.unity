@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &700214498
+--- !u!1 &464852361
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 700214501}
-  - component: {fileID: 700214500}
-  - component: {fileID: 700214499}
+  - component: {fileID: 464852365}
+  - component: {fileID: 464852364}
+  - component: {fileID: 464852363}
+  - component: {fileID: 464852362}
   m_Layer: 0
   m_Name: BuyuOnlineApp
   m_TagString: Untagged
@@ -137,13 +138,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &700214499
+--- !u!114 &464852362
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 700214498}
+  m_GameObject: {fileID: 464852361}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9776a10a941ecb743b1509b933aae30e, type: 3}
@@ -154,13 +155,13 @@ MonoBehaviour:
   devDisplayName: "\u9752\u4E91\u6E14\u4ED9"
   devPortraitIndex: 0
   runtimeArtCdnBaseUrl: 
---- !u!114 &700214500
+--- !u!114 &464852363
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 700214498}
+  m_GameObject: {fileID: 464852361}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc65c693cff9ee244a9bca84fea17c1d, type: 3}
@@ -168,13 +169,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: BuyuClient::BuyuClient.Net.BuyuSessionCoordinator
   gatewayHttpBaseUrl: http://127.0.0.1:8081
   preferWebSocketOnNative: 0
---- !u!4 &700214501
+--- !u!114 &464852364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 464852361}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41d23937a39060341aa69f34122bffd3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BuyuClient::BuyuClient.Audio.BuyuAudioEngine
+--- !u!4 &464852365
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 700214498}
+  m_GameObject: {fileID: 464852361}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -183,7 +196,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2145646342
+--- !u!1 &1815166964
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -191,9 +204,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2145646345}
-  - component: {fileID: 2145646344}
-  - component: {fileID: 2145646343}
+  - component: {fileID: 1815166967}
+  - component: {fileID: 1815166966}
+  - component: {fileID: 1815166965}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: Untagged
@@ -201,21 +214,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &2145646343
+--- !u!81 &1815166965
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2145646342}
+  m_GameObject: {fileID: 1815166964}
   m_Enabled: 1
---- !u!20 &2145646344
+--- !u!20 &1815166966
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2145646342}
+  m_GameObject: {fileID: 1815166964}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -260,13 +273,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &2145646345
+--- !u!4 &1815166967
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2145646342}
+  m_GameObject: {fileID: 1815166964}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -279,5 +292,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 2145646345}
-  - {fileID: 700214501}
+  - {fileID: 1815166967}
+  - {fileID: 464852365}

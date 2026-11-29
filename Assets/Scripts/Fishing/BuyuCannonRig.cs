@@ -226,6 +226,8 @@ namespace BuyuClient.Fishing
             _cannonBarrel.rectTransform.localRotation = Quaternion.Euler(0f, 0f, worldAngleDeg - 90f);
         }
 
+        public void SetGuardUntil(ulong guardUntilMs) => _guardUntilMs = guardUntilMs;
+
         /// <summary>10. Plays fx-muzzle-flash aligned to the barrel muzzle and angle.</summary>
         public void PlayMuzzleFlash(RectTransform fxLayer, RectTransform stage)
         {

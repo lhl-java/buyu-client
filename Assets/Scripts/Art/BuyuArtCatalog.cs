@@ -232,11 +232,19 @@ namespace BuyuClient.Art
 
         public string GetBossDisplayName(string bossActorId) => bossActorId switch
         {
-            "34-jinlongli" => "金龙鲤王",
-            "35-longwang"  => "东海龙王",
-            "36-xuanjing"  => "玄渊灵鲸",
+            "34-jinlongli" => "金龙锦鲤",
+            "35-longwang"  => "龙王海龙",
+            "36-xuanjing"  => "玄海巨鲸",
             _              => string.IsNullOrEmpty(bossActorId) ? "灵海妖王" : bossActorId,
         };
+
+        public string GetFishDisplayName(uint speciesIndex1Based, string actorId)
+        {
+            string resolved = ResolveFishActorId(speciesIndex1Based, actorId);
+            if (_clips.TryGetValue(resolved + "/swim", out var clip) && !string.IsNullOrEmpty(clip.name))
+                return clip.name.Replace("·游动", "");
+            return GetBossDisplayName(resolved);
+        }
 
         public static string GetJackpotGlyphAssetId(char ch)
         {

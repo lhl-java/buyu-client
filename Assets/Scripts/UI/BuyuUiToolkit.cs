@@ -220,6 +220,49 @@ namespace BuyuClient.UI
             return t;
         }
 
+        public static InputField CreateInputField(
+            Transform parent,
+            BuyuArtCatalog catalog,
+            string placeholder,
+            string initialValue,
+            Vector2 anchor,
+            Vector2 anchoredPos,
+            Vector2 size,
+            InputField.ContentType contentType = InputField.ContentType.Standard)
+        {
+            var go = new GameObject("InputField", typeof(RectTransform), typeof(Image), typeof(InputField));
+            go.transform.SetParent(parent, false);
+            var bg = go.GetComponent<Image>();
+            bg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
+            bg.type = Image.Type.Sliced;
+            bg.color = new Color(0.96f, 0.98f, 0.95f, 0.96f);
+            var rt = bg.rectTransform;
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = size;
+
+            var ph = CreateText(rt, "Placeholder", catalog.PrimaryFont, placeholder, 20, new Color(0.32f, 0.44f, 0.42f, 0.72f), TextAnchor.MiddleLeft);
+            ph.rectTransform.anchorMin = Vector2.zero;
+            ph.rectTransform.anchorMax = Vector2.one;
+            ph.rectTransform.offsetMin = new Vector2(18f, 4f);
+            ph.rectTransform.offsetMax = new Vector2(-18f, -4f);
+
+            var txt = CreateText(rt, "Text", catalog.PrimaryFont, initialValue ?? string.Empty, 22, DarkInk, TextAnchor.MiddleLeft);
+            txt.supportRichText = false;
+            txt.rectTransform.anchorMin = Vector2.zero;
+            txt.rectTransform.anchorMax = Vector2.one;
+            txt.rectTransform.offsetMin = new Vector2(18f, 4f);
+            txt.rectTransform.offsetMax = new Vector2(-18f, -4f);
+
+            var input = go.GetComponent<InputField>();
+            input.targetGraphic = bg;
+            input.textComponent = txt;
+            input.placeholder = ph;
+            input.contentType = contentType;
+            input.text = initialValue ?? string.Empty;
+            return input;
+        }
+
         public static void StretchFull(RectTransform rt)
         {
             rt.anchorMin = Vector2.zero;

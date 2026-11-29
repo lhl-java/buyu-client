@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Buyu;
 using BuyuClient.Art;
+using BuyuClient.Audio;
 using BuyuClient.Fishing;
 using BuyuClient.Net;
 using BuyuClient.Proto.Fishing;
@@ -38,10 +39,6 @@ namespace BuyuClient.UI
 
         private RectTransform _activeModal;
         private RectTransform _activeSubModal;
-
-        private bool _musicOn = true;
-        private bool _sfxOn = true;
-        private bool _vibrateOn = true;
 
         public BuyuMetaPanelsController(
             MonoBehaviour host,
@@ -111,10 +108,25 @@ namespace BuyuClient.UI
             }
 
             var spec = _catalog.GetSeaSpec(initialSea);
-            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.14f), new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.16f), new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
 
+            var roomInput = BuyuUiToolkit.CreateInputField(body, _catalog, "输入好友房间号 (如 1001)", "",
+                new Vector2(0.24f, 0.06f), Vector2.zero, new Vector2(320f, 52f), InputField.ContentType.IntegerNumber);
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", "按房号入桌",
+                new Vector2(0.49f, 0.06f), Vector2.zero, () =>
+                {
+                    if (ulong.TryParse(roomInput.text.Trim(), out ulong rid) && rid > 0)
+                    {
+                        CloseAll();
+                        _enterSeaOnline(initialSea, rid);
+                    }
+                    else
+                    {
+                        _toast("请输入有效房间号（例如 1001）");
+                    }
+                }, 0.72f);
             BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", $"快速入桌 · {spec.Title}",
-                new Vector2(0.5f, 0.06f), Vector2.zero, () => { CloseAll(); _enterSeaOnline(initialSea, 0); }, 0.82f);
+                new Vector2(0.78f, 0.06f), Vector2.zero, () => { CloseAll(); _enterSeaOnline(initialSea, 0); }, 0.78f);
 
             var loading = BuyuUiToolkit.CreateText(list, "Loading", _catalog.PrimaryFont, "正在刷新实时在线房间...", 22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
             loading.gameObject.AddComponent<LayoutElement>().preferredHeight = 60f;
@@ -189,10 +201,10 @@ namespace BuyuClient.UI
                 if (!st.unlocked)
                 {
                     BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "primary", "解锁装备",
-                        new Vector2(0.84f, 0.5f), Vector2.zero, () => CallProfileAction(_metaApi.UnlockCannon(prof.player_id, cid, null, null), () =>
+                        new Vector2(0.84f, 0.5f), Vector2.zero, () =>
                         {
                             _host.StartCoroutine(_metaApi.UnlockCannon(prof.player_id, cid, r => HandleProfileReply(r, $"已解锁并装备 {art.name}！", OpenCannonsPanel), e => _toast(e)));
-                        }), 0.65f);
+                        }, 0.65f);
                 }
                 else
                 {
@@ -342,10 +354,10 @@ namespace BuyuClient.UI
                 ("cannon-skin", "仙炮流光印（转化 50 灵玉碎片）", "icons/cannon-skin", true),
                 ("jade-shard",  "灵玉碎片（解锁与升阶炮台）", "icons/jade-shard", false),
                 ("shell",       "东海灵贝（商城兑换宝箱）", "icons/shell", false),
-                ("ice",         "冰封仙符（渔场释放冰封）", "icons/ice", false),
-                ("thunder",     "雷网仙符（渔场释放雷网）", "icons/thunder", false),
+                ("ice",         "冰封仙符（渔场释放冰封自动优先免费抵扣）", "icons/ice", false),
+                ("thunder",     "雷网仙符（渔场释放雷网自动优先免费抵扣）", "icons/thunder", false),
                 ("net",         "金丝渔网（渔场捕鱼加成）", "icons/net", false),
-                ("key",         "龙宫秘钥（活动开启秘藏）", "icons/key", false),
+                ("key",         "龙宫秘钥（开启得 4500 灵币 + 20 灵玉 + 10 碎片）", "icons/key", true),
             };
 
             bool any = false;
@@ -438,10 +450,16 @@ namespace BuyuClient.UI
             OpenWindow("七日仙港签到", true, out var body);
             var prof = _getProfile();
 
-            var dao = BuyuUiToolkit.CreateImage(body, "DaoChild", _catalog.LoadSprite("characters/dao-child/dao-child"));
+            var daoGo = new GameObject("DaoChildAnim", typeof(RectTransform), typeof(Image));
+            daoGo.transform.SetParent(body, false);
+            var dao = daoGo.GetComponent<Image>();
             dao.preserveAspect = true;
+            dao.raycastTarget = false;
             dao.rectTransform.anchorMin = dao.rectTransform.anchorMax = new Vector2(0.14f, 0.48f);
             dao.rectTransform.sizeDelta = new Vector2(260f, 440f);
+            var daoPlayer = daoGo.AddComponent<BuyuClipPlayer>();
+            daoPlayer.Target = dao;
+            daoPlayer.SetClip(_catalog.GetClip("dao-child/idle"), autoPlay: true);
 
             var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0.28f, 0f), Vector2.one, Vector2.zero, Vector2.zero);
             foreach (var d in prof.signin)
@@ -619,17 +637,24 @@ namespace BuyuClient.UI
             OpenWindow("道友与同桌组队", true, out var body);
             var prof = _getProfile();
 
-            // Quick add friend by ID (default next player ID for fast 2-client dev testing)
+            // Real Friend ID input + quick dev friend suggestion
             ulong suggestedId = prof.player_id == 10001 ? 10002UL : 10001UL;
-            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", $"添加示例道友 #{suggestedId}",
-                new Vector2(0.5f, 0.93f), Vector2.zero, () =>
+            var idInput = BuyuUiToolkit.CreateInputField(body, _catalog, $"输入道友 ID (如 {suggestedId})", suggestedId.ToString(),
+                new Vector2(0.32f, 0.93f), Vector2.zero, new Vector2(360f, 52f), InputField.ContentType.IntegerNumber);
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "添加道友",
+                new Vector2(0.68f, 0.93f), Vector2.zero, () =>
                 {
-                    _host.StartCoroutine(_metaApi.AddFriend(prof.player_id, suggestedId, r =>
+                    if (!ulong.TryParse(idInput.text.Trim(), out ulong fid) || fid == 0 || fid == prof.player_id)
                     {
-                        _toast($"已添加道友 #{suggestedId}！");
+                        _toast("请输入有效的其他道友 ID");
+                        return;
+                    }
+                    _host.StartCoroutine(_metaApi.AddFriend(prof.player_id, fid, r =>
+                    {
+                        _toast($"已添加道友 #{fid}！");
                         OpenFriendsPanel();
                     }, e => _toast(e)));
-                }, 0.78f);
+                }, 0.72f);
 
             var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
             _host.StartCoroutine(_metaApi.ListFriends(prof.player_id, resp =>
@@ -732,10 +757,16 @@ namespace BuyuClient.UI
             OpenWindow("道友个人资料", true, out var body);
             var prof = _getProfile();
 
-            var dao = BuyuUiToolkit.CreateImage(body, "DaoFull", _catalog.LoadSprite("characters/dao-child/dao-child"));
+            var daoGo = new GameObject("DaoFullAnim", typeof(RectTransform), typeof(Image));
+            daoGo.transform.SetParent(body, false);
+            var dao = daoGo.GetComponent<Image>();
             dao.preserveAspect = true;
+            dao.raycastTarget = false;
             dao.rectTransform.anchorMin = dao.rectTransform.anchorMax = new Vector2(0.18f, 0.50f);
             dao.rectTransform.sizeDelta = new Vector2(280f, 460f);
+            var daoPlayer = daoGo.AddComponent<BuyuClipPlayer>();
+            daoPlayer.Target = dao;
+            daoPlayer.SetClip(_catalog.GetClip("dao-child/idle"), autoPlay: true);
 
             int discovered = prof.encyclopedia != null ? prof.encyclopedia.Count : 0;
             int unlockedCannons = prof.cannons != null ? prof.cannons.Count(c => c.unlocked) : 1;
@@ -743,11 +774,28 @@ namespace BuyuClient.UI
                 $"道号：{prof.display_name}   (ID: {prof.player_id})\n" +
                 $"灵币：{prof.coins:N0}   ·   灵玉：{prof.jade:N0}   ·   灵玉碎片：{prof.shards}   ·   灵贝：{prof.shells}\n" +
                 $"生涯捕鱼：{prof.total_caught} 条   ·   Boss 参与击杀：{prof.boss_kills} 次   ·   最高单次爆金：{prof.biggest_catch:N0}\n" +
-                $"图鉴收集：{discovered} / 36   ·   解锁仙炮：{unlockedCannons} / 6\n\n点击下方头像立即切换：",
-                22, BuyuUiToolkit.DarkInk);
-            stats.rectTransform.anchorMin = new Vector2(0.36f, 0.42f);
+                $"图鉴收集：{discovered} / 36   ·   解锁仙炮：{unlockedCannons} / 6",
+                21, BuyuUiToolkit.DarkInk);
+            stats.rectTransform.anchorMin = new Vector2(0.36f, 0.58f);
             stats.rectTransform.anchorMax = new Vector2(0.98f, 0.96f);
             stats.rectTransform.offsetMin = stats.rectTransform.offsetMax = Vector2.zero;
+
+            var nameInput = BuyuUiToolkit.CreateInputField(body, _catalog, "输入新道号 (最多12字)", prof.display_name,
+                new Vector2(0.54f, 0.45f), Vector2.zero, new Vector2(360f, 52f));
+            nameInput.characterLimit = 12;
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "修改道号",
+                new Vector2(0.83f, 0.45f), Vector2.zero, () =>
+                {
+                    string nextName = nameInput.text.Trim();
+                    if (string.IsNullOrEmpty(nextName)) { _toast("道号不能为空"); return; }
+                    _host.StartCoroutine(_metaApi.UpdateProfile(prof.player_id, nextName, prof.portrait_index, r =>
+                        HandleProfileReply(r, $"道号已更新为「{nextName}」！", OpenProfilePanel), _ =>
+                        {
+                            prof.display_name = nextName;
+                            _setProfile(prof);
+                            OpenProfilePanel();
+                        }));
+                }, 0.68f);
 
             for (uint i = 0; i < 6; i++)
             {
@@ -792,22 +840,23 @@ namespace BuyuClient.UI
             {
                 var help = BuyuUiToolkit.CreateText(body, "HelpBody", _catalog.PrimaryFont,
                     "【操作指南】\n" +
-                    "1. 点击或长按海面（移动端触屏 / PC 鼠标）即可旋转炮台并开炮，空格键也可发射。\n" +
-                    "2. 支持 4 人同屏实时联机，全桌共享鱼潮、阵型鱼阵、全桌悬赏与海域 Boss 共斗血池。\n" +
-                    "3. 捕获灵鱼积攒仙气，满 100 触发 8 秒【仙炮狂暴】：射速翻倍 + 捕获与金币双加成！\n" +
-                    "4. 击败龙王 / 金龙锦鲤 / 玄海巨鲸按全桌伤害占比分红，最后一击独享诛龙彩金并通过邮件再发宝箱。\n" +
-                    "5. 全 5 端（PC / Android / iOS / WebGL / 微信小游戏）跨端同桌联机互通。",
-                    23, BuyuUiToolkit.DarkInk, TextAnchor.UpperLeft);
+                    "1. 点击或长按海面（触屏 / 鼠标 / 空格键）即可旋转炮台并开炮，背包仙符释放冰封/雷网时自动优先免费抵扣。\n" +
+                    "2. 支持 4 人同屏实时联机，全桌共享鱼潮、八卦阵型、悬赏目标与海域 Boss 共斗血池，输入房间号即可拉好友同桌。\n" +
+                    "3. 【特殊功能鱼】：紫电连锁鱼一网打尽周边鱼群；灵爆震海鱼全屏冲击并破甲 Boss；招财金鱼王双倍爆金并必掉碎片。\n" +
+                    "4. 【同桌合击与灵盾反震】：2~4 人同打 Boss 触发最高 1.45× 同桌合击；Boss 怒态震海时开启「护持灵盾」触发反震暴涨仙气与彩金！\n" +
+                    "5. 捕获灵鱼积攒仙气，满 100 触发 8 秒【仙炮狂暴】：射速翻倍 + 捕获与金币双加成，全 5 端跨平台互通。",
+                    21, BuyuUiToolkit.DarkInk, TextAnchor.UpperLeft);
                 help.rectTransform.anchorMin = new Vector2(0.05f, 0.08f);
                 help.rectTransform.anchorMax = new Vector2(0.95f, 0.82f);
                 help.rectTransform.offsetMin = help.rectTransform.offsetMax = Vector2.zero;
                 return;
             }
 
+            var audio = BuyuAudioEngine.Instance;
             var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
-            AddSettingRow(list, "icons/music", "背景音乐", _musicOn, v => _musicOn = v);
-            AddSettingRow(list, "icons/sound", "捕鱼音效", _sfxOn, v => _sfxOn = v);
-            AddSettingRow(list, "icons/vibration", "捕获震动反馈（移动端）", _vibrateOn, v => _vibrateOn = v);
+            AddSettingRow(list, "icons/music", "背景音乐（五声音阶仙海雅乐）", audio == null || audio.MusicEnabled, v => { if (audio != null) audio.MusicEnabled = v; });
+            AddSettingRow(list, "icons/sound", "捕鱼与技能音效", audio == null || audio.SfxEnabled, v => { if (audio != null) audio.SfxEnabled = v; });
+            AddSettingRow(list, "icons/vibration", "爆金与 Boss 震海震动反馈（移动端）", audio == null || audio.VibrationEnabled, v => { if (audio != null) audio.VibrationEnabled = v; });
             AddSettingRow(list, "icons/settings", "原生端优先 WebSocket（WebGL/微信小游戏强制 WS）", _getPreferWebSocket(), v => _setPreferWebSocket(v));
         }
 
@@ -856,8 +905,9 @@ namespace BuyuClient.UI
                 foreach (var c in report.Catches)
                 {
                     var row = BuyuUiToolkit.CreateListRow(list, _catalog, 80f);
+                    string fishName = _catalog.GetFishDisplayName(c.SpeciesIndex, c.ActorId);
                     var txt = BuyuUiToolkit.CreateText(row, "Catch", _catalog.PrimaryFont,
-                        $"鱼种 #{c.SpeciesIndex:00} ({c.ActorId})     捕获 ×{c.Count}     共赢取 +{c.TotalCoins:N0} 灵币",
+                        $"#{c.SpeciesIndex:00} {fishName}     捕获 ×{c.Count}     共赢取 +{c.TotalCoins:N0} 灵币",
                         22, BuyuUiToolkit.DarkInk);
                     txt.rectTransform.anchorMin = Vector2.zero;
                     txt.rectTransform.anchorMax = Vector2.one;
@@ -879,10 +929,9 @@ namespace BuyuClient.UI
             }
             if (resp.profile != null)
                 _setProfile(resp.profile);
+            BuyuAudioEngine.Instance?.PlayCoin();
             BuyuUiToolkit.ShowRewardPopup(_overlayRoot, _catalog, "操作成功", okMsg);
             refresh?.Invoke();
         }
-
-        private static void CallProfileAction(object _, Action invoke) => invoke();
     }
 }

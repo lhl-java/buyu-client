@@ -1,0 +1,236 @@
+using System;
+using UnityEngine;
+
+namespace BuyuClient.Audio
+{
+    /// <summary>
+    /// Zero-dependency 5-platform procedural Daoist pentatonic audio & mobile
+    /// haptics engine (PC + Android + iOS + WebGL + WeChat Mini-Game).
+    /// Persists Music / SFX / Vibration toggles via PlayerPrefs so Settings UI
+    /// works immediately without requiring external audio packs.
+    /// </summary>
+    public sealed class BuyuAudioEngine : MonoBehaviour
+    {
+        private const string PrefMusic = "buyu_music_on";
+        private const string PrefSfx = "buyu_sfx_on";
+        private const string PrefVibrate = "buyu_vibrate_on";
+        private const int SampleRate = 22050;
+
+        public static BuyuAudioEngine Instance { get; private set; }
+
+        public bool MusicEnabled
+        {
+            get => _musicOn;
+            set
+            {
+                _musicOn = value;
+                PlayerPrefs.SetInt(PrefMusic, value ? 1 : 0);
+                PlayerPrefs.Save();
+                if (_bgmSource != null)
+                {
+                    if (value && !_bgmSource.isPlaying && _bgmClip != null) _bgmSource.Play();
+                    else if (!value && _bgmSource.isPlaying) _bgmSource.Stop();
+                }
+            }
+        }
+
+        public bool SfxEnabled
+        {
+            get => _sfxOn;
+            set
+            {
+                _sfxOn = value;
+                PlayerPrefs.SetInt(PrefSfx, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public bool VibrationEnabled
+        {
+            get => _vibrateOn;
+            set
+            {
+                _vibrateOn = value;
+                PlayerPrefs.SetInt(PrefVibrate, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        private bool _musicOn = true;
+        private bool _sfxOn = true;
+        private bool _vibrateOn = true;
+
+        private AudioSource _sfxSource;
+        private AudioSource _bgmSource;
+
+        private AudioClip _bgmClip;
+        private AudioClip _shootClip;
+        private AudioClip _coinClip;
+        private AudioClip _jackpotClip;
+        private AudioClip _thunderClip;
+        private AudioClip _shockwaveClip;
+        private AudioClip _freezeClip;
+        private AudioClip _bossAttackClip;
+        private AudioClip _guardCounterClip;
+        private AudioClip _clickClip;
+
+        private void Awake()
+        {
+            Instance = this;
+            _musicOn = PlayerPrefs.GetInt(PrefMusic, 1) != 0;
+            _sfxOn = PlayerPrefs.GetInt(PrefSfx, 1) != 0;
+            _vibrateOn = PlayerPrefs.GetInt(PrefVibrate, 1) != 0;
+
+            _sfxSource = gameObject.AddComponent<AudioSource>();
+            _sfxSource.playOnAwake = false;
+            _sfxSource.spatialBlend = 0f;
+
+            _bgmSource = gameObject.AddComponent<AudioSource>();
+            _bgmSource.playOnAwake = false;
+            _bgmSource.loop = true;
+            _bgmSource.volume = 0.22f;
+            _bgmSource.spatialBlend = 0f;
+
+            BuildProceduralClips();
+            _bgmSource.clip = _bgmClip;
+            if (_musicOn) _bgmSource.Play();
+        }
+
+        public void PlayUiClick()       => PlaySfx(_clickClip, 0.35f);
+        public void PlayShoot()         => PlaySfx(_shootClip, 0.28f);
+        public void PlayCoin()          => PlaySfx(_coinClip, 0.42f);
+        public void PlayFreeze()        => PlaySfx(_freezeClip, 0.50f);
+        public void PlayGuardCounter()  => PlaySfx(_guardCounterClip, 0.65f);
+
+        public void PlayJackpot()
+        {
+            PlaySfx(_jackpotClip, 0.65f);
+            TriggerHaptic();
+        }
+
+        public void PlayChainLightning()
+        {
+            PlaySfx(_thunderClip, 0.62f);
+            TriggerHaptic();
+        }
+
+        public void PlayShockwave()
+        {
+            PlaySfx(_shockwaveClip, 0.65f);
+            TriggerHaptic();
+        }
+
+        public void PlayBossAttack()
+        {
+            PlaySfx(_bossAttackClip, 0.70f);
+            TriggerHaptic();
+        }
+
+        public void TriggerHaptic()
+        {
+            if (!_vibrateOn) return;
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+            Handheld.Vibrate();
+#endif
+        }
+
+        private void PlaySfx(AudioClip clip, float vol)
+        {
+            if (!_sfxOn || _sfxSource == null || clip == null) return;
+            _sfxSource.PlayOneShot(clip, vol);
+        }
+
+        private void BuildProceduralClips()
+        {
+            // Pentatonic frequencies (D major pentatonic: D4, E4, F#4, A4, B4, D5, E5, F#5, A5)
+            _clickClip        = CreateToneSweep("Click", 660f, 880f, 0.055f, 0.35f, false);
+            _shootClip        = CreateToneSweep("Shoot", 420f, 170f, 0.085f, 0.40f, false);
+            _coinClip         = CreateArpeggio("Coin", new[] { 880f, 1174.66f }, 0.075f, 0.45f);
+            _jackpotClip      = CreateArpeggio("Jackpot", new[] { 587.33f, 739.99f, 880f, 1174.66f, 1479.98f }, 0.09f, 0.55f);
+            _freezeClip       = CreateArpeggio("Freeze", new[] { 1479.98f, 1318.51f, 1174.66f, 1760f }, 0.095f, 0.42f);
+            _guardCounterClip = CreateArpeggio("GuardCounter", new[] { 587.33f, 880f, 1174.66f }, 0.11f, 0.58f);
+            _thunderClip      = CreateToneSweep("Thunder", 920f, 140f, 0.28f, 0.55f, true);
+            _shockwaveClip    = CreateToneSweep("Shockwave", 260f, 68f, 0.34f, 0.62f, true);
+            _bossAttackClip   = CreateToneSweep("BossAttack", 190f, 55f, 0.42f, 0.68f, true);
+            _bgmClip          = CreatePentatonicAmbientLoop();
+        }
+
+        private static AudioClip CreateToneSweep(string name, float startHz, float endHz, float durationSec, float amp, bool addNoise)
+        {
+            int samples = Mathf.Max(64, Mathf.RoundToInt(SampleRate * durationSec));
+            float[] data = new float[samples];
+            double phase = 0.0;
+            uint rng = 2463534242u;
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / samples;
+                float freq = Mathf.Lerp(startHz, endHz, t);
+                phase += 2.0 * Math.PI * freq / SampleRate;
+                float env = Mathf.Sin(Mathf.Min(1f, t * 12f) * Mathf.PI * 0.5f) * (1f - t) * (1f - t);
+                float sample = (float)Math.Sin(phase) * 0.78f + (float)Math.Sin(phase * 2.0) * 0.22f;
+                if (addNoise)
+                {
+                    rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+                    float n = ((rng & 0xFFFF) / 32768f) - 1f;
+                    sample = sample * 0.65f + n * 0.35f;
+                }
+                data[i] = Mathf.Clamp(sample * env * amp, -1f, 1f);
+            }
+            var clip = AudioClip.Create(name, samples, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip CreateArpeggio(string name, float[] notes, float stepSec, float amp)
+        {
+            int stepSamples = Mathf.Max(64, Mathf.RoundToInt(SampleRate * stepSec));
+            int totalSamples = stepSamples * notes.Length + SampleRate / 5;
+            float[] data = new float[totalSamples];
+            for (int n = 0; n < notes.Length; n++)
+            {
+                int start = n * stepSamples;
+                int len = Math.Min(totalSamples - start, stepSamples * 3);
+                float hz = notes[n];
+                for (int i = 0; i < len; i++)
+                {
+                    float t = (float)i / len;
+                    float env = Mathf.Min(1f, t * 20f) * Mathf.Pow(1f - t, 1.8f);
+                    float s = Mathf.Sin(2f * Mathf.PI * hz * i / SampleRate) * 0.8f
+                            + Mathf.Sin(4f * Mathf.PI * hz * i / SampleRate) * 0.2f;
+                    data[start + i] = Mathf.Clamp(data[start + i] + s * env * amp, -1f, 1f);
+                }
+            }
+            var clip = AudioClip.Create(name, totalSamples, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip CreatePentatonicAmbientLoop()
+        {
+            // Gentle 8-second Daoist guzheng-like sea ambiance loop
+            float[] melody = { 293.66f, 369.99f, 440.00f, 587.33f, 493.88f, 440.00f, 369.99f, 329.63f };
+            float noteDur = 1.0f;
+            int totalSamples = Mathf.RoundToInt(SampleRate * melody.Length * noteDur);
+            float[] data = new float[totalSamples];
+            for (int n = 0; n < melody.Length; n++)
+            {
+                int start = Mathf.RoundToInt(n * noteDur * SampleRate);
+                int len = Mathf.RoundToInt(1.35f * SampleRate);
+                float hz = melody[n];
+                for (int i = 0; i < len; i++)
+                {
+                    int idx = (start + i) % totalSamples;
+                    float t = (float)i / len;
+                    float env = Mathf.Min(1f, t * 18f) * Mathf.Pow(1f - t, 2.2f);
+                    float s = Mathf.Sin(2f * Mathf.PI * hz * i / SampleRate) * 0.72f
+                            + Mathf.Sin(4f * Mathf.PI * hz * i / SampleRate) * 0.18f
+                            + Mathf.Sin(1f * Mathf.PI * hz * i / SampleRate) * 0.10f;
+                    data[idx] = Mathf.Clamp(data[idx] + s * env * 0.28f, -1f, 1f);
+                }
+            }
+            var clip = AudioClip.Create("DaoistSeaLoop", totalSamples, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+    }
+}
