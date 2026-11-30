@@ -95,32 +95,53 @@ namespace Buyu
                 yield break;
             }
 
-            for (int i = 0; i < unique.Count; i++)
+            // 6-way parallel batch download so WebGL / WeChat Mini-Game / Android boot smoothly
+            const int maxConcurrent = 6;
+            int nextIndex = 0;
+            int completed = 0;
+            var active = new List<(string rel, string url, UnityWebRequest req, UnityWebRequestAsyncOperation op)>(maxConcurrent);
+
+            while (completed < unique.Count)
             {
-                string rel = unique[i];
-                string url = ToRuntimeAssetUrl(rel);
-                using (var req = UnityWebRequestTexture.GetTexture(url, nonReadable: true))
+                while (active.Count < maxConcurrent && nextIndex < unique.Count)
                 {
-                    yield return req.SendWebRequest();
-                    if (req.result == UnityWebRequest.Result.Success)
+                    string rel = unique[nextIndex++];
+                    string url = ToRuntimeAssetUrl(rel);
+                    var req = UnityWebRequestTexture.GetTexture(url, nonReadable: true);
+                    active.Add((rel, url, req, req.SendWebRequest()));
+                }
+
+                for (int i = active.Count - 1; i >= 0; i--)
+                {
+                    var item = active[i];
+                    if (!item.op.isDone) continue;
+
+                    if (item.req.result == UnityWebRequest.Result.Success)
                     {
-                        var tex = DownloadHandlerTexture.GetContent(req);
+                        var tex = DownloadHandlerTexture.GetContent(item.req);
                         if (tex != null)
                         {
-                            tex.name = rel;
+                            tex.name = item.rel;
                             tex.filterMode = FilterMode.Bilinear;
                             tex.wrapMode = TextureWrapMode.Clamp;
                             tex.hideFlags = HideFlags.DontSave;
-                            Textures[rel] = tex;
+                            Textures[item.rel] = tex;
                             OwnedTextures.Add(tex);
                         }
                     }
                     else
                     {
-                        Debug.LogError($"[BuyuArtLoader] Failed to load runtime texture ({url}): {req.error}");
+                        Debug.LogError($"[BuyuArtLoader] Failed to load runtime texture ({item.url}): {item.req.error}");
                     }
+
+                    item.req.Dispose();
+                    active.RemoveAt(i);
+                    completed++;
+                    onProgress?.Invoke((float)completed / unique.Count);
                 }
-                onProgress?.Invoke((float)(i + 1) / unique.Count);
+
+                if (completed < unique.Count)
+                    yield return null;
             }
 #endif
         }

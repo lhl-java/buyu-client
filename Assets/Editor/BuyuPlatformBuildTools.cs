@@ -8,16 +8,51 @@ using UnityEngine;
 namespace BuyuClient.Editor
 {
     /// <summary>
-    /// Prepares buyu-client runtime artwork for non-Editor 5-platform builds:
-    /// PC Standalone, Android APK, iOS, WebGL, and WeChat Mini-Game.
-    /// Copies exact source PNGs into Assets/StreamingAssets/BuyuArt/ and bundled
-    /// Noto CJK font into Assets/Resources/Buyu/Fonts/ (both excluded from git
-    /// bloat or exported at build time on demand).
+    /// Prepares buyu-client runtime artwork across all 5 target platforms while
+    /// keeping source design PSD/PNG directories (designs/) completely excluded:
+    ///   - WebGL / WeChat Mini-Game: exports runtime assets/ to external CDN staging
+    ///     folder (../dist/cdn/BuyuArt/) and strips StreamingAssets/BuyuArt so the
+    ///     WeChat Mini-Game first package stays lightweight (< 4 MB code + manifest).
+    ///   - PC / Android / iOS offline-bundled builds: copies runtime assets/ into
+    ///     Assets/StreamingAssets/BuyuArt/ and bundled font into Resources/Buyu/Fonts/.
     /// </summary>
     public static class BuyuPlatformBuildTools
     {
-        [MenuItem("Buyu/Build Prep/Export Runtime Art for PC, Android, iOS, WebGL & WeChat")]
+        [MenuItem("Buyu/Build Prep/Export Remote CDN Art for WebGL & WeChat Mini-Game (Slim First Package)")]
+        public static void ExportRemoteCdnArtForWebGLAndWeChat()
+        {
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            string repoRoot = Directory.GetParent(projectRoot).FullName;
+            string cdnOutRoot = Path.Combine(repoRoot, "dist", "cdn", "BuyuArt", "assets");
+
+            int copied = CopyRuntimeAssetsFromArtDatabase(cdnOutRoot, out long totalBytes);
+            CopyBundledFontToResources();
+
+            // Strip StreamingAssets/BuyuArt so WebGL / WeChat Mini-Game first package never embeds 390+ MiB!
+            string streamingArtDir = Path.Combine(Application.dataPath, "StreamingAssets", "BuyuArt");
+            if (Directory.Exists(streamingArtDir))
+                Directory.Delete(streamingArtDir, recursive: true);
+
+            string manifestPath = Path.Combine(repoRoot, "dist", "cdn", "BuyuArt", "cdn-manifest.json");
+            File.WriteAllText(manifestPath,
+                $"{{\n  \"generatedAtUtc\": \"{DateTime.UtcNow:O}\",\n  \"runtimePngCount\": {copied},\n  \"totalBytes\": {totalBytes},\n  \"excludesSourceDesigns\": true\n}}\n");
+
+            AssetDatabase.Refresh();
+            Debug.Log($"[Buyu] WebGL/WeChat CDN export complete: {copied} runtime PNGs ({totalBytes / (1024f * 1024f):0.00} MiB) staged to {cdnOutRoot}; StreamingAssets/BuyuArt cleaned for slim Mini-Game first package.");
+        }
+
+        [MenuItem("Buyu/Build Prep/Export Bundled Runtime Art for PC, Android & iOS")]
         public static void ExportRuntimeArtForBuilds()
+        {
+            string streamingOutRoot = Path.Combine(Application.dataPath, "StreamingAssets", "BuyuArt", "assets");
+            int copied = CopyRuntimeAssetsFromArtDatabase(streamingOutRoot, out long totalBytes);
+            CopyBundledFontToResources();
+
+            AssetDatabase.Refresh();
+            Debug.Log($"[Buyu] Exported {copied} runtime art PNGs ({totalBytes / (1024f * 1024f):0.00} MiB) to StreamingAssets/BuyuArt and bundled font to Resources/Buyu/Fonts for PC/Android/iOS builds.");
+        }
+
+        private static int CopyRuntimeAssetsFromArtDatabase(string outAssetsRoot, out long totalBytes)
         {
             var db = BuyuArtLoader.LoadDatabase();
             var pkg = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.lhl.buyu.art/package.json");
@@ -25,8 +60,7 @@ namespace BuyuClient.Editor
                 throw new InvalidDataException("Could not resolve local UPM package com.lhl.buyu.art.");
 
             string srcAssetsRoot = pkg.resolvedPath;
-            string streamingOutRoot = Path.Combine(Application.dataPath, "StreamingAssets", "BuyuArt", "assets");
-            Directory.CreateDirectory(streamingOutRoot);
+            Directory.CreateDirectory(outAssetsRoot);
 
             var uniqueFiles = new HashSet<string>(StringComparer.Ordinal);
             if (db.assets != null)
@@ -42,29 +76,35 @@ namespace BuyuClient.Editor
                                 uniqueFiles.Add(f.file.Substring("assets/".Length));
 
             int copied = 0;
+            totalBytes = 0;
             foreach (var rel in uniqueFiles)
             {
                 string src = Path.Combine(srcAssetsRoot, rel.Replace('/', Path.DirectorySeparatorChar));
-                string dst = Path.Combine(streamingOutRoot, rel.Replace('/', Path.DirectorySeparatorChar));
+                string dst = Path.Combine(outAssetsRoot, rel.Replace('/', Path.DirectorySeparatorChar));
                 if (!File.Exists(src))
                     throw new FileNotFoundException($"Missing runtime art source file: {src}", src);
                 Directory.CreateDirectory(Path.GetDirectoryName(dst));
                 File.Copy(src, dst, overwrite: true);
+                totalBytes += new FileInfo(dst).Length;
                 copied++;
             }
+            return copied;
+        }
 
-            // Copy primary bundled Noto CJK OTF into Resources/Buyu/Fonts for non-Editor builds
+        private static void CopyBundledFontToResources()
+        {
+            var db = BuyuArtLoader.LoadDatabase();
+            var pkg = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.lhl.buyu.art/package.json");
+            if (pkg == null || string.IsNullOrEmpty(pkg.resolvedPath)) return;
+
             if (!string.IsNullOrEmpty(db.fontFile) && db.fontFile.StartsWith("assets/", StringComparison.Ordinal))
             {
                 string fontRel = db.fontFile.Substring("assets/".Length);
-                string fontSrc = Path.Combine(srcAssetsRoot, fontRel.Replace('/', Path.DirectorySeparatorChar));
+                string fontSrc = Path.Combine(pkg.resolvedPath, fontRel.Replace('/', Path.DirectorySeparatorChar));
                 string fontDstDir = Path.Combine(Application.dataPath, "Resources", "Buyu", "Fonts");
                 Directory.CreateDirectory(fontDstDir);
                 File.Copy(fontSrc, Path.Combine(fontDstDir, Path.GetFileName(fontSrc)), overwrite: true);
             }
-
-            AssetDatabase.Refresh();
-            Debug.Log($"[Buyu] Exported {copied} runtime art PNGs to StreamingAssets/BuyuArt and bundled font to Resources/Buyu/Fonts for PC/Android/iOS/WebGL/WeChat builds.");
         }
     }
 }

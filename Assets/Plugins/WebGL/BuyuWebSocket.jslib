@@ -5,10 +5,17 @@ mergeInto(LibraryManager.library, {
   },
 
   // Supports both WeChat Mini-Game (wx.connectSocket) and standard browser WebGL2 (WebSocket).
+  // Uses Unity 6 (Emscripten 3.1.x) makeDynCall macros so WebGL & WeChat builds link cleanly.
   BuyuWs_Open: function (urlPtr, onOpenPtr, onMessagePtr, onErrorPtr, onClosePtr) {
     var url = UTF8ToString(urlPtr);
     var id = buyuWsState.nextId++;
 
+    var invokeOpen = function (h) {
+      {{{ makeDynCall('vi', 'onOpenPtr') }}}(h);
+    };
+    var invokeClose = function (h) {
+      {{{ makeDynCall('vi', 'onClosePtr') }}}(h);
+    };
     var dispatchBytes = function (arrayBuffer) {
       if (!arrayBuffer) return;
       var bytes = new Uint8Array(arrayBuffer);
@@ -16,7 +23,7 @@ mergeInto(LibraryManager.library, {
       var buf = _malloc(bytes.length);
       HEAPU8.set(bytes, buf);
       try {
-        dynCall("viii", onMessagePtr, [id, buf, bytes.length]);
+        {{{ makeDynCall('viii', 'onMessagePtr') }}}(id, buf, bytes.length);
       } finally {
         _free(buf);
       }
@@ -28,7 +35,7 @@ mergeInto(LibraryManager.library, {
       var buf = _malloc(len);
       stringToUTF8(text, buf, len);
       try {
-        dynCall("vii", onErrorPtr, [id, buf]);
+        {{{ makeDynCall('vii', 'onErrorPtr') }}}(id, buf);
       } finally {
         _free(buf);
       }
@@ -41,7 +48,7 @@ mergeInto(LibraryManager.library, {
 
       task.onOpen(function () {
         if (buyuWsState.sockets[id]) buyuWsState.sockets[id].open = true;
-        dynCall("vi", onOpenPtr, [id]);
+        invokeOpen(id);
       });
 
       task.onMessage(function (res) {
@@ -56,7 +63,7 @@ mergeInto(LibraryManager.library, {
 
       task.onClose(function () {
         delete buyuWsState.sockets[id];
-        dynCall("vi", onClosePtr, [id]);
+        invokeClose(id);
       });
 
       return id;
@@ -68,7 +75,7 @@ mergeInto(LibraryManager.library, {
     buyuWsState.sockets[id] = { isWx: false, ws: ws };
 
     ws.onopen = function () {
-      dynCall("vi", onOpenPtr, [id]);
+      invokeOpen(id);
     };
 
     ws.onmessage = function (ev) {
@@ -83,7 +90,7 @@ mergeInto(LibraryManager.library, {
 
     ws.onclose = function () {
       delete buyuWsState.sockets[id];
-      dynCall("vi", onClosePtr, [id]);
+      invokeClose(id);
     };
 
     return id;

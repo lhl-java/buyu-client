@@ -15,11 +15,12 @@ namespace BuyuClient.Net
     {
         [Header("Server Endpoints")]
         [SerializeField] private string gatewayHttpBaseUrl = "http://127.0.0.1:8081";
-        [SerializeField] private bool preferWebSocketOnNative;
+        [SerializeField] private bool preferWebSocketOnNative = true;
 
         public IFramedTransport HallTransport { get; private set; }
         public FishingDirectLink FishingLink { get; private set; }
         public GatewayHttpClient Gateway { get; private set; }
+        private Action<FishingTicketAssignment> _ticketReissueHandler;
 
         public TransportKind PreferredTransport =>
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -31,7 +32,15 @@ namespace BuyuClient.Net
         private void Awake()
         {
             Gateway = new GatewayHttpClient(gatewayHttpBaseUrl);
-            FishingLink = new FishingDirectLink(CreateTransport, () => Time.realtimeSinceStartupAsDouble);
+            FishingLink = new FishingDirectLink(
+                CreateTransport,
+                () => Time.realtimeSinceStartupAsDouble,
+                assignment => _ticketReissueHandler?.Invoke(assignment));
+        }
+
+        public void SetTicketReissueHandler(Action<FishingTicketAssignment> handler)
+        {
+            _ticketReissueHandler = handler;
         }
 
         public void ConnectHall(string host, int tcpPort, int wsPort, bool useTls = false)

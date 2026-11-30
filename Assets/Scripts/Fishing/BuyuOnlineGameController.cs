@@ -134,8 +134,11 @@ namespace BuyuClient.Fishing
         private bool _ready;
         private bool _inTable;
         private bool _offlineMode;
-        private bool _preferWsOnNative;
+        private bool _preferWsOnNative = true;
         private bool _localSwordReady;
+#if !UNITY_EDITOR
+        private bool _seaArtPreloaded;
+#endif
         private DomainSeaZone _currentSea = DomainSeaZone.ShallowShores;
         private uint _localSeatIndex;
         private uint _localCannonId = 1;
@@ -179,6 +182,7 @@ namespace BuyuClient.Fishing
             _session.FishingLink.OnRoomFrame += HandleRoomFrame;
             _session.FishingLink.OnStateChanged += HandleLinkStateChanged;
             _session.FishingLink.OnError += err => SetStatus($"网络提示：{err}");
+            _session.SetTicketReissueHandler(HandleTicketReissueRequested);
             _session.FishingLink.OnClosed += reason =>
             {
                 if (_inTable && !_offlineMode && reason != FishingLinkCloseReason.TableLeft)
@@ -189,12 +193,14 @@ namespace BuyuClient.Fishing
             BuildLoadingUI();
 
 #if !UNITY_EDITOR
+            // Tier 1 boot preload: Core UI, Harbor, Icons, Portraits, Cannons & VFX first (6-way parallel)
+            // so WebGL & WeChat Mini-Game boot into the Harbor swiftly without blocking on all 36 fish species.
             var db = BuyuArtLoader.LoadDatabase();
-            var paths = CollectAllRuntimeArtPaths(db);
-            yield return BuyuArtLoader.PreloadRuntimeAssetsAsync(paths, p =>
+            var corePaths = CollectCoreBootArtPaths(db);
+            yield return BuyuArtLoader.PreloadRuntimeAssetsAsync(corePaths, p =>
             {
                 if (_loadingFill != null) _loadingFill.fillAmount = p;
-                if (_loadingLabel != null) _loadingLabel.text = $"正在加载灵海美术资源... {(int)(p * 100)}%";
+                if (_loadingLabel != null) _loadingLabel.text = $"正在加载核心仙港资源... {(int)(p * 100)}%";
             });
 #else
             if (_loadingFill != null) _loadingFill.fillAmount = 1f;
@@ -237,18 +243,88 @@ namespace BuyuClient.Fishing
             RefreshCannonHud();
         }
 
-        private static List<string> CollectAllRuntimeArtPaths(ArtDatabase db)
+        private static List<string> CollectCoreBootArtPaths(ArtDatabase db)
         {
-            var list = new List<string>(1100);
+            var list = new List<string>(360);
             if (db.assets != null)
                 foreach (var a in db.assets)
                     if (a != null && !string.IsNullOrEmpty(a.file)) list.Add(a.file);
             if (db.clips != null)
                 foreach (var c in db.clips)
-                    if (c?.frames != null)
+                    if (c?.frames != null && (c.actorId == "dao-child" || c.id.StartsWith("fx-", StringComparison.Ordinal)))
                         foreach (var f in c.frames)
                             if (f != null && !string.IsNullOrEmpty(f.file)) list.Add(f.file);
             return list;
+        }
+
+        private static List<string> CollectAllFishClipPaths(ArtDatabase db)
+        {
+            var list = new List<string>(820);
+            if (db.clips != null)
+                foreach (var c in db.clips)
+                    if (c?.frames != null && c.actorId != "dao-child" && !c.id.StartsWith("fx-", StringComparison.Ordinal))
+                        foreach (var f in c.frames)
+                            if (f != null && !string.IsNullOrEmpty(f.file)) list.Add(f.file);
+            return list;
+        }
+
+        private IEnumerator EnsureSeaArtPreloaded(Action onReady)
+        {
+#if UNITY_EDITOR
+            onReady?.Invoke();
+            yield break;
+#else
+            if (!_seaArtPreloaded)
+            {
+                SetStatus("正在按需载入渔场灵鱼与 Boss 动画资源...");
+                var fishPaths = CollectAllFishClipPaths(BuyuArtLoader.LoadDatabase());
+                yield return BuyuArtLoader.PreloadRuntimeAssetsAsync(fishPaths, p =>
+                {
+                    SetStatus($"正在按需载入渔场灵鱼资源... {(int)(p * 100)}%");
+                });
+                _seaArtPreloaded = true;
+            }
+            onReady?.Invoke();
+#endif
+        }
+
+        private void HandleTicketReissueRequested(FishingTicketAssignment prev)
+        {
+            if (!_inTable || _offlineMode) return;
+            SetStatus($"正在自动续签房间 #{prev.RoomId} 战斗票据并无缝重连...");
+            var req = new JoinSeaHttpRequest
+            {
+                player_id = devPlayerId,
+                display_name = devDisplayName,
+                portrait_index = devPortraitIndex,
+                sea_zone = prev.SeaZoneId,
+                preferred_room_id = prev.RoomId,
+            };
+            StartCoroutine(_session.Gateway.JoinSea(req, resp =>
+            {
+                if (resp == null || resp.code != 0)
+                {
+                    SetStatus($"续签重连失败：{resp?.error ?? "空响应"}");
+                    return;
+                }
+                var kind = GetActiveTransportKind();
+                int port = (int)(kind == TransportKind.WebSocket ? resp.battle_ws_port : resp.battle_tcp_port);
+                var endpoint = new TransportEndpoint(kind, resp.battle_host, port, "/ws", resp.battle_ws_tls);
+                byte[] payload = Convert.FromBase64String(resp.ticket_payload ?? string.Empty);
+                byte[] sig = Convert.FromBase64String(resp.ticket_signature ?? string.Empty);
+                var assignment = new FishingTicketAssignment(
+                    resp.room_id, resp.sea_zone, resp.seat_index, endpoint, payload, sig, resp.ticket_deadline_sec);
+                var verifyReq = new FishingTokenVerifyRequest
+                {
+                    RoomId = resp.room_id,
+                    PlayerId = devPlayerId,
+                    DisplayName = devDisplayName,
+                    PortraitIndex = devPortraitIndex,
+                    TicketPayload = ByteString.CopyFrom(payload),
+                    TicketSignature = ByteString.CopyFrom(sig),
+                };
+                _session.FishingLink.ConnectToRoom(assignment, verifyReq.ToByteArray());
+            }, err => SetStatus($"重连续签失败 ({err})")));
         }
 
         private void OnDestroy()
@@ -789,6 +865,11 @@ namespace BuyuClient.Fishing
 
         public void EnterSeaOnline(DomainSeaZone sea, ulong preferredRoomId = 0)
         {
+            StartCoroutine(EnsureSeaArtPreloaded(() => EnterSeaOnlineCore(sea, preferredRoomId)));
+        }
+
+        private void EnterSeaOnlineCore(DomainSeaZone sea, ulong preferredRoomId)
+        {
             _currentSea = sea;
             _offlineMode = false;
             SetStatus($"正在向独立捕鱼战斗服申请进入 {_catalog.GetSeaSpec(sea).Title} ...");
@@ -850,6 +931,11 @@ namespace BuyuClient.Fishing
         }
 
         private void EnterSeaOffline(DomainSeaZone sea)
+        {
+            StartCoroutine(EnsureSeaArtPreloaded(() => EnterSeaOfflineCore(sea)));
+        }
+
+        private void EnterSeaOfflineCore(DomainSeaZone sea)
         {
             _currentSea = sea;
             _offlineMode = true;
