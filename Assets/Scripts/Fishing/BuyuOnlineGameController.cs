@@ -547,7 +547,7 @@ namespace BuyuClient.Fishing
                 if (isClassicsHero)
                 {
                     _lobbyClassicsHeroImg.sprite = _catalog.LoadSprite(hero.AssetId);
-                    if (_lobbyHeroTagLabel != null) _lobbyHeroTagLabel.text = $"护法名将 · {hero.Name}";
+                    if (_lobbyHeroTagLabel != null) _lobbyHeroTagLabel.text = $"{hero.Name} · {hero.BlessingName}";
                 }
             }
         }
@@ -860,7 +860,7 @@ namespace BuyuClient.Fishing
         {
             if (!_inTable || _offlineMode) return;
             if (state == FishingLinkState.Verified)
-                SetStatus($"已联机 · 房间 #{_activeRoomId} · {_catalog.GetSeaSpec(_currentSea).Title} · {CurrentPlatformLabel}");
+                SetStatus($"房间 #{_activeRoomId} · {_catalog.GetSeaSpec(_currentSea).Title} · {_catalog.GetActiveHeroBlessingSummary(devPortraitIndex)}");
         }
 
         private void HandleRoomFrame(WireFrame frame)

@@ -772,9 +772,9 @@ namespace BuyuClient.UI
                 heroImg.rectTransform.sizeDelta = new Vector2(360f, 360f);
 
                 var heroBadge = BuyuUiToolkit.CreateText(body, "HeroTitle", _catalog.PrimaryFont,
-                    $"【护法名将】{activeHero.Name}\n{activeHero.Title}", 22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
-                heroBadge.rectTransform.anchorMin = heroBadge.rectTransform.anchorMax = new Vector2(0.18f, 0.14f);
-                heroBadge.rectTransform.sizeDelta = new Vector2(320f, 70f);
+                    $"【护法名将】{activeHero.Name} · {activeHero.BlessingName}\n{activeHero.BlessingDesc}", 18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+                heroBadge.rectTransform.anchorMin = heroBadge.rectTransform.anchorMax = new Vector2(0.18f, 0.13f);
+                heroBadge.rectTransform.sizeDelta = new Vector2(360f, 84f);
             }
             else
             {
@@ -783,11 +783,16 @@ namespace BuyuClient.UI
                 var dao = daoGo.GetComponent<Image>();
                 dao.preserveAspect = true;
                 dao.raycastTarget = false;
-                dao.rectTransform.anchorMin = dao.rectTransform.anchorMax = new Vector2(0.18f, 0.50f);
-                dao.rectTransform.sizeDelta = new Vector2(280f, 460f);
+                dao.rectTransform.anchorMin = dao.rectTransform.anchorMax = new Vector2(0.18f, 0.56f);
+                dao.rectTransform.sizeDelta = new Vector2(260f, 400f);
                 var daoPlayer = daoGo.AddComponent<BuyuClipPlayer>();
                 daoPlayer.Target = dao;
                 daoPlayer.SetClip(_catalog.GetClip("dao-child/idle"), autoPlay: true);
+
+                var daoBadge = BuyuUiToolkit.CreateText(body, "DaoBlessing", _catalog.PrimaryFont,
+                    "【青云渔仙 · 聚气仙缘】\n捕鱼仙气蓄力 +20%，更快狂暴", 18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+                daoBadge.rectTransform.anchorMin = daoBadge.rectTransform.anchorMax = new Vector2(0.18f, 0.13f);
+                daoBadge.rectTransform.sizeDelta = new Vector2(350f, 76f);
             }
 
             int discovered = prof.encyclopedia != null ? prof.encyclopedia.Count : 0;
@@ -868,15 +873,16 @@ namespace BuyuClient.UI
                 face.rectTransform.sizeDelta = new Vector2(88f, 88f);
 
                 var hLbl = BuyuUiToolkit.CreateText(rt, "HeroLabel", _catalog.PrimaryFont,
-                    $"{h.Name}\n{h.Title.Split('·')[0].Trim()}", 18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+                    $"{h.Name}\n{h.BlessingName}", 18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
                 hLbl.rectTransform.anchorMin = hLbl.rectTransform.anchorMax = new Vector2(0.74f, 0.50f);
-                hLbl.rectTransform.sizeDelta = new Vector2(82f, 76f);
+                hLbl.rectTransform.sizeDelta = new Vector2(92f, 76f);
 
                 string heroName = h.Name;
+                string heroBless = h.BlessingDesc;
                 cardGo.GetComponent<Button>().onClick.AddListener(() =>
                 {
                     _host.StartCoroutine(_metaApi.UpdateProfile(prof.player_id, prof.display_name, pidx, r =>
-                        HandleProfileReply(r, $"护法名将已切换为【{heroName}】！", OpenProfilePanel), _ =>
+                        HandleProfileReply(r, $"护法名将已切换为【{heroName}】！\n神通生效：{heroBless}", OpenProfilePanel), _ =>
                         {
                             prof.portrait_index = pidx;
                             _setProfile(prof);

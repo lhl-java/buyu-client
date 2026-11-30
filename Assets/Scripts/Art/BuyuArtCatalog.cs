@@ -68,13 +68,17 @@ namespace BuyuClient.Art
         public uint PortraitIndex { get; }
         public string Name { get; }
         public string Title { get; }
+        public string BlessingName { get; }
+        public string BlessingDesc { get; }
         public string AssetId { get; }
 
-        public ClassicsHeroSpec(uint portraitIndex, string name, string title, string assetId)
+        public ClassicsHeroSpec(uint portraitIndex, string name, string title, string blessingName, string blessingDesc, string assetId)
         {
             PortraitIndex = portraitIndex;
             Name = name;
             Title = title;
+            BlessingName = blessingName;
+            BlessingDesc = blessingDesc;
             AssetId = assetId;
         }
     }
@@ -181,9 +185,9 @@ namespace BuyuClient.Art
 
         private static readonly ClassicsHeroSpec[] _classicsHeroes =
         {
-            new(6, "关羽",   "三国 · 武圣青龙", HeroGuanYu),
-            new(7, "鲁智深", "水浒 · 禅杖花和尚", HeroLuZhishen),
-            new(8, "孙悟空", "西游 · 齐天大圣", HeroSunWukong),
+            new(6, "关羽",   "三国 · 武圣青龙",   "青龙斩王", "Boss/高倍鱼伤害+12%，同桌合击额外+10%", HeroGuanYu),
+            new(7, "鲁智深", "水浒 · 禅杖花和尚", "禅杖破浪", "护持延长至13秒且反震双倍彩金，灵爆清场+1", HeroLuZhishen),
+            new(8, "孙悟空", "西游 · 齐天大圣",   "大圣神通", "紫电连锁+1目标，金鱼王/悬赏额外+2碎片+15%彩金", HeroSunWukong),
         };
 
         private static readonly string[] PortraitIds =
@@ -319,6 +323,13 @@ namespace BuyuClient.Art
             }
             hero = default;
             return false;
+        }
+
+        public string GetActiveHeroBlessingSummary(uint portraitIndex)
+        {
+            if (TryGetClassicsHero(portraitIndex, out var h))
+                return $"【{h.Name} · {h.BlessingName}】{h.BlessingDesc}";
+            return "【青云渔仙 · 聚气仙缘】捕鱼仙气蓄力速度 +20%，更快点燃狂暴";
         }
 
         public string ResolveFishActorId(uint speciesIndex1Based, string explicitActorId)
