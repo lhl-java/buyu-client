@@ -523,4 +523,437 @@ namespace BuyuClient.UI
             _rt.localScale = new Vector3(1f, breath, 1f);
         }
     }
+
+    /// <summary>
+    /// Multiplayer-v3 Item 1: Persistent top HUD Three-Realms Faction Bond badge (42x42)
+    /// plus dramatic centered 140x140 activation banner when 2..4 teammates activate
+    /// 三国齐心 / 梁山聚义 / 齐天闹海.
+    /// </summary>
+    public sealed class BuyuFactionBondBadge : MonoBehaviour
+    {
+        private Image _emblem;
+        private Text _titleLabel;
+        private Text _descLabel;
+        private BuyuArtCatalog _catalog;
+
+        public static BuyuFactionBondBadge Create(Transform parent, BuyuArtCatalog catalog, Vector2 topLeftOffset)
+        {
+            var go = new GameObject("FactionBondBadge", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var bg = go.GetComponent<Image>();
+            bg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = false;
+            var rt = bg.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = topLeftOffset;
+            rt.sizeDelta = new Vector2(316f, 58f);
+
+            var emblem = BuyuUiToolkit.CreateImage(rt, "BondEmblem", catalog.LoadSprite(BuyuArtCatalog.BondThreeKingdoms));
+            emblem.preserveAspect = true;
+            emblem.rectTransform.anchorMin = emblem.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            emblem.rectTransform.anchoredPosition = new Vector2(30f, 0f);
+            emblem.rectTransform.sizeDelta = new Vector2(42f, 42f);
+
+            var title = BuyuUiToolkit.CreateText(rt, "BondTitle", catalog.PrimaryFont, "", 16, BuyuUiToolkit.WarmGold, TextAnchor.MiddleLeft);
+            title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            title.rectTransform.pivot = new Vector2(0f, 0.5f);
+            title.rectTransform.anchoredPosition = new Vector2(58f, 11f);
+            title.rectTransform.sizeDelta = new Vector2(246f, 22f);
+
+            var desc = BuyuUiToolkit.CreateText(rt, "BondDesc", catalog.PrimaryFont, "", 13, BuyuUiToolkit.LightCream, TextAnchor.MiddleLeft);
+            desc.rectTransform.anchorMin = desc.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            desc.rectTransform.pivot = new Vector2(0f, 0.5f);
+            desc.rectTransform.anchoredPosition = new Vector2(58f, -11f);
+            desc.rectTransform.sizeDelta = new Vector2(246f, 20f);
+
+            var comp = go.AddComponent<BuyuFactionBondBadge>();
+            comp._catalog = catalog;
+            comp._emblem = emblem;
+            comp._titleLabel = title;
+            comp._descLabel = desc;
+            go.SetActive(false);
+            return comp;
+        }
+
+        public void ApplyBond(BuyuClient.Proto.Fishing.FactionBondInfo bond)
+        {
+            if (bond == null || bond.BondType == BuyuClient.Proto.Fishing.FactionBondType.FactionBondNone || bond.MemberCount < 2)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
+            string iconId = BuyuArtCatalog.GetFactionBondIconId(bond.BondType);
+            if (!string.IsNullOrEmpty(iconId))
+                _emblem.sprite = _catalog.LoadSprite(iconId);
+            _titleLabel.text = $"【{bond.Title}】{bond.MemberCount} 人羁绊";
+            _descLabel.text = bond.BonusDesc;
+            gameObject.SetActive(true);
+        }
+
+        public static void ShowActivationBanner(Transform parent, BuyuArtCatalog catalog, BuyuClient.Proto.Fishing.FactionBondInfo bond)
+        {
+            if (bond == null || bond.BondType == BuyuClient.Proto.Fishing.FactionBondType.FactionBondNone) return;
+            string iconId = BuyuArtCatalog.GetFactionBondIconId(bond.BondType);
+            if (string.IsNullOrEmpty(iconId)) return;
+
+            var go = new GameObject("FactionBondActivationBanner", typeof(RectTransform), typeof(CanvasGroup));
+            go.transform.SetParent(parent, false);
+            var rootRt = go.GetComponent<RectTransform>();
+            rootRt.anchorMin = rootRt.anchorMax = new Vector2(0.5f, 0.64f);
+            rootRt.sizeDelta = new Vector2(520f, 220f);
+
+            var plaque = BuyuUiToolkit.CreateImage(rootRt, "Plaque", catalog.LoadSprite("ui/panels/title-plaque"));
+            plaque.type = Image.Type.Sliced;
+            plaque.rectTransform.anchorMin = plaque.rectTransform.anchorMax = new Vector2(0.5f, 0.22f);
+            plaque.rectTransform.sizeDelta = new Vector2(480f, 92f);
+
+            var emblem = BuyuUiToolkit.CreateImage(rootRt, "Emblem", catalog.LoadSprite(iconId));
+            emblem.preserveAspect = true;
+            emblem.rectTransform.anchorMin = emblem.rectTransform.anchorMax = new Vector2(0.5f, 0.78f);
+            emblem.rectTransform.sizeDelta = new Vector2(140f, 140f);
+
+            var title = BuyuUiToolkit.CreateText(plaque.rectTransform, "Title", catalog.PrimaryFont,
+                $"三界羁绊激活 · {bond.Title}（{bond.MemberCount}人）", 24, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 0.66f);
+            title.rectTransform.sizeDelta = new Vector2(440f, 34f);
+
+            var sub = BuyuUiToolkit.CreateText(plaque.rectTransform, "Desc", catalog.PrimaryFont,
+                bond.BonusDesc, 17, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
+            sub.rectTransform.anchorMin = sub.rectTransform.anchorMax = new Vector2(0.5f, 0.28f);
+            sub.rectTransform.sizeDelta = new Vector2(440f, 28f);
+
+            var anim = go.AddComponent<BuyuTimedFadeBanner>();
+            anim.Initialize(go.GetComponent<CanvasGroup>(), 2.9f);
+        }
+    }
+
+    internal sealed class BuyuTimedFadeBanner : MonoBehaviour
+    {
+        private CanvasGroup _cg;
+        private float _elapsed;
+        private float _duration;
+
+        public void Initialize(CanvasGroup cg, float duration)
+        {
+            _cg = cg;
+            _duration = duration;
+        }
+
+        private void Update()
+        {
+            _elapsed += Time.unscaledDeltaTime;
+            if (_elapsed >= _duration) { Destroy(gameObject); return; }
+            float fadeIn = Mathf.Clamp01(_elapsed / 0.22f);
+            float fadeOut = Mathf.Clamp01((_duration - _elapsed) / 0.45f);
+            if (_cg != null) _cg.alpha = Mathf.Min(fadeIn, fadeOut);
+            float scale = _elapsed < 0.2f ? Mathf.Lerp(0.7f, 1.04f, _elapsed / 0.2f) : 1f;
+            transform.localScale = Vector3.one * scale;
+        }
+    }
+
+    /// <summary>
+    /// Multiplayer-v3 Item 3: 3-layer centered 8-slice Spring Festival Fortune Wheel
+    /// (spring-fortune-wheel-disc + spring-fortune-wheel-frame + spring-fortune-wheel-button,
+    /// all 1024x1024 centered at 512,512, stationary pointer at 0 deg top, 8x45 deg sectors).
+    /// </summary>
+    public sealed class BuyuSpringFortuneWheelOverlay : MonoBehaviour
+    {
+        private RectTransform _discRt;
+        private Text _buttonLabel;
+        private Text _resultLabel;
+        private float _elapsed;
+        private float _targetZ;
+        private bool _revealed;
+        private string _resultText;
+        private Action _onReveal;
+        private const float SpinDuration = 3.2f;
+        private const float HoldDuration = 2.4f;
+
+        // Exact sector coordinates from assets/ui/multiplayer-v3/manifest.json (on 1024x1024 top-left px)
+        private static readonly Vector2[] SectorLabelPx =
+        {
+            new(512.00f, 270.00f), new(683.12f, 340.88f), new(754.00f, 512.00f), new(683.12f, 683.12f),
+            new(512.00f, 754.00f), new(340.88f, 683.12f), new(270.00f, 512.00f), new(340.88f, 340.88f),
+        };
+        private static readonly Vector2[] SectorIconPx =
+        {
+            new(512.00f, 350.00f), new(626.55f, 397.45f), new(674.00f, 512.00f), new(626.55f, 626.55f),
+            new(512.00f, 674.00f), new(397.45f, 626.55f), new(350.00f, 512.00f), new(397.45f, 397.45f),
+        };
+
+        public static void Show(
+            Transform parent,
+            BuyuArtCatalog catalog,
+            string winnerName,
+            uint winSliceIndex,
+            string prizeLabel,
+            long rewardCoins,
+            uint rewardShards,
+            Action onReveal = null)
+        {
+            var go = new GameObject("SpringFortuneWheelOverlay", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var dimmer = go.GetComponent<Image>();
+            dimmer.color = new Color(0.02f, 0.05f, 0.08f, 0.56f);
+            BuyuUiToolkit.StretchFull(dimmer.rectTransform);
+
+            const float wheelSize = 540f;
+            const float pxScale = wheelSize / 1024f;
+
+            var wheelRoot = new GameObject("WheelAssembly", typeof(RectTransform));
+            wheelRoot.transform.SetParent(go.transform, false);
+            var wRt = wheelRoot.GetComponent<RectTransform>();
+            wRt.anchorMin = wRt.anchorMax = new Vector2(0.5f, 0.52f);
+            wRt.sizeDelta = new Vector2(wheelSize, wheelSize);
+
+            var header = BuyuUiToolkit.CreateText(go.transform, "WheelHeader", catalog.PrimaryFont,
+                $"新春仙缘大转盘 · {winnerName} 鸿运开启！", 30, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            header.rectTransform.anchorMin = header.rectTransform.anchorMax = new Vector2(0.5f, 0.87f);
+            header.rectTransform.sizeDelta = new Vector2(780f, 46f);
+
+            // Layer 0 (bottom, rotating): disc + 8 sector labels & icons rotating together
+            var discImg = BuyuUiToolkit.CreateImage(wRt, "WheelDisc", catalog.LoadSprite(BuyuArtCatalog.WheelDisc));
+            discImg.rectTransform.anchorMin = discImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            discImg.rectTransform.sizeDelta = new Vector2(wheelSize, wheelSize);
+
+            for (int i = 0; i < 8; i++)
+            {
+                Vector2 lblPos = new Vector2((SectorLabelPx[i].x - 512f) * pxScale, (512f - SectorLabelPx[i].y) * pxScale);
+                Vector2 icPos = new Vector2((SectorIconPx[i].x - 512f) * pxScale, (512f - SectorIconPx[i].y) * pxScale);
+                Quaternion rot = Quaternion.Euler(0f, 0f, -i * 45f);
+
+                var lbl = BuyuUiToolkit.CreateText(discImg.rectTransform, $"SliceLbl_{i}", catalog.PrimaryFont,
+                    BuyuArtCatalog.SpringWheelSliceLabels[i], 15, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+                lbl.rectTransform.anchorMin = lbl.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                lbl.rectTransform.anchoredPosition = lblPos;
+                lbl.rectTransform.sizeDelta = new Vector2(128f * pxScale * 1.45f, 44f * pxScale * 1.3f);
+                lbl.rectTransform.localRotation = rot;
+
+                var ic = BuyuUiToolkit.CreateImage(discImg.rectTransform, $"SliceIcon_{i}", catalog.LoadSprite(BuyuArtCatalog.SpringWheelSliceIcons[i]));
+                ic.preserveAspect = true;
+                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                ic.rectTransform.anchoredPosition = icPos;
+                ic.rectTransform.sizeDelta = new Vector2(68f * pxScale, 68f * pxScale);
+                ic.rectTransform.localRotation = rot;
+            }
+
+            // Layer 1 (middle, fixed): outer frame + top stationary pointer at 0 deg
+            var frameImg = BuyuUiToolkit.CreateImage(wRt, "WheelFrame", catalog.LoadSprite(BuyuArtCatalog.WheelFrame));
+            frameImg.rectTransform.anchorMin = frameImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            frameImg.rectTransform.sizeDelta = new Vector2(wheelSize, wheelSize);
+
+            // Layer 2 (top, fixed): center button with exact contentRect [448, 475, 576, 549] on 1024x1024
+            var btnGo = new GameObject("WheelButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            btnGo.transform.SetParent(wRt, false);
+            var btnImg = btnGo.GetComponent<Image>();
+            btnImg.sprite = catalog.LoadSprite(BuyuArtCatalog.WheelButton);
+            btnImg.rectTransform.anchorMin = btnImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            btnImg.rectTransform.sizeDelta = new Vector2(wheelSize, wheelSize);
+
+            var btnLbl = BuyuUiToolkit.CreateText(btnImg.rectTransform, "ButtonText", catalog.PrimaryFont, "开转", 20, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
+            btnLbl.rectTransform.anchorMin = new Vector2(448f / 1024f, 1f - 549f / 1024f);
+            btnLbl.rectTransform.anchorMax = new Vector2(576f / 1024f, 1f - 475f / 1024f);
+            btnLbl.rectTransform.offsetMin = btnLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var resLbl = BuyuUiToolkit.CreateText(go.transform, "WheelResult", catalog.PrimaryFont,
+                "全桌围观福运降临中...", 24, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
+            resLbl.rectTransform.anchorMin = resLbl.rectTransform.anchorMax = new Vector2(0.5f, 0.14f);
+            resLbl.rectTransform.sizeDelta = new Vector2(860f, 44f);
+
+            var comp = go.AddComponent<BuyuSpringFortuneWheelOverlay>();
+            comp._discRt = discImg.rectTransform;
+            comp._buttonLabel = btnLbl;
+            comp._resultLabel = resLbl;
+            comp._targetZ = -360f * 5f + (winSliceIndex % 8u) * 45f;
+            string extraShard = rewardShards > 0 ? $" +{rewardShards} 灵玉碎片" : "";
+            comp._resultText = $"恭喜 {winnerName} 抽中【{prizeLabel}】！+{rewardCoins:N0} 灵币{extraShard}";
+            comp._onReveal = onReveal;
+
+            btnGo.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                if (comp._revealed) Destroy(go);
+            });
+        }
+
+        private void Update()
+        {
+            _elapsed += Time.unscaledDeltaTime;
+            if (_elapsed < SpinDuration)
+            {
+                float t = Mathf.Clamp01(_elapsed / SpinDuration);
+                float ease = 1f - Mathf.Pow(1f - t, 3f);
+                _discRt.localRotation = Quaternion.Euler(0f, 0f, _targetZ * ease);
+                return;
+            }
+            if (!_revealed)
+            {
+                _revealed = true;
+                _discRt.localRotation = Quaternion.Euler(0f, 0f, _targetZ);
+                if (_buttonLabel != null) _buttonLabel.text = "收下";
+                if (_resultLabel != null)
+                {
+                    _resultLabel.text = _resultText;
+                    _resultLabel.color = BuyuUiToolkit.WarmGold;
+                }
+                _onReveal?.Invoke();
+            }
+            if (_elapsed >= SpinDuration + HoldDuration)
+                Destroy(gameObject);
+        }
+    }
+
+    /// <summary>
+    /// Multiplayer-v3 Item 3b: Clickable floating table red packet (table-red-packet, 512x512)
+    /// spawned on the sea surface for teammates to share the winner's fortune!
+    /// </summary>
+    public sealed class BuyuTableRedPacketPopup : MonoBehaviour
+    {
+        private RectTransform _rt;
+        private Text _subLabel;
+        private Vector2 _basePos;
+        private float _remaining;
+        private bool _claimed;
+
+        public static void Show(
+            Transform parent,
+            BuyuArtCatalog catalog,
+            ulong redPacketId,
+            string senderName,
+            long coins,
+            float ttlSec,
+            Action<ulong> onClaimClick)
+        {
+            var go = new GameObject($"TableRedPacket_{redPacketId}", typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = catalog.LoadSprite(BuyuArtCatalog.IconTableRedPacket);
+            img.preserveAspect = true;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            Vector2 pos = new Vector2(UnityEngine.Random.Range(-280f, 280f), UnityEngine.Random.Range(-40f, 130f));
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = new Vector2(92f, 92f);
+
+            var lbl = BuyuUiToolkit.CreateText(rt, "PacketLabel", catalog.PrimaryFont,
+                $"{senderName}发红包 +{coins:N0}\n点击沾喜气", 16, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            lbl.rectTransform.anchorMin = lbl.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            lbl.rectTransform.anchoredPosition = new Vector2(0f, -26f);
+            lbl.rectTransform.sizeDelta = new Vector2(240f, 44f);
+
+            var comp = go.AddComponent<BuyuTableRedPacketPopup>();
+            comp._rt = rt;
+            comp._subLabel = lbl;
+            comp._basePos = pos;
+            comp._remaining = Mathf.Clamp(ttlSec, 4f, 25f);
+
+            go.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                if (comp._claimed) return;
+                comp._claimed = true;
+                onClaimClick?.Invoke(redPacketId);
+                Destroy(go);
+            });
+        }
+
+        private void Update()
+        {
+            _remaining -= Time.unscaledDeltaTime;
+            if (_remaining <= 0f) { Destroy(gameObject); return; }
+            float bob = Mathf.Sin(Time.unscaledTime * 4.2f) * 9f;
+            float scale = 0.96f + 0.06f * Mathf.Sin(Time.unscaledTime * 6.4f);
+            if (_rt != null)
+            {
+                _rt.anchoredPosition = _basePos + new Vector2(0f, bob);
+                _rt.localScale = Vector3.one * scale;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Multiplayer-v3 Item 4: Top center 60s Fishing King Race mini scorebar
+    /// (fishing-race-scorebar, 1536x192, displaySize [640, 80], exact 4 scoreRects + countdownRect).
+    /// </summary>
+    public sealed class BuyuFishingRaceBar : MonoBehaviour
+    {
+        private readonly Text[] _seatScoreLabels = new Text[4];
+        private Text _countdownLabel;
+        private ulong _endsAtMs;
+        private bool _active;
+
+        private static readonly Rect[] ScoreRectsPx =
+        {
+            Rect.MinMaxRect(171f, 76f, 391f, 119f),
+            Rect.MinMaxRect(435f, 76f, 653f, 119f),
+            Rect.MinMaxRect(884f, 76f, 1104f, 119f),
+            Rect.MinMaxRect(1149f, 76f, 1370f, 119f),
+        };
+        private static readonly Rect CountdownRectPx = Rect.MinMaxRect(717f, 76f, 822f, 119f);
+
+        public static BuyuFishingRaceBar Create(Transform parent, BuyuArtCatalog catalog)
+        {
+            var asset = catalog.GetAsset(BuyuArtCatalog.RaceScorebar);
+            var go = new GameObject("FishingRaceScorebar", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var bg = go.GetComponent<Image>();
+            bg.sprite = BuyuArtLoader.LoadSprite(asset);
+            bg.raycastTarget = false;
+            var rt = bg.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -44f);
+            rt.sizeDelta = new Vector2(asset.displayWidth, asset.displayHeight);
+
+            var comp = go.AddComponent<BuyuFishingRaceBar>();
+            for (int i = 0; i < 4; i++)
+            {
+                var r = ScoreRectsPx[i];
+                var txt = BuyuUiToolkit.CreateText(rt, $"SeatScore_{i}", catalog.PrimaryFont, $"座{i + 1}: 0", 15, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
+                txt.rectTransform.anchorMin = new Vector2(r.xMin / 1536f, 1f - r.yMax / 192f);
+                txt.rectTransform.anchorMax = new Vector2(r.xMax / 1536f, 1f - r.yMin / 192f);
+                txt.rectTransform.offsetMin = txt.rectTransform.offsetMax = Vector2.zero;
+                comp._seatScoreLabels[i] = txt;
+            }
+
+            var cd = BuyuUiToolkit.CreateText(rt, "RaceCountdown", catalog.PrimaryFont, "60s", 17, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            cd.rectTransform.anchorMin = new Vector2(CountdownRectPx.xMin / 1536f, 1f - CountdownRectPx.yMax / 192f);
+            cd.rectTransform.anchorMax = new Vector2(CountdownRectPx.xMax / 1536f, 1f - CountdownRectPx.yMin / 192f);
+            cd.rectTransform.offsetMin = cd.rectTransform.offsetMax = Vector2.zero;
+            comp._countdownLabel = cd;
+
+            go.SetActive(false);
+            return comp;
+        }
+
+        public void ApplyRaceState(BuyuClient.Proto.Fishing.FishingRaceState race, ulong serverNowMs)
+        {
+            if (race == null || !race.Active)
+            {
+                _active = false;
+                gameObject.SetActive(false);
+                return;
+            }
+            _active = true;
+            _endsAtMs = race.EndsAtMs;
+            gameObject.SetActive(true);
+            for (int i = 0; i < 4; i++)
+            {
+                uint score = i < race.Scores.Count ? race.Scores[i] : 0u;
+                bool isLeader = race.LeaderSeatIndex == i && score > 0;
+                _seatScoreLabels[i].text = isLeader ? $"★{score}" : $"座{i + 1}:{score}";
+                _seatScoreLabels[i].color = isLeader ? BuyuUiToolkit.WarmGold : BuyuUiToolkit.LightCream;
+            }
+            TickCountdown(serverNowMs);
+        }
+
+        public void TickCountdown(ulong serverNowMs)
+        {
+            if (!_active || _countdownLabel == null) return;
+            ulong remMs = _endsAtMs > serverNowMs ? (_endsAtMs - serverNowMs) : 0UL;
+            int sec = Mathf.CeilToInt(remMs / 1000f);
+            _countdownLabel.text = $"{sec}s";
+            _countdownLabel.color = sec <= 10 ? new Color(1f, 0.55f, 0.35f) : BuyuUiToolkit.WarmGold;
+        }
+    }
 }

@@ -155,13 +155,50 @@ namespace BuyuClient.Art
         public const string HeroNeZha               = "characters/classics-v2/ne-zha";
         public const string HeroNeZhaPortrait       = "characters/classics-v2/ne-zha-portrait";
 
+        // Multiplayer-v3 festive gameplay art pack (10 static PNGs + 1 burst clip / 8 frames = 18 PNGs)
+        public const string BondThreeKingdoms       = "icons/multiplayer-v3/bond-three-kingdoms";
+        public const string BondLiangshan           = "icons/multiplayer-v3/bond-liangshan";
+        public const string BondHeavenlyMonkey      = "icons/multiplayer-v3/bond-heavenly-monkey";
+        public const string ProjectileGuanhaiSword  = "cannons/projectiles/guanhai-xianjian";
+        public const string WheelDisc               = "ui/multiplayer-v3/spring-fortune-wheel-disc";
+        public const string WheelFrame              = "ui/multiplayer-v3/spring-fortune-wheel-frame";
+        public const string WheelButton             = "ui/multiplayer-v3/spring-fortune-wheel-button";
+        public const string IconTableRedPacket      = "icons/multiplayer-v3/table-red-packet";
+        public const string RaceScorebar            = "ui/multiplayer-v3/fishing-race-scorebar";
+        public const string RaceCrown               = "icons/multiplayer-v3/fishing-race-crown";
+
         // Multiplayer animation clip IDs
-        public const string ClipMuzzleFlash       = "fx-muzzle-flash";
-        public const string ClipCoinFlight        = "fx-coin-flight";
-        public const string ClipNetLow            = "fx-net";
-        public const string ClipNetMid            = "fx-net-mid";
-        public const string ClipNetHigh           = "fx-net-high";
-        public const string ClipGuardRebound      = "fx-guard-rebound";
+        public const string ClipMuzzleFlash         = "fx-muzzle-flash";
+        public const string ClipCoinFlight          = "fx-coin-flight";
+        public const string ClipNetLow              = "fx-net";
+        public const string ClipNetMid              = "fx-net-mid";
+        public const string ClipNetHigh             = "fx-net-high";
+        public const string ClipGuardRebound        = "fx-guard-rebound";
+        public const string ClipGuanhaiSwordBurst   = "fx-guanhai-xianjian-burst";
+
+        public static readonly string[] SpringWheelSliceLabels =
+        {
+            "灵币×15",
+            "碎片+15",
+            "灵币×30",
+            "狂暴15秒",
+            "灵币×50",
+            "碎片+25",
+            "灵币×80",
+            "鸿运×100",
+        };
+
+        public static readonly string[] SpringWheelSliceIcons =
+        {
+            "icons/coin",
+            "icons/jade-shard",
+            "icons/coin-pouch",
+            "icons/thunder",
+            "icons/coin-pouch",
+            "icons/jade-shard",
+            "icons/chest",
+            "icons/gift",
+        };
 
         public ArtDatabase Database { get; }
         public Font PrimaryFont { get; }
@@ -389,6 +426,14 @@ namespace BuyuClient.Art
                 return $"【{h.Name} · {h.BlessingName}】{h.BlessingDesc}";
             return "【青云渔仙 · 聚气仙缘】捕鱼仙气蓄力速度 +20%，更快点燃狂暴";
         }
+
+        public static string GetFactionBondIconId(BuyuClient.Proto.Fishing.FactionBondType bondType) => bondType switch
+        {
+            BuyuClient.Proto.Fishing.FactionBondType.FactionBondThreeKingdoms => BondThreeKingdoms,
+            BuyuClient.Proto.Fishing.FactionBondType.FactionBondLiangshan     => BondLiangshan,
+            BuyuClient.Proto.Fishing.FactionBondType.FactionBondJourneyWest   => BondHeavenlyMonkey,
+            _                                                                 => null,
+        };
 
         public string ResolveFishActorId(uint speciesIndex1Based, string explicitActorId)
         {

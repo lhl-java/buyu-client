@@ -36,6 +36,8 @@ namespace BuyuClient.Fishing
         private Image _seatBadgeBg;
         private Image _portraitImage;
         private Image _abilityBadge;
+        private Image _raceCrownBadge;
+        private Image _swordReadyBadge;
         private Image _disconnectedBadge;
         private Image _hostLeaderBadge;
         private Text _nameLabel;
@@ -163,6 +165,23 @@ namespace BuyuClient.Fishing
             _hostLeaderBadge.rectTransform.sizeDelta = new Vector2(30f, 30f);
             _hostLeaderBadge.gameObject.SetActive(false);
 
+            // Multiplayer-v3: 60s Fishing Race #1 Leader Crown (256x256, displaySize 56x56, avatarAttachPoint [128, 183])
+            _raceCrownBadge = CreateImage(portraitFrame.rectTransform, "FishingRaceCrown", new Vector2(0.5f, 1f));
+            _raceCrownBadge.sprite = catalog.LoadSprite(BuyuArtCatalog.RaceCrown);
+            _raceCrownBadge.preserveAspect = true;
+            _raceCrownBadge.rectTransform.pivot = new Vector2(0.5f, 1f - 183f / 256f);
+            _raceCrownBadge.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+            _raceCrownBadge.rectTransform.sizeDelta = new Vector2(56f, 56f);
+            _raceCrownBadge.gameObject.SetActive(false);
+
+            // Multiplayer-v3: Guanhai Xianjian super-weapon ready indicator beside turret
+            _swordReadyBadge = CreateImage(turretRt, "SwordReadyBadge", new Vector2(0.5f, 0.5f));
+            _swordReadyBadge.sprite = catalog.LoadSprite(BuyuArtCatalog.ProjectileGuanhaiSword);
+            _swordReadyBadge.preserveAspect = true;
+            _swordReadyBadge.rectTransform.anchoredPosition = new Vector2(sideSign * -68f, IsTopSeat ? -16f : 16f);
+            _swordReadyBadge.rectTransform.sizeDelta = new Vector2(54f, 54f);
+            _swordReadyBadge.gameObject.SetActive(false);
+
             // Guardian-classics-v2: 42x42 Guardian Ability Icon badge beside seat plate
             _abilityBadge = CreateImage(plateRt, "GuardianAbilityBadge", new Vector2(1f, 0.5f));
             _abilityBadge.preserveAspect = true;
@@ -186,8 +205,22 @@ namespace BuyuClient.Fishing
             IsOccupied = false;
             IsLocalSeat = false;
             PlayerId = 0;
+            if (_raceCrownBadge != null) _raceCrownBadge.gameObject.SetActive(false);
+            if (_swordReadyBadge != null) _swordReadyBadge.gameObject.SetActive(false);
             _occupiedGroup.SetActive(false);
             _emptyPedestalRoot.SetActive(true);
+        }
+
+        public void SetRaceLeader(bool isLeader)
+        {
+            if (_raceCrownBadge != null)
+                _raceCrownBadge.gameObject.SetActive(IsOccupied && isLeader);
+        }
+
+        public void SetSwordReady(bool ready)
+        {
+            if (_swordReadyBadge != null)
+                _swordReadyBadge.gameObject.SetActive(IsOccupied && ready);
         }
 
         public void ApplySeatState(
@@ -296,6 +329,16 @@ namespace BuyuClient.Fishing
             {
                 float pulse = 0.9f + 0.1f * Mathf.Sin(Time.unscaledTime * (Mathf.PI * 2f / 1.2f));
                 _guardShieldOverlay.color = new Color(1f, 1f, 1f, pulse);
+            }
+            if (_raceCrownBadge != null && _raceCrownBadge.gameObject.activeSelf)
+            {
+                float bob = 2f + Mathf.Sin(Time.unscaledTime * 4.5f) * 3f;
+                _raceCrownBadge.rectTransform.anchoredPosition = new Vector2(0f, bob);
+            }
+            if (_swordReadyBadge != null && _swordReadyBadge.gameObject.activeSelf)
+            {
+                float glow = 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 6.5f);
+                _swordReadyBadge.rectTransform.localScale = Vector3.one * (0.94f + 0.12f * glow);
             }
         }
 

@@ -115,6 +115,18 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.HeroZhuBajiePortrait,
                     BuyuArtCatalog.HeroNeZha,
                     BuyuArtCatalog.HeroNeZhaPortrait,
+
+                    // All 10 multiplayer-v3 static PNGs (3 faction bonds + sword projectile + 3 wheel layers + red packet + race scorebar + race crown)
+                    BuyuArtCatalog.BondThreeKingdoms,
+                    BuyuArtCatalog.BondLiangshan,
+                    BuyuArtCatalog.BondHeavenlyMonkey,
+                    BuyuArtCatalog.ProjectileGuanhaiSword,
+                    BuyuArtCatalog.WheelDisc,
+                    BuyuArtCatalog.WheelFrame,
+                    BuyuArtCatalog.WheelButton,
+                    BuyuArtCatalog.IconTableRedPacket,
+                    BuyuArtCatalog.RaceScorebar,
+                    BuyuArtCatalog.RaceCrown,
                 };
                 foreach (var id in requiredIds)
                 {
@@ -186,6 +198,18 @@ namespace BuyuClient.Editor
                 if (checkedV2Frames != 8)
                     throw new InvalidDataException($"Expected 8 fx-guard-rebound frames, got {checkedV2Frames}");
 
+                // Validate all 8 frames of multiplayer-v3 fx-guanhai-xianjian-burst clip
+                int checkedV3Frames = 0;
+                var swordBurstClip = catalog.GetClip(BuyuArtCatalog.ClipGuanhaiSwordBurst);
+                foreach (var frame in swordBurstClip.frames)
+                {
+                    if (BuyuArtLoader.LoadSprite(frame) == null)
+                        throw new InvalidDataException($"Failed to load fx-guanhai-xianjian-burst frame: {frame.file}");
+                    checkedV3Frames++;
+                }
+                if (checkedV3Frames != 8)
+                    throw new InvalidDataException($"Expected 8 fx-guanhai-xianjian-burst frames, got {checkedV3Frames}");
+
                 // Validate Boss attack clips & animated Dao Child clips
                 string[] extraClips =
                 {
@@ -232,8 +256,8 @@ namespace BuyuClient.Editor
                 string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "BuyuOnlineValidation.txt");
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
                 File.WriteAllText(reportPath,
-                    $"OK\nScene={MainScenePath}\nCheckedStaticSprites={checkedSprites}\nCheckedMultiplayerClipFrames={checkedMpFrames}\nCheckedMultiplayerV2Frames={checkedV2Frames}\nTotalAssetsInDb={catalog.Database.assets.Length}\nTotalClipsInDb={catalog.Database.clips.Length}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nPortraitsAndHeroes={catalog.TotalPortraitCount}\nUiFamilies={uiFamilies.Length}\n");
-                Debug.Log($"[Buyu] Full multiplayer-v2 integration validation PASSED (staticSprites={checkedSprites}, v1Frames={checkedMpFrames}/70, v2Frames={checkedV2Frames}/8, totalAssets={catalog.Database.assets.Length}, totalClips={catalog.Database.clips.Length}).");
+                    $"OK\nScene={MainScenePath}\nCheckedStaticSprites={checkedSprites}\nCheckedMultiplayerClipFrames={checkedMpFrames}\nCheckedMultiplayerV2Frames={checkedV2Frames}\nCheckedMultiplayerV3Frames={checkedV3Frames}\nTotalAssetsInDb={catalog.Database.assets.Length}\nTotalClipsInDb={catalog.Database.clips.Length}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nPortraitsAndHeroes={catalog.TotalPortraitCount}\nUiFamilies={uiFamilies.Length}\n");
+                Debug.Log($"[Buyu] Full multiplayer-v3 integration validation PASSED (staticSprites={checkedSprites}, v1Frames={checkedMpFrames}/70, v2Frames={checkedV2Frames}/8, v3Frames={checkedV3Frames}/8, totalAssets={catalog.Database.assets.Length}, totalClips={catalog.Database.clips.Length}).");
             }
             catch (Exception ex)
             {

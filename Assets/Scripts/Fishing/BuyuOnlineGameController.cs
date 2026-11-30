@@ -49,6 +49,19 @@ namespace BuyuClient.Fishing
             public float Duration;
         }
 
+        private sealed class ActiveSword
+        {
+            public ulong SwordId;
+            public uint SeatIndex;
+            public bool IsLocal;
+            public Vector2 Position;
+            public Vector2 Velocity;
+            public Image Image;
+            public float LifeRemaining;
+            public bool BurstSent;
+            public readonly Dictionary<ulong, float> HitCooldowns = new();
+        }
+
         private sealed class FloatingPopup
         {
             public Text Label;
@@ -90,6 +103,9 @@ namespace BuyuClient.Fishing
         private Image _seaBackdrop;
         private Image _freezeOverlay;
         private BuyuClippedBar _feverBar;
+        private BuyuFactionBondBadge _factionBondBadge;
+        private BuyuFishingRaceBar _fishingRaceBar;
+        private GameObject _fireSwordBtnGo;
         private Text _bountyLabel;
         private Text _lobbyStatusLabel;
         private Text _lobbyCoinsLabel;
@@ -110,6 +126,7 @@ namespace BuyuClient.Fishing
         private readonly BuyuCannonRig[] _seatRigs = new BuyuCannonRig[4];
         private readonly Dictionary<ulong, BuyuFishView> _fishes = new();
         private readonly List<ActiveBullet> _bullets = new();
+        private readonly List<ActiveSword> _swords = new();
         private readonly List<FlyingCoin> _flyingCoins = new();
         private readonly List<FloatingPopup> _popups = new();
         private readonly Dictionary<DomainSkillId, float> _skillCooldownEnd = new();
@@ -118,6 +135,7 @@ namespace BuyuClient.Fishing
         private bool _inTable;
         private bool _offlineMode;
         private bool _preferWsOnNative;
+        private bool _localSwordReady;
         private DomainSeaZone _currentSea = DomainSeaZone.ShallowShores;
         private uint _localSeatIndex;
         private uint _localCannonId = 1;
@@ -605,6 +623,35 @@ namespace BuyuClient.Fishing
             _bountyLabel.rectTransform.anchorMax = new Vector2(560f / 641f, 1f - 114f / 337f);
             _bountyLabel.rectTransform.offsetMin = _bountyLabel.rectTransform.offsetMax = Vector2.zero;
 
+            // Multiplayer-v3 Item 1: Persistent top-left Three-Realms Faction Bond HUD badge
+            _factionBondBadge = BuyuFactionBondBadge.Create(hudSafeRt, _catalog, new Vector2(96f, -166f));
+
+            // Multiplayer-v3 Item 4: Top-center 60s Fishing Race mini scorebar
+            _fishingRaceBar = BuyuFishingRaceBar.Create(hudSafeRt, _catalog);
+
+            // Multiplayer-v3 Item 2: Floating "发射贯海仙剑！" super-weapon action button (shown when unlocked)
+            var swordBtnGo = new GameObject("FireGuanhaiSwordBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+            swordBtnGo.transform.SetParent(hudSafeRt, false);
+            var swordBg = swordBtnGo.GetComponent<Image>();
+            swordBg.sprite = _catalog.LoadSprite("ui/panels/title-plaque");
+            swordBg.type = Image.Type.Sliced;
+            var swRt = swordBg.rectTransform;
+            swRt.anchorMin = swRt.anchorMax = new Vector2(0.5f, 0f);
+            swRt.anchoredPosition = new Vector2(0f, 196f);
+            swRt.sizeDelta = new Vector2(288f, 64f);
+            var swIcon = CreateImage(swRt, "SwordIcon");
+            swIcon.sprite = _catalog.LoadSprite(BuyuArtCatalog.ProjectileGuanhaiSword);
+            swIcon.preserveAspect = true;
+            swIcon.rectTransform.anchorMin = swIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            swIcon.rectTransform.anchoredPosition = new Vector2(36f, 0f);
+            swIcon.rectTransform.sizeDelta = new Vector2(54f, 54f);
+            var swLbl = CreateLabel(swRt, "SwordLabel", "发射贯海仙剑！", 21, new Vector2(20f, 0f), new Vector2(200f, 34f));
+            swLbl.alignment = TextAnchor.MiddleCenter;
+            swLbl.color = BuyuUiToolkit.WarmGold;
+            swordBtnGo.GetComponent<Button>().onClick.AddListener(FireGuanhaiSword);
+            swordBtnGo.SetActive(false);
+            _fireSwordBtnGo = swordBtnGo;
+
             // Item 6: Real cannon-rage-energy-frame / -fill / -aura (1248x240, fillRect [201,119,1049,163])
             _feverBar = BuyuClippedBar.Create(
                 hudSafeRt, _catalog,
@@ -946,6 +993,62 @@ namespace BuyuClient.Fishing
                 case "FishingBossAttackBroadcast":
                     HandleBossAttackBroadcast(FishingBossAttackBroadcast.Parser.ParseFrom(frame.Payload));
                     break;
+                case "fishing.FishingFactionBondUpdate":
+                case "FishingFactionBondUpdate":
+                {
+                    var upd = FishingFactionBondUpdate.Parser.ParseFrom(frame.Payload);
+                    ApplyFactionBond(upd.Bond, upd.NewlyActivated);
+                    break;
+                }
+                case "fishing.FishingSwordReadyNotify":
+                case "FishingSwordReadyNotify":
+                {
+                    var sw = FishingSwordReadyNotify.Parser.ParseFrom(frame.Payload);
+                    if (sw.SeatIndex < 4) _seatRigs[sw.SeatIndex].SetSwordReady(true);
+                    if (sw.PlayerId == devPlayerId)
+                    {
+                        _localSwordReady = true;
+                        if (_fireSwordBtnGo != null) _fireSwordBtnGo.SetActive(true);
+                        _audio?.PlayJackpot();
+                        SpawnPopup(Vector2.zero, "获得【贯海仙剑】免费超级武器！点击发射！", BuyuUiToolkit.WarmGold, 30);
+                        SetStatus("恭喜获得【贯海仙剑】！点击底部按钮发射，满屏弹射 5 秒并触发终爆清场！");
+                    }
+                    else
+                    {
+                        SetStatus($"{sw.DisplayName} 获得了超级武器【贯海仙剑】！");
+                    }
+                    break;
+                }
+                case "fishing.FishingFireSwordBroadcast":
+                case "FishingFireSwordBroadcast":
+                {
+                    var sf = FishingFireSwordBroadcast.Parser.ParseFrom(frame.Payload);
+                    if (sf.SeatIndex < 4) _seatRigs[sf.SeatIndex].SetSwordReady(false);
+                    if (sf.PlayerId == devPlayerId)
+                    {
+                        _localSwordReady = false;
+                        if (_fireSwordBtnGo != null) _fireSwordBtnGo.SetActive(false);
+                    }
+                    _audio?.PlayShockwave();
+                    SpawnSwordVisual(sf.SwordId, sf.SeatIndex, sf.PlayerId == devPlayerId, sf.AimAngleDeg, sf.DurationMs / 1000f);
+                    break;
+                }
+                case "fishing.FishingSwordBurstBroadcast":
+                case "FishingSwordBurstBroadcast":
+                    HandleSwordBurstBroadcast(FishingSwordBurstBroadcast.Parser.ParseFrom(frame.Payload));
+                    break;
+                case "fishing.FishingFortuneWheelBroadcast":
+                case "FishingFortuneWheelBroadcast":
+                    HandleFortuneWheelBroadcast(FishingFortuneWheelBroadcast.Parser.ParseFrom(frame.Payload));
+                    break;
+                case "fishing.FishingRedPacketClaimResponse":
+                case "FishingRedPacketClaimResponse":
+                    HandleRedPacketClaimResponse(FishingRedPacketClaimResponse.Parser.ParseFrom(frame.Payload));
+                    break;
+                case "fishing.FishingRaceBroadcast":
+                case "FishingRaceBroadcast":
+                    HandleRaceBroadcast(FishingRaceBroadcast.Parser.ParseFrom(frame.Payload));
+                    break;
                 case "fishing.FishingLeaveTableResponse":
                 case "FishingLeaveTableResponse":
                 {
@@ -982,6 +1085,11 @@ namespace BuyuClient.Fishing
             foreach (var s in snap.Seats) ApplySeatProto(s);
             foreach (var f in snap.Fishes) SpawnFishFromProto(f);
             UpdateBountyBanner(snap.ActiveBounty);
+            ApplyFactionBond(snap.ActiveBond, newlyActivated: false);
+            if (snap.ActiveRace != null && snap.ActiveRace.Active)
+                ApplyRaceState(snap.ActiveRace, finished: false);
+            else
+                ApplyRaceState(null, finished: false);
             RefreshCannonHud();
         }
 
@@ -997,12 +1105,15 @@ namespace BuyuClient.Fishing
                 _localCoins = s.Coins;
                 _localSpiritEnergy = s.SpiritEnergy;
                 _localFeverUntilMs = s.FeverUntilMs;
+                _localSwordReady = s.SwordReady;
+                if (_fireSwordBtnGo != null) _fireSwordBtnGo.SetActive(_localSwordReady);
                 RefreshCannonHud();
             }
             _seatRigs[s.SeatIndex].ApplySeatState(
                 s.PlayerId, s.DisplayName, s.PortraitIndex,
                 s.CannonId, s.CannonBet, s.Coins, s.AimAngleDeg,
                 isLocal, s.Online, s.GuardUntilMs);
+            _seatRigs[s.SeatIndex].SetSwordReady(s.SwordReady);
         }
 
         private void SpawnFishFromProto(FishEntityInfo f)
@@ -1143,6 +1254,11 @@ namespace BuyuClient.Fishing
                     {
                         _audio?.PlayJackpot();
                         BuyuJackpotOverlay.Show(_popupLayer, _catalog, "招财金鱼·双倍爆金", cap.RewardCoins, 2.2f);
+                    }
+                    else if (cap.TriggeredSpecial == FishSpecialTag.FishSpecialSwordCrate)
+                    {
+                        _audio?.PlayJackpot();
+                        SpawnPopup(pos + new Vector2(0f, 82f), "【剑匣开启·贯海仙剑就绪】", BuyuUiToolkit.WarmGold, 32);
                     }
 
                     // Item 13: Animated spinning flying coins arcing to winning seat!
@@ -1286,6 +1402,7 @@ namespace BuyuClient.Fishing
             }
 
             for (int i = 0; i < 4; i++) _seatRigs[i].TickVisual(nowMs);
+            _fishingRaceBar?.TickCountdown(nowMs);
 
             var expired = new List<ulong>();
             foreach (var kv in _fishes)
@@ -1310,8 +1427,321 @@ namespace BuyuClient.Fishing
 
             HandleAimAndFireInput(dt, fever);
             TickBullets(dt);
+            TickSwords(dt);
             TickFlyingCoins(dt);
             TickPopups(dt);
+        }
+
+        private void ApplyFactionBond(FactionBondInfo bond, bool newlyActivated)
+        {
+            _factionBondBadge?.ApplyBond(bond);
+            if (newlyActivated && bond != null && bond.BondType != FactionBondType.FactionBondNone)
+            {
+                _audio?.PlayJackpot();
+                BuyuFactionBondBadge.ShowActivationBanner(_popupLayer, _catalog, bond);
+                SetStatus($"三界阵营羁绊【{bond.Title}】({bond.MemberCount}人) 已激活：{bond.BonusDesc}");
+            }
+        }
+
+        private void FireGuanhaiSword()
+        {
+            if (!_localSwordReady) return;
+            var rig = _seatRigs[_localSeatIndex];
+            float aimDeg = rig.IsTopSeat ? 270f : 90f;
+            if (_offlineMode)
+            {
+                _localSwordReady = false;
+                rig.SetSwordReady(false);
+                if (_fireSwordBtnGo != null) _fireSwordBtnGo.SetActive(false);
+                _audio?.PlayShockwave();
+                SpawnSwordVisual(++_offlineNextId, _localSeatIndex, true, aimDeg, 5.0f);
+                return;
+            }
+            if (_session.FishingLink.State == FishingLinkState.Verified)
+            {
+                var req = new FishingFireSwordRequest { AimAngleDeg = aimDeg };
+                _session.FishingLink.SendRoomMessage(FishingFireSwordRequest.Descriptor.FullName, req.ToByteArray());
+            }
+        }
+
+        private void SpawnSwordVisual(ulong swordId, uint seatIndex, bool isLocal, float aimAngleDeg, float durationSec)
+        {
+            uint clampedSeat = Math.Min(3u, seatIndex);
+            var rig = _seatRigs[clampedSeat];
+            var asset = _catalog.GetAsset(BuyuArtCatalog.ProjectileGuanhaiSword);
+            var img = CreateImage(_bulletLayer, $"GuanhaiSword_{swordId}");
+            img.sprite = BuyuArtLoader.LoadSprite(asset);
+            img.rectTransform.pivot = new Vector2(asset.pivotX, 1f - asset.pivotY);
+            img.rectTransform.sizeDelta = new Vector2(asset.displayWidth, asset.displayHeight);
+
+            Vector2 muzzlePos = rig.GetMuzzleStagePosition(_stageRect);
+            img.rectTransform.anchoredPosition = muzzlePos;
+            float rad = aimAngleDeg * Mathf.Deg2Rad;
+            Vector2 dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+            img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, aimAngleDeg - 90f);
+
+            _swords.Add(new ActiveSword
+            {
+                SwordId = swordId,
+                SeatIndex = clampedSeat,
+                IsLocal = isLocal,
+                Position = muzzlePos,
+                Velocity = dir * 1280f,
+                Image = img,
+                LifeRemaining = Mathf.Max(1.0f, durationSec),
+            });
+        }
+
+        private void TickSwords(float dt)
+        {
+            if (_swords.Count == 0) return;
+            float halfW = _stageRect.rect.width * 0.5f - 28f;
+            float halfH = _stageRect.rect.height * 0.5f - 28f;
+
+            for (int i = _swords.Count - 1; i >= 0; i--)
+            {
+                var sw = _swords[i];
+                sw.LifeRemaining -= dt;
+                sw.Position += sw.Velocity * dt;
+                if (sw.Position.x < -halfW || sw.Position.x > halfW)
+                {
+                    sw.Velocity.x = -sw.Velocity.x;
+                    sw.Position.x = Mathf.Clamp(sw.Position.x, -halfW, halfW);
+                    PlayOneShotFx("fx-hit", sw.Position);
+                }
+                if (sw.Position.y < -halfH || sw.Position.y > halfH)
+                {
+                    sw.Velocity.y = -sw.Velocity.y;
+                    sw.Position.y = Mathf.Clamp(sw.Position.y, -halfH, halfH);
+                    PlayOneShotFx("fx-hit", sw.Position);
+                }
+
+                if (sw.Image != null)
+                {
+                    sw.Image.rectTransform.anchoredPosition = sw.Position;
+                    float moveDeg = Mathf.Atan2(sw.Velocity.y, sw.Velocity.x) * Mathf.Rad2Deg;
+                    sw.Image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, moveDeg - 90f);
+                }
+
+                // Mid-flight piercing hits on fishes along the ricochet path
+                if (sw.IsLocal && !sw.BurstSent)
+                {
+                    float nowT = Time.unscaledTime;
+                    foreach (var kv in _fishes)
+                    {
+                        if (!kv.Value.ContainsStagePoint(sw.Position)) continue;
+                        if (sw.HitCooldowns.TryGetValue(kv.Key, out float nextAt) && nowT < nextAt) continue;
+                        sw.HitCooldowns[kv.Key] = nowT + 0.45f;
+                        PlayOneShotFx("fx-hit", kv.Value.GetBodyCenterStagePosition());
+                        if (_offlineMode)
+                        {
+                            ReportBulletHit(new ActiveBullet { BulletId = sw.SwordId, SeatIndex = sw.SeatIndex, IsLocal = true }, kv.Value);
+                        }
+                        else if (_session.FishingLink.State == FishingLinkState.Verified)
+                        {
+                            var hit = new FishingHitRequest { BulletId = sw.SwordId, FishId = kv.Key };
+                            _session.FishingLink.SendRoomMessage(FishingHitRequest.Descriptor.FullName, hit.ToByteArray());
+                        }
+                        break;
+                    }
+                }
+
+                if (sw.LifeRemaining <= 0f)
+                {
+                    if (sw.IsLocal && !sw.BurstSent)
+                    {
+                        sw.BurstSent = true;
+                        TriggerSwordBurst(sw);
+                    }
+                    if (sw.LifeRemaining <= -1.2f)
+                    {
+                        if (sw.Image != null) Destroy(sw.Image.gameObject);
+                        _swords.RemoveAt(i);
+                    }
+                }
+            }
+        }
+
+        private void TriggerSwordBurst(ActiveSword sw)
+        {
+            if (_offlineMode)
+            {
+                var bc = new FishingSwordBurstBroadcast
+                {
+                    SeatIndex = sw.SeatIndex,
+                    PlayerId = devPlayerId,
+                    SwordId = sw.SwordId,
+                    BurstX = sw.Position.x,
+                    BurstY = sw.Position.y,
+                };
+                int swept = 0;
+                long total = 0;
+                foreach (var kv in _fishes)
+                {
+                    if (kv.Value.IsBoss || kv.Value.Capturing) continue;
+                    long rw = _localBet * 12L;
+                    total += rw;
+                    bc.Captures.Add(new FishingCaptureBroadcast
+                    {
+                        SeatIndex = sw.SeatIndex, PlayerId = devPlayerId, FishId = kv.Key,
+                        Captured = true, RewardCoins = rw, PlayerCoins = _localCoins + total,
+                    });
+                    if (++swept >= 6) break;
+                }
+                _localCoins += total;
+                bc.TotalRewardCoins = total;
+                bc.PlayerCoins = _localCoins;
+                HandleSwordBurstBroadcast(bc);
+                return;
+            }
+            if (_session.FishingLink.State == FishingLinkState.Verified)
+            {
+                var req = new FishingSwordBurstRequest { SwordId = sw.SwordId, BurstX = sw.Position.x, BurstY = sw.Position.y };
+                _session.FishingLink.SendRoomMessage(FishingSwordBurstRequest.Descriptor.FullName, req.ToByteArray());
+            }
+        }
+
+        private void HandleSwordBurstBroadcast(FishingSwordBurstBroadcast burst)
+        {
+            for (int i = _swords.Count - 1; i >= 0; i--)
+            {
+                if (_swords[i].SwordId == burst.SwordId)
+                {
+                    if (_swords[i].Image != null) Destroy(_swords[i].Image.gameObject);
+                    _swords.RemoveAt(i);
+                }
+            }
+
+            Vector2 pos = new Vector2(burst.BurstX, burst.BurstY);
+            _shakeTimer = 0.5f;
+            _audio?.PlayShockwave();
+            _audio?.PlayJackpot();
+            // Multiplayer-v3 Item 2b: Dedicated 8-frame 460ms fx-guanhai-xianjian-burst explosion!
+            PlayOneShotFx(BuyuArtCatalog.ClipGuanhaiSwordBurst, pos);
+
+            if (burst.PlayerId == devPlayerId)
+            {
+                _localCoins = burst.PlayerCoins;
+                RefreshCannonHud();
+            }
+
+            uint seatIdx = Math.Min(3u, burst.SeatIndex);
+            Vector2 seatPos = _seatRigs[seatIdx].GetTurretStagePosition(_stageRect);
+            foreach (var cap in burst.Captures)
+            {
+                if (_fishes.TryGetValue(cap.FishId, out var f))
+                {
+                    if (cap.Captured)
+                    {
+                        _fishes.Remove(cap.FishId);
+                        SpawnFlyingCoins(f.GetBodyCenterStagePosition(), seatPos, 4);
+                        f.PlayCapture(() => { if (f != null) Destroy(f.gameObject); });
+                    }
+                    else if (cap.IsBoss)
+                    {
+                        f.UpdateBossHp(cap.FishCurHp, cap.FishMaxHp);
+                        f.TriggerHitFlash();
+                    }
+                }
+            }
+
+            if (burst.TotalRewardCoins > 0)
+                BuyuJackpotOverlay.Show(_popupLayer, _catalog, "贯海仙剑 · 终爆清场", burst.TotalRewardCoins, 2.5f);
+        }
+
+        private void HandleFortuneWheelBroadcast(FishingFortuneWheelBroadcast wheel)
+        {
+            _audio?.PlayJackpot();
+            if (wheel.WinnerPlayerId == devPlayerId)
+            {
+                _localCoins = wheel.WinnerCoins;
+                if (wheel.FeverUntilMs > _localFeverUntilMs) _localFeverUntilMs = wheel.FeverUntilMs;
+                RefreshCannonHud();
+            }
+
+            // Multiplayer-v3 Item 3a: 3-layer centered 8-slice Spring Festival Fortune Wheel for all 4 seats!
+            BuyuSpringFortuneWheelOverlay.Show(
+                _overlayRoot, _catalog,
+                wheel.WinnerName, wheel.WinSliceIndex, wheel.PrizeLabel,
+                wheel.RewardCoins, wheel.RewardShards,
+                onReveal: () => _audio?.PlayCoin());
+
+            // Multiplayer-v3 Item 3b: Spawn clickable floating table Red Packet on sea surface!
+            if (wheel.RedPacketId > 0)
+            {
+                float ttl = wheel.RedPacketExpMs > NowServerMs ? (wheel.RedPacketExpMs - NowServerMs) / 1000f : 18f;
+                BuyuTableRedPacketPopup.Show(
+                    _popupLayer, _catalog,
+                    wheel.RedPacketId, wheel.WinnerName, wheel.RedPacketCoins, ttl,
+                    ClaimTableRedPacket);
+            }
+        }
+
+        private void ClaimTableRedPacket(ulong redPacketId)
+        {
+            if (_offlineMode)
+            {
+                _localCoins += _localBet * 12L;
+                RefreshCannonHud();
+                _audio?.PlayCoin();
+                SpawnPopup(Vector2.zero, $"沾得新春喜气 +{_localBet * 12L:N0} 灵币！", BuyuUiToolkit.WarmGold, 28);
+                return;
+            }
+            if (_session.FishingLink.State == FishingLinkState.Verified)
+            {
+                var req = new FishingRedPacketClaimRequest { RedPacketId = redPacketId };
+                _session.FishingLink.SendRoomMessage(FishingRedPacketClaimRequest.Descriptor.FullName, req.ToByteArray());
+            }
+        }
+
+        private void HandleRedPacketClaimResponse(FishingRedPacketClaimResponse resp)
+        {
+            if (resp.ClaimerPlayerId == devPlayerId)
+            {
+                if (resp.Success)
+                {
+                    _localCoins = resp.PlayerCoins;
+                    RefreshCannonHud();
+                    _audio?.PlayCoin();
+                    SpawnPopup(Vector2.zero, resp.Message, BuyuUiToolkit.WarmGold, 28);
+                }
+                else
+                {
+                    SetStatus(resp.Message);
+                }
+            }
+            else if (resp.Success)
+            {
+                SetStatus($"{resp.ClaimerName} 抢到同桌喜气红包 +{resp.RewardCoins:N0} 灵币！");
+            }
+        }
+
+        private void HandleRaceBroadcast(FishingRaceBroadcast bc)
+        {
+            ApplyRaceState(bc.Race, bc.Finished);
+        }
+
+        private void ApplyRaceState(FishingRaceState race, bool finished)
+        {
+            if (race == null || finished || !race.Active)
+            {
+                _fishingRaceBar?.ApplyRaceState(null, NowServerMs);
+                for (int i = 0; i < 4; i++) _seatRigs[i].SetRaceLeader(false);
+                if (finished && race != null && race.WinnerPlayerId != 0)
+                {
+                    _audio?.PlayJackpot();
+                    BuyuJackpotOverlay.Show(_popupLayer, _catalog, $"60秒渔王冠军 · {race.WinnerName}", race.WinnerBonusCoins, 2.8f);
+                    SetStatus($"同桌渔王竞速赛落幕！{race.WinnerName} 摘得金冠，独享 +{race.WinnerBonusCoins:N0} 灵币 +{race.WinnerShards} 碎片！");
+                }
+                return;
+            }
+
+            _fishingRaceBar?.ApplyRaceState(race, NowServerMs);
+            for (int i = 0; i < 4; i++)
+            {
+                bool isLeader = race.LeaderSeatIndex == i && i < race.Scores.Count && race.Scores[i] > 0;
+                _seatRigs[i].SetRaceLeader(isLeader);
+            }
         }
 
         private void TickFlyingCoins(float dt)
@@ -1485,6 +1915,12 @@ namespace BuyuClient.Fishing
                     bc.TriggeredSpecial = fish.SpecialTag;
                     if (fish.SpecialTag == FishSpecialTag.FishSpecialGoldenLucky)
                         reward *= 2;
+                    else if (fish.SpecialTag == FishSpecialTag.FishSpecialSwordCrate)
+                    {
+                        _localSwordReady = true;
+                        _seatRigs[_localSeatIndex].SetSwordReady(true);
+                        if (_fireSwordBtnGo != null) _fireSwordBtnGo.SetActive(true);
+                    }
                     else
                     {
                         int maxSweep = fish.SpecialTag == FishSpecialTag.FishSpecialShockwaveBomb ? 4 : 3;
@@ -1607,6 +2043,7 @@ namespace BuyuClient.Fishing
                     if (roll < 0.08f) tag = FishSpecialTag.FishSpecialChainLightning;
                     else if (roll < 0.14f) tag = FishSpecialTag.FishSpecialShockwaveBomb;
                     else if (roll < 0.22f) tag = FishSpecialTag.FishSpecialGoldenLucky;
+                    else if (roll < 0.28f) tag = FishSpecialTag.FishSpecialSwordCrate;
                 }
                 SpawnFishFromProto(new FishEntityInfo
                 {
@@ -1658,12 +2095,26 @@ namespace BuyuClient.Fishing
             _fishes.Clear();
             foreach (var b in _bullets) if (b.Image != null) Destroy(b.Image.gameObject);
             _bullets.Clear();
+            foreach (var sw in _swords) if (sw.Image != null) Destroy(sw.Image.gameObject);
+            _swords.Clear();
             foreach (var c in _flyingCoins) if (c.Go != null) Destroy(c.Go);
             _flyingCoins.Clear();
             foreach (var p in _popups) if (p.Label != null) Destroy(p.Label.gameObject);
             _popups.Clear();
             _lockedFishId = 0;
             _frozenUntilMs = 0;
+            _localSwordReady = false;
+            if (_fireSwordBtnGo != null) _fireSwordBtnGo.SetActive(false);
+            _factionBondBadge?.ApplyBond(null);
+            _fishingRaceBar?.ApplyRaceState(null, 0);
+            for (int i = 0; i < 4; i++)
+            {
+                if (_seatRigs[i] != null)
+                {
+                    _seatRigs[i].SetRaceLeader(false);
+                    _seatRigs[i].SetSwordReady(false);
+                }
+            }
         }
 
         private void SetStatus(string msg)
