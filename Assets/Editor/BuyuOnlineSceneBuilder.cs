@@ -94,6 +94,27 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.HeroGuanYu,
                     BuyuArtCatalog.HeroLuZhishen,
                     BuyuArtCatalog.HeroSunWukong,
+
+                    // All 19 guardian-classics-v2 PNGs (3 v1 portraits + 4 ability icons + 6 v2 heroes full+portrait)
+                    BuyuArtCatalog.HeroGuanYuPortrait,
+                    BuyuArtCatalog.HeroLuZhishenPortrait,
+                    BuyuArtCatalog.HeroSunWukongPortrait,
+                    BuyuArtCatalog.AbilityJuQiXianYuan,
+                    BuyuArtCatalog.AbilityQingLongZhanWang,
+                    BuyuArtCatalog.AbilityChanZhangPoLang,
+                    BuyuArtCatalog.AbilityDaShengShenTong,
+                    BuyuArtCatalog.HeroZhugeLiang,
+                    BuyuArtCatalog.HeroZhugeLiangPortrait,
+                    BuyuArtCatalog.HeroZhaoYun,
+                    BuyuArtCatalog.HeroZhaoYunPortrait,
+                    BuyuArtCatalog.HeroLinChong,
+                    BuyuArtCatalog.HeroLinChongPortrait,
+                    BuyuArtCatalog.HeroWuSong,
+                    BuyuArtCatalog.HeroWuSongPortrait,
+                    BuyuArtCatalog.HeroZhuBajie,
+                    BuyuArtCatalog.HeroZhuBajiePortrait,
+                    BuyuArtCatalog.HeroNeZha,
+                    BuyuArtCatalog.HeroNeZhaPortrait,
                 };
                 foreach (var id in requiredIds)
                 {

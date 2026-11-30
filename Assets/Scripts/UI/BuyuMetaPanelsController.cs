@@ -754,12 +754,16 @@ namespace BuyuClient.UI
         }
 
         // ==================== 23-profile ====================
-        public void OpenProfilePanel()
+        public void OpenProfilePanel(string heroTab = null)
         {
-            OpenWindow("道友个人资料", true, out var body);
+            OpenWindow("道友资料与护法名将", true, out var body);
             var prof = _getProfile();
 
             bool isClassics = _catalog.TryGetClassicsHero(prof.portrait_index, out var activeHero);
+            if (string.IsNullOrEmpty(heroTab))
+                heroTab = isClassics ? activeHero.Faction : "三国";
+
+            // Left showcase: full-body hero (1024x1024) or animated Dao Child + Guardian Ability Icon!
             if (isClassics)
             {
                 var heroGo = new GameObject("ClassicsHeroPreview", typeof(RectTransform), typeof(Image), typeof(BuyuHeroIdleBob));
@@ -768,13 +772,8 @@ namespace BuyuClient.UI
                 heroImg.sprite = _catalog.LoadSprite(activeHero.AssetId);
                 heroImg.preserveAspect = true;
                 heroImg.raycastTarget = false;
-                heroImg.rectTransform.anchorMin = heroImg.rectTransform.anchorMax = new Vector2(0.18f, 0.54f);
-                heroImg.rectTransform.sizeDelta = new Vector2(360f, 360f);
-
-                var heroBadge = BuyuUiToolkit.CreateText(body, "HeroTitle", _catalog.PrimaryFont,
-                    $"【护法名将】{activeHero.Name} · {activeHero.BlessingName}\n{activeHero.BlessingDesc}", 18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
-                heroBadge.rectTransform.anchorMin = heroBadge.rectTransform.anchorMax = new Vector2(0.18f, 0.13f);
-                heroBadge.rectTransform.sizeDelta = new Vector2(360f, 84f);
+                heroImg.rectTransform.anchorMin = heroImg.rectTransform.anchorMax = new Vector2(0.17f, 0.56f);
+                heroImg.rectTransform.sizeDelta = new Vector2(340f, 340f);
             }
             else
             {
@@ -783,110 +782,144 @@ namespace BuyuClient.UI
                 var dao = daoGo.GetComponent<Image>();
                 dao.preserveAspect = true;
                 dao.raycastTarget = false;
-                dao.rectTransform.anchorMin = dao.rectTransform.anchorMax = new Vector2(0.18f, 0.56f);
-                dao.rectTransform.sizeDelta = new Vector2(260f, 400f);
+                dao.rectTransform.anchorMin = dao.rectTransform.anchorMax = new Vector2(0.17f, 0.58f);
+                dao.rectTransform.sizeDelta = new Vector2(250f, 380f);
                 var daoPlayer = daoGo.AddComponent<BuyuClipPlayer>();
                 daoPlayer.Target = dao;
                 daoPlayer.SetClip(_catalog.GetClip("dao-child/idle"), autoPlay: true);
-
-                var daoBadge = BuyuUiToolkit.CreateText(body, "DaoBlessing", _catalog.PrimaryFont,
-                    "【青云渔仙 · 聚气仙缘】\n捕鱼仙气蓄力 +20%，更快狂暴", 18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
-                daoBadge.rectTransform.anchorMin = daoBadge.rectTransform.anchorMax = new Vector2(0.18f, 0.13f);
-                daoBadge.rectTransform.sizeDelta = new Vector2(350f, 76f);
             }
+
+            // Dedicated 416x416 Guardian Ability Icon + active blessing description below standing hero
+            var abIcon = BuyuUiToolkit.CreateImage(body, "ActiveAbilityIcon", _catalog.LoadSprite(_catalog.GetAbilityIconId(prof.portrait_index)));
+            abIcon.preserveAspect = true;
+            abIcon.rectTransform.anchorMin = abIcon.rectTransform.anchorMax = new Vector2(0.06f, 0.14f);
+            abIcon.rectTransform.sizeDelta = new Vector2(74f, 74f);
+
+            string blessingLine = isClassics
+                ? $"【{activeHero.Name} · {activeHero.BlessingName}】\n{activeHero.BlessingDesc}"
+                : "【青云渔仙 · 聚气仙缘】\n捕鱼仙气蓄力 +20%，更快点燃狂暴";
+            var heroBadge = BuyuUiToolkit.CreateText(body, "HeroBlessing", _catalog.PrimaryFont, blessingLine, 17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft);
+            heroBadge.rectTransform.anchorMin = heroBadge.rectTransform.anchorMax = new Vector2(0.22f, 0.14f);
+            heroBadge.rectTransform.sizeDelta = new Vector2(260f, 92f);
 
             int discovered = prof.encyclopedia != null ? prof.encyclopedia.Count : 0;
             int unlockedCannons = prof.cannons != null ? prof.cannons.Count(c => c.unlocked) : 1;
             var stats = BuyuUiToolkit.CreateText(body, "Stats", _catalog.PrimaryFont,
-                $"道号：{prof.display_name}   (ID: {prof.player_id})\n" +
-                $"灵币：{prof.coins:N0}   ·   灵玉：{prof.jade:N0}   ·   灵玉碎片：{prof.shards}   ·   灵贝：{prof.shells}\n" +
-                $"生涯捕鱼：{prof.total_caught} 条   ·   Boss 参与击杀：{prof.boss_kills} 次   ·   最高单次爆金：{prof.biggest_catch:N0}\n" +
-                $"图鉴收集：{discovered} / 36   ·   解锁仙炮：{unlockedCannons} / 6",
-                20, BuyuUiToolkit.DarkInk);
-            stats.rectTransform.anchorMin = new Vector2(0.36f, 0.66f);
-            stats.rectTransform.anchorMax = new Vector2(0.98f, 0.97f);
+                $"道号：{prof.display_name}   (ID: {prof.player_id})   ·   图鉴：{discovered}/36   ·   仙炮：{unlockedCannons}/6\n" +
+                $"灵币：{prof.coins:N0}   ·   灵玉：{prof.jade:N0}   ·   碎片：{prof.shards}   ·   灵贝：{prof.shells}\n" +
+                $"生涯捕鱼：{prof.total_caught} 条   ·   Boss 击杀：{prof.boss_kills} 次   ·   最高爆金：{prof.biggest_catch:N0}",
+                19, BuyuUiToolkit.DarkInk);
+            stats.rectTransform.anchorMin = new Vector2(0.35f, 0.72f);
+            stats.rectTransform.anchorMax = new Vector2(0.98f, 0.98f);
             stats.rectTransform.offsetMin = stats.rectTransform.offsetMax = Vector2.zero;
 
             var nameInput = BuyuUiToolkit.CreateInputField(body, _catalog, "输入新道号 (最多12字)", prof.display_name,
-                new Vector2(0.54f, 0.56f), Vector2.zero, new Vector2(360f, 50f));
+                new Vector2(0.53f, 0.63f), Vector2.zero, new Vector2(340f, 48f));
             nameInput.characterLimit = 12;
             BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "修改道号",
-                new Vector2(0.83f, 0.56f), Vector2.zero, () =>
+                new Vector2(0.82f, 0.63f), Vector2.zero, () =>
                 {
                     string nextName = nameInput.text.Trim();
                     if (string.IsNullOrEmpty(nextName)) { _toast("道号不能为空"); return; }
+                    string keepTab = heroTab;
                     _host.StartCoroutine(_metaApi.UpdateProfile(prof.player_id, nextName, prof.portrait_index, r =>
-                        HandleProfileReply(r, $"道号已更新为「{nextName}」！", OpenProfilePanel), _ =>
+                        HandleProfileReply(r, $"道号已更新为「{nextName}」！", () => OpenProfilePanel(keepTab)), _ =>
                         {
                             prof.display_name = nextName;
                             _setProfile(prof);
-                            OpenProfilePanel();
+                            OpenProfilePanel(keepTab);
                         }));
-                }, 0.66f);
+                }, 0.64f);
 
-            // Row 1: 6 classic harbor portraits (0..5)
-            for (uint i = 0; i < 6; i++)
+            // 4-Faction Hero Roster Tabs: 三国 / 水浒 / 西游 / 仙港渔仙
+            string[] factions = { "三国", "水浒", "西游", "仙港" };
+            string[] tabLabels = { "三国名将", "水浒好汉", "西游仙将", "仙港渔仙" };
+            for (int t = 0; t < factions.Length; t++)
             {
-                uint pidx = i;
-                var slotGo = new GameObject($"Avatar_{i}", typeof(RectTransform), typeof(Image), typeof(Button));
-                slotGo.transform.SetParent(body, false);
-                var frame = slotGo.GetComponent<Image>();
-                frame.sprite = _catalog.LoadSprite(prof.portrait_index == pidx ? "ui/hud/slot-selected" : "ui/hud/slot-normal");
-                var rt = frame.rectTransform;
-                rt.anchorMin = rt.anchorMax = new Vector2(0.41f + i * 0.105f, 0.37f);
-                rt.sizeDelta = new Vector2(88f, 88f);
-
-                var face = BuyuUiToolkit.CreateImage(rt, "Face", _catalog.LoadSprite(_catalog.GetPortraitId(pidx)));
-                face.preserveAspect = true;
-                face.rectTransform.anchorMin = face.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                face.rectTransform.sizeDelta = new Vector2(66f, 66f);
-
-                slotGo.GetComponent<Button>().onClick.AddListener(() =>
-                {
-                    _host.StartCoroutine(_metaApi.UpdateProfile(prof.player_id, prof.display_name, pidx, r =>
-                        HandleProfileReply(r, "头像已切换！", OpenProfilePanel), _ =>
-                        {
-                            prof.portrait_index = pidx;
-                            _setProfile(prof);
-                            OpenProfilePanel();
-                        }));
-                });
+                string fKey = factions[t];
+                var tabBtn = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", tabLabels[t],
+                    new Vector2(0.43f + t * 0.16f, 0.51f), Vector2.zero, () => OpenProfilePanel(fKey), 0.66f);
+                tabBtn.Selected = string.Equals(heroTab, fKey, StringComparison.Ordinal);
             }
 
-            // Row 2: 3 Daoist Q-style Classical Heroes (三国·关羽 / 水浒·鲁智深 / 西游·孙悟空)
-            var classics = _catalog.ClassicsHeroes;
-            for (int i = 0; i < classics.Count; i++)
+            if (string.Equals(heroTab, "仙港", StringComparison.Ordinal))
             {
-                var h = classics[i];
+                for (uint i = 0; i < 6; i++)
+                {
+                    uint pidx = i;
+                    var slotGo = new GameObject($"Avatar_{i}", typeof(RectTransform), typeof(Image), typeof(Button));
+                    slotGo.transform.SetParent(body, false);
+                    var frame = slotGo.GetComponent<Image>();
+                    frame.sprite = _catalog.LoadSprite(prof.portrait_index == pidx ? "ui/hud/slot-selected" : "ui/hud/slot-normal");
+                    var rt = frame.rectTransform;
+                    int col = (int)(i % 3);
+                    int row = (int)(i / 3);
+                    rt.anchorMin = rt.anchorMax = new Vector2(0.47f + col * 0.19f, 0.34f - row * 0.20f);
+                    rt.sizeDelta = new Vector2(118f, 118f);
+
+                    var face = BuyuUiToolkit.CreateImage(rt, "Face", _catalog.LoadSprite(_catalog.GetPortraitId(pidx)));
+                    face.preserveAspect = true;
+                    face.rectTransform.anchorMin = face.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                    face.rectTransform.sizeDelta = new Vector2(92f, 92f);
+
+                    slotGo.GetComponent<Button>().onClick.AddListener(() =>
+                    {
+                        _host.StartCoroutine(_metaApi.UpdateProfile(prof.player_id, prof.display_name, pidx, r =>
+                            HandleProfileReply(r, "已切换仙港渔仙！神通【聚气仙缘】生效", () => OpenProfilePanel("仙港")), _ =>
+                            {
+                                prof.portrait_index = pidx;
+                                _setProfile(prof);
+                                OpenProfilePanel("仙港");
+                            }));
+                    });
+                }
+                return;
+            }
+
+            // Show the 3 Daoist Q-style Classical Heroes of the active faction with dedicated 512x512 Portrait + 416x416 Ability Icon!
+            var list = _catalog.ClassicsHeroes.Where(h => string.Equals(h.Faction, heroTab, StringComparison.Ordinal)).ToList();
+            for (int i = 0; i < list.Count; i++)
+            {
+                var h = list[i];
                 uint pidx = h.PortraitIndex;
                 var cardGo = new GameObject($"HeroCard_{h.Name}", typeof(RectTransform), typeof(Image), typeof(Button));
                 cardGo.transform.SetParent(body, false);
                 var frame = cardGo.GetComponent<Image>();
                 frame.sprite = _catalog.LoadSprite(prof.portrait_index == pidx ? "ui/hud/slot-selected" : "ui/hud/slot-normal");
                 var rt = frame.rectTransform;
-                rt.anchorMin = rt.anchorMax = new Vector2(0.47f + i * 0.20f, 0.14f);
-                rt.sizeDelta = new Vector2(184f, 114f);
+                rt.anchorMin = rt.anchorMax = new Vector2(0.665f, 0.37f - i * 0.145f);
+                rt.sizeDelta = new Vector2(690f, 88f);
 
-                var face = BuyuUiToolkit.CreateImage(rt, "HeroFace", _catalog.LoadSprite(h.AssetId));
+                var face = BuyuUiToolkit.CreateImage(rt, "HeroPortrait", _catalog.LoadSprite(h.PortraitAssetId));
                 face.preserveAspect = true;
-                face.rectTransform.anchorMin = face.rectTransform.anchorMax = new Vector2(0.28f, 0.52f);
-                face.rectTransform.sizeDelta = new Vector2(88f, 88f);
+                face.rectTransform.anchorMin = face.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                face.rectTransform.anchoredPosition = new Vector2(52f, 0f);
+                face.rectTransform.sizeDelta = new Vector2(72f, 72f);
 
                 var hLbl = BuyuUiToolkit.CreateText(rt, "HeroLabel", _catalog.PrimaryFont,
-                    $"{h.Name}\n{h.BlessingName}", 18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
-                hLbl.rectTransform.anchorMin = hLbl.rectTransform.anchorMax = new Vector2(0.74f, 0.50f);
-                hLbl.rectTransform.sizeDelta = new Vector2(92f, 76f);
+                    $"{h.Name}（{h.Title}）  ·  神通【{h.BlessingName}】\n{h.BlessingDesc}", 17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft);
+                hLbl.rectTransform.anchorMin = Vector2.zero;
+                hLbl.rectTransform.anchorMax = Vector2.one;
+                hLbl.rectTransform.offsetMin = new Vector2(102f, 6f);
+                hLbl.rectTransform.offsetMax = new Vector2(-92f, -6f);
+
+                var abilityIcon = BuyuUiToolkit.CreateImage(rt, "AbilityIcon", _catalog.LoadSprite(h.AbilityIconId));
+                abilityIcon.preserveAspect = true;
+                abilityIcon.rectTransform.anchorMin = abilityIcon.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+                abilityIcon.rectTransform.anchoredPosition = new Vector2(-48f, 0f);
+                abilityIcon.rectTransform.sizeDelta = new Vector2(64f, 64f);
 
                 string heroName = h.Name;
                 string heroBless = h.BlessingDesc;
+                string keepTab = heroTab;
                 cardGo.GetComponent<Button>().onClick.AddListener(() =>
                 {
                     _host.StartCoroutine(_metaApi.UpdateProfile(prof.player_id, prof.display_name, pidx, r =>
-                        HandleProfileReply(r, $"护法名将已切换为【{heroName}】！\n神通生效：{heroBless}", OpenProfilePanel), _ =>
+                        HandleProfileReply(r, $"护法名将已切换为【{heroName}】！\n神通生效：{heroBless}", () => OpenProfilePanel(keepTab)), _ =>
                         {
                             prof.portrait_index = pidx;
                             _setProfile(prof);
-                            OpenProfilePanel();
+                            OpenProfilePanel(keepTab);
                         }));
                 });
             }

@@ -66,26 +66,41 @@ namespace BuyuClient.Art
     public readonly struct ClassicsHeroSpec
     {
         public uint PortraitIndex { get; }
+        public string Faction { get; }
         public string Name { get; }
         public string Title { get; }
         public string BlessingName { get; }
         public string BlessingDesc { get; }
         public string AssetId { get; }
+        public string PortraitAssetId { get; }
+        public string AbilityIconId { get; }
 
-        public ClassicsHeroSpec(uint portraitIndex, string name, string title, string blessingName, string blessingDesc, string assetId)
+        public ClassicsHeroSpec(
+            uint portraitIndex,
+            string faction,
+            string name,
+            string title,
+            string blessingName,
+            string blessingDesc,
+            string assetId,
+            string portraitAssetId,
+            string abilityIconId)
         {
             PortraitIndex = portraitIndex;
+            Faction = faction;
             Name = name;
             Title = title;
             BlessingName = blessingName;
             BlessingDesc = blessingDesc;
             AssetId = assetId;
+            PortraitAssetId = portraitAssetId;
+            AbilityIconId = abilityIconId;
         }
     }
 
     /// <summary>
     /// High-level typed facade over BuyuArtLoader and the merged art-database.json
-    /// (924 baseline + 112 multiplayer-v1 + 17 multiplayer-v2 = 1,053 PNGs / 97 clips).
+    /// (924 baseline + 112 v1 + 17 v2 + 19 guardian-classics-v2 = 1,072 PNGs / 97 clips).
     /// </summary>
     public sealed class BuyuArtCatalog
     {
@@ -118,6 +133,27 @@ namespace BuyuClient.Art
         public const string HeroGuanYu            = "characters/classics-v1/guan-yu";
         public const string HeroLuZhishen         = "characters/classics-v1/lu-zhishen";
         public const string HeroSunWukong         = "characters/classics-v1/sun-wukong";
+
+        // Guardian-classics-v2 portraits, 4 guardian ability icons, and 6 second-batch heroes (19 PNGs)
+        public const string HeroGuanYuPortrait      = "characters/classics-v1/guan-yu-portrait";
+        public const string HeroLuZhishenPortrait   = "characters/classics-v1/lu-zhishen-portrait";
+        public const string HeroSunWukongPortrait   = "characters/classics-v1/sun-wukong-portrait";
+        public const string AbilityJuQiXianYuan     = "skills/guardian-v1/ju-qi-xian-yuan";
+        public const string AbilityQingLongZhanWang = "skills/guardian-v1/qing-long-zhan-wang";
+        public const string AbilityChanZhangPoLang  = "skills/guardian-v1/chan-zhang-po-lang";
+        public const string AbilityDaShengShenTong  = "skills/guardian-v1/da-sheng-shen-tong";
+        public const string HeroZhugeLiang          = "characters/classics-v2/zhuge-liang";
+        public const string HeroZhugeLiangPortrait  = "characters/classics-v2/zhuge-liang-portrait";
+        public const string HeroZhaoYun             = "characters/classics-v2/zhao-yun";
+        public const string HeroZhaoYunPortrait     = "characters/classics-v2/zhao-yun-portrait";
+        public const string HeroLinChong            = "characters/classics-v2/lin-chong";
+        public const string HeroLinChongPortrait    = "characters/classics-v2/lin-chong-portrait";
+        public const string HeroWuSong              = "characters/classics-v2/wu-song";
+        public const string HeroWuSongPortrait      = "characters/classics-v2/wu-song-portrait";
+        public const string HeroZhuBajie            = "characters/classics-v2/zhu-bajie";
+        public const string HeroZhuBajiePortrait    = "characters/classics-v2/zhu-bajie-portrait";
+        public const string HeroNeZha               = "characters/classics-v2/ne-zha";
+        public const string HeroNeZhaPortrait       = "characters/classics-v2/ne-zha-portrait";
 
         // Multiplayer animation clip IDs
         public const string ClipMuzzleFlash       = "fx-muzzle-flash";
@@ -185,9 +221,18 @@ namespace BuyuClient.Art
 
         private static readonly ClassicsHeroSpec[] _classicsHeroes =
         {
-            new(6, "关羽",   "三国 · 武圣青龙",   "青龙斩王", "Boss/高倍鱼伤害+12%，同桌合击额外+10%", HeroGuanYu),
-            new(7, "鲁智深", "水浒 · 禅杖花和尚", "禅杖破浪", "护持延长至13秒且反震双倍彩金，灵爆清场+1", HeroLuZhishen),
-            new(8, "孙悟空", "西游 · 齐天大圣",   "大圣神通", "紫电连锁+1目标，金鱼王/悬赏额外+2碎片+15%彩金", HeroSunWukong),
+            // 三国演义
+            new(6,  "三国", "关羽",   "三国 · 武圣青龙",   "青龙斩王", "Boss/高倍鱼伤害+12%，同桌合击额外+10%", HeroGuanYu,     HeroGuanYuPortrait,     AbilityQingLongZhanWang),
+            new(9,  "三国", "诸葛亮", "三国 · 卧龙军师",   "卧龙奇门", "仙法技能灵币消耗-25%，冰封延长至6.5秒", HeroZhugeLiang, HeroZhugeLiangPortrait, AbilityJuQiXianYuan),
+            new(10, "三国", "赵云",   "三国 · 常山银枪",   "常山银枪", "狂暴持续延长至10秒，狂暴Boss伤害+12%",  HeroZhaoYun,    HeroZhaoYunPortrait,    AbilityQingLongZhanWang),
+            // 水浒传
+            new(7,  "水浒", "鲁智深", "水浒 · 禅杖花和尚", "禅杖破浪", "护持13秒且反震双倍彩金，灵爆清场+1",   HeroLuZhishen,  HeroLuZhishenPortrait,  AbilityChanZhangPoLang),
+            new(11, "水浒", "林冲",   "水浒 · 豹子头",     "风雪枪魂", "中大型灵鱼捕获率+10%，仙气蓄力+15%",   HeroLinChong,   HeroLinChongPortrait,   AbilityQingLongZhanWang),
+            new(12, "水浒", "武松",   "水浒 · 打虎英雄",   "伏虎劲力", "Boss/高倍鱼收益+12%，护持反震+15仙气", HeroWuSong,     HeroWuSongPortrait,     AbilityChanZhangPoLang),
+            // 西游记
+            new(8,  "西游", "孙悟空", "西游 · 齐天大圣",   "大圣神通", "紫电连锁+1目标，金鱼王/悬赏+2碎片+15%", HeroSunWukong,  HeroSunWukongPortrait,  AbilityDaShengShenTong),
+            new(13, "西游", "猪八戒", "西游 · 天蓬元帅",   "天蓬招财", "常规灵鱼收益+10%，额外掉落+1灵贝",     HeroZhuBajie,   HeroZhuBajiePortrait,   AbilityDaShengShenTong),
+            new(14, "西游", "哪吒",   "西游 · 三坛海会",   "风火乾坤", "连锁/灵爆收益+15%，灵爆Boss破甲+35%",  HeroNeZha,      HeroNeZhaPortrait,      AbilityChanZhangPoLang),
         };
 
         private static readonly string[] PortraitIds =
@@ -198,9 +243,15 @@ namespace BuyuClient.Art
             "characters/portraits/merchant",
             "characters/portraits/guide",
             "characters/portraits/elder",
-            HeroGuanYu,
-            HeroLuZhishen,
-            HeroSunWukong,
+            HeroGuanYuPortrait,
+            HeroLuZhishenPortrait,
+            HeroSunWukongPortrait,
+            HeroZhugeLiangPortrait,
+            HeroZhaoYunPortrait,
+            HeroLinChongPortrait,
+            HeroWuSongPortrait,
+            HeroZhuBajiePortrait,
+            HeroNeZhaPortrait,
         };
 
         public BuyuArtCatalog()
@@ -323,6 +374,13 @@ namespace BuyuClient.Art
             }
             hero = default;
             return false;
+        }
+
+        public string GetAbilityIconId(uint portraitIndex)
+        {
+            if (TryGetClassicsHero(portraitIndex, out var h))
+                return h.AbilityIconId;
+            return AbilityJuQiXianYuan;
         }
 
         public string GetActiveHeroBlessingSummary(uint portraitIndex)

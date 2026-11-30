@@ -35,6 +35,7 @@ namespace BuyuClient.Fishing
         private GameObject _selfBadgeRoot;
         private Image _seatBadgeBg;
         private Image _portraitImage;
+        private Image _abilityBadge;
         private Image _disconnectedBadge;
         private Image _hostLeaderBadge;
         private Text _nameLabel;
@@ -162,6 +163,12 @@ namespace BuyuClient.Fishing
             _hostLeaderBadge.rectTransform.sizeDelta = new Vector2(30f, 30f);
             _hostLeaderBadge.gameObject.SetActive(false);
 
+            // Guardian-classics-v2: 42x42 Guardian Ability Icon badge beside seat plate
+            _abilityBadge = CreateImage(plateRt, "GuardianAbilityBadge", new Vector2(1f, 0.5f));
+            _abilityBadge.preserveAspect = true;
+            _abilityBadge.rectTransform.anchoredPosition = new Vector2(18f, 0f);
+            _abilityBadge.rectTransform.sizeDelta = new Vector2(42f, 42f);
+
             _nameLabel = CreateText(plateRt, "Name", catalog.PrimaryFont, 17, new Vector2(70f, 16f), new Vector2(146f, 24f));
             _coinLabel = CreateText(plateRt, "Coins", catalog.PrimaryFont, 18, new Vector2(70f, -14f), new Vector2(146f, 24f));
             _coinLabel.color = BuyuUiToolkit.WarmGold;
@@ -207,6 +214,8 @@ namespace BuyuClient.Fishing
                 ApplyCannonArt(cannonId);
 
             _portraitImage.sprite = _catalog.LoadSprite(_catalog.GetPortraitId(portraitIndex));
+            if (_abilityBadge != null)
+                _abilityBadge.sprite = _catalog.LoadSprite(_catalog.GetAbilityIconId(portraitIndex));
             _selfHalo.gameObject.SetActive(isLocal);
             _selfBadgeRoot.SetActive(isLocal);
             _disconnectedBadge.gameObject.SetActive(!online);
