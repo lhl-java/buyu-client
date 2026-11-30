@@ -63,9 +63,25 @@ namespace BuyuClient.Art
         }
     }
 
+    public readonly struct ClassicsHeroSpec
+    {
+        public uint PortraitIndex { get; }
+        public string Name { get; }
+        public string Title { get; }
+        public string AssetId { get; }
+
+        public ClassicsHeroSpec(uint portraitIndex, string name, string title, string assetId)
+        {
+            PortraitIndex = portraitIndex;
+            Name = name;
+            Title = title;
+            AssetId = assetId;
+        }
+    }
+
     /// <summary>
     /// High-level typed facade over BuyuArtLoader and the merged art-database.json
-    /// (924 baseline PNGs / 89 clips + 112 multiplayer-v1 PNGs / 7 clips = 1,036 PNGs / 96 clips).
+    /// (924 baseline + 112 multiplayer-v1 + 17 multiplayer-v2 = 1,053 PNGs / 97 clips).
     /// </summary>
     public sealed class BuyuArtCatalog
     {
@@ -88,12 +104,24 @@ namespace BuyuClient.Art
         public const string IconHostLeader        = "icons/multiplayer-v1/host-leader";
         public const string IconInviteFriend      = "icons/multiplayer-v1/invite-friend-to-table";
 
-        // Multiplayer-v1 animation clip IDs
+        // Multiplayer-v2 combat visual & classics-v1 hero asset IDs
+        public const string HaloChainLightning    = "ornaments/multiplayer-v2/halo-chain-lightning";
+        public const string HaloSeaBurst          = "ornaments/multiplayer-v2/halo-sea-burst";
+        public const string HaloFortuneKing       = "ornaments/multiplayer-v2/halo-fortune-king";
+        public const string TableComboBadge       = "ui/multiplayer-v2/table-combo-badge";
+        public const string BossCounterWarning    = "ui/multiplayer-v2/boss-counter-warning";
+        public const string ChainLightningBeam    = "fx/fx-chain-lightning/beam-segment";
+        public const string HeroGuanYu            = "characters/classics-v1/guan-yu";
+        public const string HeroLuZhishen         = "characters/classics-v1/lu-zhishen";
+        public const string HeroSunWukong         = "characters/classics-v1/sun-wukong";
+
+        // Multiplayer animation clip IDs
         public const string ClipMuzzleFlash       = "fx-muzzle-flash";
         public const string ClipCoinFlight        = "fx-coin-flight";
         public const string ClipNetLow            = "fx-net";
         public const string ClipNetMid            = "fx-net-mid";
         public const string ClipNetHigh           = "fx-net-high";
+        public const string ClipGuardRebound      = "fx-guard-rebound";
 
         public ArtDatabase Database { get; }
         public Font PrimaryFont { get; }
@@ -104,6 +132,8 @@ namespace BuyuClient.Art
         public IReadOnlyList<SeaZoneArtSpec> PlayableSeas => _seas;
         public IReadOnlyList<SkillArtSpec> Skills => _skills;
         public IReadOnlyList<TacticalEmoteSpec> TacticalEmotes => _tacticalEmotes;
+        public IReadOnlyList<ClassicsHeroSpec> ClassicsHeroes => _classicsHeroes;
+        public int TotalPortraitCount => PortraitIds.Length;
 
         private readonly Dictionary<string, ArtAsset> _assets;
         private readonly Dictionary<string, ArtClip> _clips;
@@ -149,6 +179,13 @@ namespace BuyuClient.Art
             "cannons/projectiles/longyu",
         };
 
+        private static readonly ClassicsHeroSpec[] _classicsHeroes =
+        {
+            new(6, "关羽",   "三国 · 武圣青龙", HeroGuanYu),
+            new(7, "鲁智深", "水浒 · 禅杖花和尚", HeroLuZhishen),
+            new(8, "孙悟空", "西游 · 齐天大圣", HeroSunWukong),
+        };
+
         private static readonly string[] PortraitIds =
         {
             "characters/portraits/fisher",
@@ -157,6 +194,9 @@ namespace BuyuClient.Art
             "characters/portraits/merchant",
             "characters/portraits/guide",
             "characters/portraits/elder",
+            HeroGuanYu,
+            HeroLuZhishen,
+            HeroSunWukong,
         };
 
         public BuyuArtCatalog()
@@ -265,6 +305,21 @@ namespace BuyuClient.Art
         public string GetHarborSceneId() => "scenes/scene-harbor";
 
         public string GetPortraitId(uint portraitIndex) => PortraitIds[portraitIndex % (uint)PortraitIds.Length];
+
+        public bool TryGetClassicsHero(uint portraitIndex, out ClassicsHeroSpec hero)
+        {
+            uint idx = portraitIndex % (uint)PortraitIds.Length;
+            foreach (var h in _classicsHeroes)
+            {
+                if (h.PortraitIndex == idx)
+                {
+                    hero = h;
+                    return true;
+                }
+            }
+            hero = default;
+            return false;
+        }
 
         public string ResolveFishActorId(uint speciesIndex1Based, string explicitActorId)
         {

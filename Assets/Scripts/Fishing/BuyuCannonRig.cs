@@ -148,7 +148,8 @@ namespace BuyuClient.Fishing
             portraitFrame.rectTransform.sizeDelta = new Vector2(60f, 60f);
 
             _portraitImage = CreateImage(portraitFrame.rectTransform, "Portrait", new Vector2(0.5f, 0.5f));
-            _portraitImage.rectTransform.sizeDelta = new Vector2(46f, 46f);
+            _portraitImage.preserveAspect = true;
+            _portraitImage.rectTransform.sizeDelta = new Vector2(52f, 52f);
 
             // 15. Teammate disconnected & host-leader badges
             _disconnectedBadge = CreateImage(portraitFrame.rectTransform, "DisconnectedBadge", new Vector2(1f, 0f));
@@ -240,6 +241,25 @@ namespace BuyuClient.Fishing
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = GetMuzzleStagePosition(stage);
             rt.localRotation = Quaternion.Euler(0f, 0f, _aimAngleDeg - 90f);
+
+            var player = go.AddComponent<BuyuClipPlayer>();
+            player.Target = img;
+            player.SetClip(clip, autoPlay: true, onComplete: () => { if (go != null) Destroy(go); });
+        }
+
+        /// <summary>Multiplayer-v2 Item 4: Plays 8-frame 420ms fx-guard-rebound centered on turret shield.</summary>
+        public void PlayGuardRebound(RectTransform fxLayer, RectTransform stage)
+        {
+            if (!_catalog.TryGetClip(BuyuArtCatalog.ClipGuardRebound, out var clip)) return;
+            var go = new GameObject("FX_GuardRebound", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(fxLayer, false);
+            var img = go.GetComponent<Image>();
+            img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = GetTurretStagePosition(stage);
+            // Native forward is UP; rotate 180 deg for top seats so golden rebound arc bursts toward the ocean
+            rt.localRotation = Quaternion.Euler(0f, 0f, IsTopSeat ? 180f : 0f);
 
             var player = go.AddComponent<BuyuClipPlayer>();
             player.Target = img;

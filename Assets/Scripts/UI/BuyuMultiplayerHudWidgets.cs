@@ -327,4 +327,200 @@ namespace BuyuClient.UI
             _cg.alpha = Mathf.Clamp01((_duration - _elapsed) / 0.4f);
         }
     }
+
+    /// <summary>
+    /// Dedicated multiplayer-v2 Co-op Focus Combo Badge (table-combo-badge,
+    /// 2048x379, contentRect [491,128,1643,245]) shown when 2..4 teammates focus
+    /// the same Boss or high-multiplier fish.
+    /// </summary>
+    public sealed class BuyuTableComboBadge : MonoBehaviour
+    {
+        private CanvasGroup _cg;
+        private float _elapsed;
+        private float _duration;
+
+        public static void Show(Transform parent, BuyuArtCatalog catalog, Vector2 stagePos, uint focusCount, float durationSec = 1.8f)
+        {
+            var asset = catalog.GetAsset(BuyuArtCatalog.TableComboBadge);
+            var go = new GameObject("TableComboBadge", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = BuyuArtLoader.LoadSprite(asset);
+            img.raycastTarget = false;
+
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = stagePos;
+            rt.sizeDelta = new Vector2(asset.displayWidth, asset.displayHeight);
+
+            float mult = 1f + 0.15f * Math.Max(1u, focusCount - 1u);
+            var txt = BuyuUiToolkit.CreateText(rt, "ComboText", catalog.PrimaryFont,
+                $"同桌 {focusCount} 人合击 ×{mult:0.00}", 24, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
+            // Exact contentRect [491, 128, 1643, 245) on 2048x379
+            txt.rectTransform.anchorMin = new Vector2(491f / 2048f, 1f - 245f / 379f);
+            txt.rectTransform.anchorMax = new Vector2(1643f / 2048f, 1f - 128f / 379f);
+            txt.rectTransform.offsetMin = txt.rectTransform.offsetMax = Vector2.zero;
+
+            var comp = go.AddComponent<BuyuTableComboBadge>();
+            comp._cg = go.GetComponent<CanvasGroup>();
+            comp._duration = durationSec;
+        }
+
+        private void Update()
+        {
+            _elapsed += Time.unscaledDeltaTime;
+            if (_elapsed >= _duration)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            float punch = _elapsed < 0.16f ? Mathf.Lerp(0.65f, 1.08f, _elapsed / 0.16f) : Mathf.Lerp(1.08f, 1f, Mathf.Clamp01((_elapsed - 0.16f) / 0.18f));
+            transform.localScale = Vector3.one * punch;
+            ((RectTransform)transform).anchoredPosition += new Vector2(0f, 22f * Time.unscaledDeltaTime);
+            _cg.alpha = Mathf.Clamp01((_duration - _elapsed) / 0.45f);
+        }
+    }
+
+    /// <summary>
+    /// Dedicated multiplayer-v2 Boss Counter-Attack Warning Plaque
+    /// (boss-counter-warning, 2048x343, contentRect [492,115,1720,232]) with
+    /// live countdown telling the table to activate SKILL_GUARD for rebound.
+    /// </summary>
+    public sealed class BuyuBossCounterWarning : MonoBehaviour
+    {
+        private CanvasGroup _cg;
+        private Text _label;
+        private string _prefix;
+        private float _remaining;
+        private float _total;
+
+        public static void Show(Transform parent, BuyuArtCatalog catalog, string prefix, float durationSec = 2.5f)
+        {
+            var asset = catalog.GetAsset(BuyuArtCatalog.BossCounterWarning);
+            var go = new GameObject("BossCounterWarning", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = BuyuArtLoader.LoadSprite(asset);
+            img.raycastTarget = false;
+
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.78f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(asset.displayWidth, asset.displayHeight);
+
+            var txt = BuyuUiToolkit.CreateText(rt, "WarningText", catalog.PrimaryFont, prefix, 28, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            // Exact contentRect [492, 115, 1720, 232) on 2048x343
+            txt.rectTransform.anchorMin = new Vector2(492f / 2048f, 1f - 232f / 343f);
+            txt.rectTransform.anchorMax = new Vector2(1720f / 2048f, 1f - 115f / 343f);
+            txt.rectTransform.offsetMin = txt.rectTransform.offsetMax = Vector2.zero;
+
+            var comp = go.AddComponent<BuyuBossCounterWarning>();
+            comp._cg = go.GetComponent<CanvasGroup>();
+            comp._label = txt;
+            comp._prefix = prefix;
+            comp._remaining = Mathf.Max(0.4f, durationSec);
+            comp._total = comp._remaining;
+        }
+
+        private void Update()
+        {
+            _remaining -= Time.unscaledDeltaTime;
+            if (_remaining <= 0f)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            if (_label != null)
+                _label.text = $"{_prefix} ({_remaining:0.0}s)";
+            float pulse = 0.96f + 0.04f * Mathf.Sin(Time.unscaledTime * 14f);
+            transform.localScale = Vector3.one * pulse;
+            _cg.alpha = Mathf.Clamp01(_remaining / Mathf.Min(0.35f, _total));
+        }
+    }
+
+    /// <summary>
+    /// Seamless horizontal tiled/stretched purple lightning chain beam
+    /// (fx/fx-chain-lightning/beam-segment, 1774x288, left anchor [0,0.5], +X)
+    /// connecting a captured Chain Lightning fish to swept nearby fishes.
+    /// </summary>
+    public sealed class BuyuChainLightningBeam : MonoBehaviour
+    {
+        private CanvasGroup _cg;
+        private float _elapsed;
+        private const float Duration = 0.42f;
+
+        public static void Spawn(Transform fxLayer, BuyuArtCatalog catalog, Vector2 fromStage, Vector2 toStage)
+        {
+            Vector2 delta = toStage - fromStage;
+            float dist = delta.magnitude;
+            if (dist < 6f) return;
+
+            var asset = catalog.GetAsset(BuyuArtCatalog.ChainLightningBeam);
+            var sprite = BuyuArtLoader.LoadSprite(asset);
+
+            var rootGo = new GameObject("FX_ChainLightningBeam", typeof(RectTransform), typeof(CanvasGroup));
+            rootGo.transform.SetParent(fxLayer, false);
+            var rootRt = rootGo.GetComponent<RectTransform>();
+            rootRt.anchorMin = rootRt.anchorMax = new Vector2(0.5f, 0.5f);
+            rootRt.pivot = new Vector2(0f, 0.5f);
+            rootRt.anchoredPosition = fromStage;
+            rootRt.sizeDelta = new Vector2(dist, 46f);
+            rootRt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+
+            // Repeat full seamless beam segments along +X (keeping Y proportional & endpoints flush)
+            int segments = Mathf.Max(1, Mathf.RoundToInt(dist / 220f));
+            float segLen = dist / segments;
+            for (int i = 0; i < segments; i++)
+            {
+                var seg = BuyuUiToolkit.CreateImage(rootRt, $"Seg_{i}", sprite);
+                var sRt = seg.rectTransform;
+                sRt.anchorMin = sRt.anchorMax = new Vector2(0f, 0.5f);
+                sRt.pivot = new Vector2(0f, 0.5f);
+                sRt.anchoredPosition = new Vector2(i * segLen, 0f);
+                sRt.sizeDelta = new Vector2(segLen + 1f, 46f);
+            }
+
+            var comp = rootGo.AddComponent<BuyuChainLightningBeam>();
+            comp._cg = rootGo.GetComponent<CanvasGroup>();
+        }
+
+        private void Update()
+        {
+            _elapsed += Time.unscaledDeltaTime;
+            if (_elapsed >= Duration)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            float flicker = 0.80f + 0.20f * Mathf.Sin(_elapsed * 55f);
+            _cg.alpha = Mathf.Clamp01((Duration - _elapsed) / 0.18f) * flicker;
+        }
+    }
+
+    /// <summary>Gentle breathing/floating motion for full-body Classical Daoist Q-style heroes.</summary>
+    public sealed class BuyuHeroIdleBob : MonoBehaviour
+    {
+        private Vector2 _basePos;
+        private RectTransform _rt;
+        private bool _captured;
+
+        private void OnEnable()
+        {
+            _rt = GetComponent<RectTransform>();
+            if (_rt != null && !_captured)
+            {
+                _basePos = _rt.anchoredPosition;
+                _captured = true;
+            }
+        }
+
+        private void Update()
+        {
+            if (_rt == null) return;
+            float t = Time.unscaledTime;
+            _rt.anchoredPosition = _basePos + new Vector2(0f, Mathf.Sin(t * 2.1f) * 6f);
+            float breath = 1f + 0.014f * Mathf.Sin(t * 2.1f);
+            _rt.localScale = new Vector3(1f, breath, 1f);
+        }
+    }
 }

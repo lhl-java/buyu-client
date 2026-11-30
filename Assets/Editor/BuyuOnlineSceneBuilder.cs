@@ -83,6 +83,17 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.IconDisconnected,
                     BuyuArtCatalog.IconHostLeader,
                     BuyuArtCatalog.IconInviteFriend,
+
+                    // All 9 multiplayer-v2 static PNGs (5 combat deliverables statics + 3 classics heroes)
+                    BuyuArtCatalog.HaloChainLightning,
+                    BuyuArtCatalog.HaloSeaBurst,
+                    BuyuArtCatalog.HaloFortuneKing,
+                    BuyuArtCatalog.TableComboBadge,
+                    BuyuArtCatalog.BossCounterWarning,
+                    BuyuArtCatalog.ChainLightningBeam,
+                    BuyuArtCatalog.HeroGuanYu,
+                    BuyuArtCatalog.HeroLuZhishen,
+                    BuyuArtCatalog.HeroSunWukong,
                 };
                 foreach (var id in requiredIds)
                 {
@@ -142,6 +153,18 @@ namespace BuyuClient.Editor
                 if (checkedMpFrames != 70)
                     throw new InvalidDataException($"Expected 70 multiplayer-v1 clip frames, got {checkedMpFrames}");
 
+                // Validate all 8 frames of multiplayer-v2 fx-guard-rebound clip
+                int checkedV2Frames = 0;
+                var reboundClip = catalog.GetClip(BuyuArtCatalog.ClipGuardRebound);
+                foreach (var frame in reboundClip.frames)
+                {
+                    if (BuyuArtLoader.LoadSprite(frame) == null)
+                        throw new InvalidDataException($"Failed to load fx-guard-rebound frame: {frame.file}");
+                    checkedV2Frames++;
+                }
+                if (checkedV2Frames != 8)
+                    throw new InvalidDataException($"Expected 8 fx-guard-rebound frames, got {checkedV2Frames}");
+
                 // Validate Boss attack clips & animated Dao Child clips
                 string[] extraClips =
                 {
@@ -152,7 +175,7 @@ namespace BuyuClient.Editor
                     if (catalog.GetClip(cid)?.frames == null || catalog.GetClip(cid).frames.Length == 0)
                         throw new InvalidDataException($"Missing or empty extra clip: {cid}");
 
-                for (uint i = 0; i < 6; i++)
+                for (uint i = 0; i < (uint)catalog.TotalPortraitCount; i++)
                 {
                     if (catalog.LoadSprite(catalog.GetPortraitId(i)) == null)
                         throw new InvalidDataException($"Missing portrait index {i}");
@@ -188,8 +211,8 @@ namespace BuyuClient.Editor
                 string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "BuyuOnlineValidation.txt");
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
                 File.WriteAllText(reportPath,
-                    $"OK\nScene={MainScenePath}\nCheckedStaticSprites={checkedSprites}\nCheckedMultiplayerClipFrames={checkedMpFrames}\nTotalAssetsInDb={catalog.Database.assets.Length}\nTotalClipsInDb={catalog.Database.clips.Length}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nUiFamilies={uiFamilies.Length}\n");
-                Debug.Log($"[Buyu] Full multiplayer-v1 integration validation PASSED (staticSprites={checkedSprites}, mpClipFrames={checkedMpFrames}/70, totalClips={catalog.Database.clips.Length}).");
+                    $"OK\nScene={MainScenePath}\nCheckedStaticSprites={checkedSprites}\nCheckedMultiplayerClipFrames={checkedMpFrames}\nCheckedMultiplayerV2Frames={checkedV2Frames}\nTotalAssetsInDb={catalog.Database.assets.Length}\nTotalClipsInDb={catalog.Database.clips.Length}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nPortraitsAndHeroes={catalog.TotalPortraitCount}\nUiFamilies={uiFamilies.Length}\n");
+                Debug.Log($"[Buyu] Full multiplayer-v2 integration validation PASSED (staticSprites={checkedSprites}, v1Frames={checkedMpFrames}/70, v2Frames={checkedV2Frames}/8, totalAssets={catalog.Database.assets.Length}, totalClips={catalog.Database.clips.Length}).");
             }
             catch (Exception ex)
             {

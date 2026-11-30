@@ -97,6 +97,9 @@ namespace BuyuClient.Fishing
         private Text _lobbyShardsLabel;
         private Image _lobbyPortraitImg;
         private Text _lobbyNameLabel;
+        private GameObject _lobbyDaoGuideGo;
+        private Image _lobbyClassicsHeroImg;
+        private Text _lobbyHeroTagLabel;
         private Text _tableStatusLabel;
         private Text _roomBadgeLabel;
         private Text _localCoinHudLabel;
@@ -367,14 +370,27 @@ namespace BuyuClient.Fishing
             logoRt.anchoredPosition = new Vector2(0f, -6f);
             logoRt.sizeDelta = new Vector2(360f, 180f);
 
-            var guideGo = new GameObject("DaoChildGuide", typeof(RectTransform), typeof(Image));
-            guideGo.transform.SetParent(lobbySafeRt, false);
-            var guideImg = guideGo.GetComponent<Image>();
-            guideImg.raycastTarget = false;
+            _lobbyDaoGuideGo = new GameObject("DaoChildGuide", typeof(RectTransform), typeof(Image), typeof(Button));
+            _lobbyDaoGuideGo.transform.SetParent(lobbySafeRt, false);
+            var guideImg = _lobbyDaoGuideGo.GetComponent<Image>();
             guideImg.rectTransform.anchorMin = guideImg.rectTransform.anchorMax = new Vector2(0.08f, 0.24f);
-            var guidePlayer = guideGo.AddComponent<BuyuClipPlayer>();
+            var guidePlayer = _lobbyDaoGuideGo.AddComponent<BuyuClipPlayer>();
             guidePlayer.Target = guideImg;
             guidePlayer.SetClip(_catalog.GetClip("dao-child/idle"), autoPlay: true);
+            _lobbyDaoGuideGo.GetComponent<Button>().onClick.AddListener(() => _panels.OpenProfilePanel());
+
+            // Multiplayer-v2 Classics Hero standing showcase (关羽 / 鲁智深 / 孙悟空)
+            var heroGo = new GameObject("ClassicsHeroShowcase", typeof(RectTransform), typeof(Image), typeof(Button), typeof(BuyuHeroIdleBob));
+            heroGo.transform.SetParent(lobbySafeRt, false);
+            _lobbyClassicsHeroImg = heroGo.GetComponent<Image>();
+            _lobbyClassicsHeroImg.preserveAspect = true;
+            _lobbyClassicsHeroImg.rectTransform.anchorMin = _lobbyClassicsHeroImg.rectTransform.anchorMax = new Vector2(0.09f, 0.34f);
+            _lobbyClassicsHeroImg.rectTransform.sizeDelta = new Vector2(310f, 310f);
+            heroGo.GetComponent<Button>().onClick.AddListener(() => _panels.OpenProfilePanel());
+            _lobbyHeroTagLabel = CreateLabel(_lobbyClassicsHeroImg.rectTransform, "HeroTag", "", 18, new Vector2(0f, -158f), new Vector2(260f, 32f));
+            _lobbyHeroTagLabel.alignment = TextAnchor.MiddleCenter;
+            _lobbyHeroTagLabel.color = BuyuUiToolkit.WarmGold;
+            heroGo.SetActive(false);
 
             var profGo = new GameObject("ProfileCapsule", typeof(RectTransform), typeof(Image), typeof(Button));
             profGo.transform.SetParent(lobbySafeRt, false);
@@ -389,6 +405,7 @@ namespace BuyuClient.Fishing
             profGo.GetComponent<Button>().onClick.AddListener(() => _panels.OpenProfilePanel());
 
             _lobbyPortraitImg = CreateImage(profRt, "PlayerPortrait");
+            _lobbyPortraitImg.preserveAspect = true;
             _lobbyPortraitImg.rectTransform.anchorMin = _lobbyPortraitImg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
             _lobbyPortraitImg.rectTransform.anchoredPosition = new Vector2(44f, 0f);
             _lobbyPortraitImg.rectTransform.sizeDelta = new Vector2(60f, 60f);
@@ -521,6 +538,18 @@ namespace BuyuClient.Fishing
             if (_lobbyCoinsLabel != null) _lobbyCoinsLabel.text = $"灵币：{_profile.coins:N0}";
             if (_lobbyJadeLabel != null) _lobbyJadeLabel.text = _profile.jade.ToString("N0");
             if (_lobbyShardsLabel != null) _lobbyShardsLabel.text = _profile.shards.ToString("N0");
+
+            bool isClassicsHero = _catalog.TryGetClassicsHero(_profile.portrait_index, out var hero);
+            if (_lobbyDaoGuideGo != null) _lobbyDaoGuideGo.SetActive(!isClassicsHero);
+            if (_lobbyClassicsHeroImg != null)
+            {
+                _lobbyClassicsHeroImg.gameObject.SetActive(isClassicsHero);
+                if (isClassicsHero)
+                {
+                    _lobbyClassicsHeroImg.sprite = _catalog.LoadSprite(hero.AssetId);
+                    if (_lobbyHeroTagLabel != null) _lobbyHeroTagLabel.text = $"护法名将 · {hero.Name}";
+                }
+            }
         }
 
         private void BuildTableUI()
@@ -994,16 +1023,31 @@ namespace BuyuClient.Fishing
 
         private void HandleBossAttackBroadcast(FishingBossAttackBroadcast atk)
         {
+            string bossName = _catalog.GetBossDisplayName(atk.BossActorId);
+
+            // Multiplayer-v2 Item 3: Dedicated Boss Counter-Attack Warning Plaque before impact!
+            if (atk.WarningMs > 0)
+            {
+                _audio?.PlayBossAttack();
+                BuyuBossCounterWarning.Show(_popupLayer, _catalog,
+                    $"{bossName}【{atk.AttackTitle}】预警 · 速开护持灵盾", atk.WarningMs / 1000f);
+                SetStatus($"预警：{bossName} 正在蓄力【{atk.AttackTitle}】，立即释放护持灵盾触发反震！");
+                return;
+            }
+
             if (_fishes.TryGetValue(atk.FishId, out var boss))
                 boss.PlayBossAttack();
 
             _shakeTimer = 0.45f;
             _audio?.PlayBossAttack();
-            string bossName = _catalog.GetBossDisplayName(atk.BossActorId);
-            BuyuArrivalBanner.Show(_popupLayer, _catalog, true, $"{bossName} · {atk.AttackTitle}！", 2.0f);
+            BuyuBossCounterWarning.Show(_popupLayer, _catalog, $"{bossName} · {atk.AttackTitle}！", 1.5f);
 
             foreach (var oc in atk.Outcomes)
             {
+                // Multiplayer-v2 Item 4: Play 8-frame 420ms fx-guard-rebound on EVERY guarded cannon seat!
+                if (oc.Guarded && oc.SeatIndex < 4)
+                    _seatRigs[oc.SeatIndex].PlayGuardRebound(_fxLayer, _stageRect);
+
                 if (oc.PlayerId != devPlayerId) continue;
                 _localCoins = oc.PlayerCoins;
                 _localSpiritEnergy = oc.NewSpiritEnergy;
@@ -1021,7 +1065,7 @@ namespace BuyuClient.Fishing
                 }
                 else
                 {
-                    SpawnPopup(seatPos, $"遭 {atk.AttackTitle} 震荡！快开护持灵盾反震", new Color(1f, 0.65f, 0.45f), 24);
+                    SpawnPopup(seatPos, $"遭 {atk.AttackTitle} 震荡！下次预警快开护持灵盾", new Color(1f, 0.65f, 0.45f), 24);
                 }
             }
         }
@@ -1060,11 +1104,9 @@ namespace BuyuClient.Fishing
                 uint shooterBet = Math.Max(1u, _seatRigs[seatIdx].CannonBet);
                 string netClip = _catalog.GetNetFxClipForShot(shooterBet, _seatRigs[seatIdx].CannonId);
 
+                // Multiplayer-v2 Item 2: Dedicated Co-op Focus Combo Badge plaque (table-combo-badge)
                 if (cap.CoopFocusCount >= 2)
-                {
-                    float mult = 1f + 0.15f * (cap.CoopFocusCount - 1);
-                    SpawnPopup(pos + new Vector2(0f, 76f), $"【同桌 {cap.CoopFocusCount} 人合击 ×{mult:0.00}】", new Color(0.55f, 0.96f, 1f), 25);
-                }
+                    BuyuTableComboBadge.Show(_popupLayer, _catalog, pos + new Vector2(0f, 88f), cap.CoopFocusCount);
 
                 if (cap.IsBoss && !cap.Captured)
                 {
@@ -1155,21 +1197,8 @@ namespace BuyuClient.Fishing
 
         private void SpawnLightningBeam(Vector2 fromStage, Vector2 toStage)
         {
-            Vector2 delta = toStage - fromStage;
-            float dist = delta.magnitude;
-            if (dist < 4f) return;
-
-            var go = new GameObject("FX_LightningBeam", typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(_fxLayer, false);
-            var img = go.GetComponent<Image>();
-            img.color = new Color(0.65f, 0.94f, 1f, 0.92f);
-            img.raycastTarget = false;
-            var rt = img.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = (fromStage + toStage) * 0.5f;
-            rt.sizeDelta = new Vector2(dist, 12f);
-            rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
-            Destroy(go, 0.36f);
+            // Multiplayer-v2 Item 5: Seamless horizontal purple chain lightning beam segments
+            BuyuChainLightningBeam.Spawn(_fxLayer, _catalog, fromStage, toStage);
         }
 
         private void SpawnFlyingCoins(Vector2 fromStage, Vector2 toStage, int count)
