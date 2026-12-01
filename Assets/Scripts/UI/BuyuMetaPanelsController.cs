@@ -34,7 +34,9 @@ namespace BuyuClient.UI
         private readonly Action<PlayerProfileDto> _setProfile;
         private readonly Func<List<ShopItemDto>> _getShop;
         private readonly Func<MonetizationCatalogDto> _getMonetization;
+        private readonly Func<TournamentCatalogDto> _getTournament;
         private readonly Action<DomainSeaZone, ulong> _enterSeaOnline;
+        private readonly Action<string> _enterTournamentOnline;
         private readonly Func<bool> _getPreferWebSocket;
         private readonly Action<bool> _setPreferWebSocket;
         private readonly Action<string> _toast;
@@ -52,7 +54,9 @@ namespace BuyuClient.UI
             Action<PlayerProfileDto> setProfile,
             Func<List<ShopItemDto>> getShop,
             Func<MonetizationCatalogDto> getMonetization,
+            Func<TournamentCatalogDto> getTournament,
             Action<DomainSeaZone, ulong> enterSeaOnline,
+            Action<string> enterTournamentOnline,
             Func<bool> getPreferWebSocket,
             Action<bool> setPreferWebSocket,
             Action<string> toast)
@@ -66,7 +70,9 @@ namespace BuyuClient.UI
             _setProfile = setProfile;
             _getShop = getShop;
             _getMonetization = getMonetization;
+            _getTournament = getTournament;
             _enterSeaOnline = enterSeaOnline;
+            _enterTournamentOnline = enterTournamentOnline;
             _getPreferWebSocket = getPreferWebSocket;
             _setPreferWebSocket = setPreferWebSocket;
             _toast = toast;
@@ -977,14 +983,17 @@ namespace BuyuClient.UI
         {
             OpenWindow("灵海仙渔排行榜", true, out var body);
             var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "灵币财富榜",
-                new Vector2(0.20f, 0.93f), Vector2.zero, () => OpenRankingPanel("coins"), 0.78f);
+                new Vector2(0.14f, 0.93f), Vector2.zero, () => OpenRankingPanel("coins"), 0.68f);
             t1.Selected = tab == "coins";
             var t2 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "捕鱼战绩榜",
-                new Vector2(0.50f, 0.93f), Vector2.zero, () => OpenRankingPanel("captures"), 0.78f);
+                new Vector2(0.38f, 0.93f), Vector2.zero, () => OpenRankingPanel("captures"), 0.68f);
             t2.Selected = tab == "captures";
             var t3 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "单次爆金榜",
-                new Vector2(0.80f, 0.93f), Vector2.zero, () => OpenRankingPanel("biggest"), 0.78f);
+                new Vector2(0.62f, 0.93f), Vector2.zero, () => OpenRankingPanel("biggest"), 0.68f);
             t3.Selected = tab == "biggest";
+            var t4 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "赛事段位榜",
+                new Vector2(0.86f, 0.93f), Vector2.zero, () => OpenRankingPanel("tournament"), 0.68f);
+            t4.Selected = tab == "tournament";
 
             var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
             _host.StartCoroutine(_metaApi.GetRanking(tab, resp =>
@@ -992,7 +1001,7 @@ namespace BuyuClient.UI
                 if (list == null) return;
                 if (resp?.entries == null || resp.entries.Count == 0)
                 {
-                    BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/rank", "排行榜虚位以待，快去捕鱼登顶！");
+                    BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/rank", "排行榜虚位以待，快去捕鱼或参加公平晋级赛登顶！");
                     return;
                 }
                 foreach (var e in resp.entries)
@@ -1020,7 +1029,7 @@ namespace BuyuClient.UI
                     pImg.rectTransform.anchoredPosition = new Vector2(126f, 0f);
                     pImg.rectTransform.sizeDelta = new Vector2(58f, 58f);
 
-                    string unit = tab == "captures" ? " 条" : " 灵币";
+                    string unit = tab == "captures" ? " 条" : tab == "tournament" ? " 段位分" : " 灵币";
                     var info = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont,
                         $"{e.display_name} (#{e.player_id})        {e.score:N0}{unit}", 23, BuyuUiToolkit.DarkInk);
                     info.rectTransform.anchorMin = Vector2.zero;
@@ -1029,6 +1038,94 @@ namespace BuyuClient.UI
                     info.rectTransform.offsetMax = new Vector2(-24f, -8f);
                 }
             }, err => BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/rank", $"离线模式无法拉取全服排行 ({err})")));
+        }
+
+        // ==================== Tournament Hall & Permanent Career Tier Ladder ====================
+        public void OpenTournamentPanel(bool tierLadderTab = false)
+        {
+            OpenWindow(tierLadderTab ? "仙渔永久段位 · 永不掉段" : "灵海公平晋级大奖赛", true, out var body);
+            var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "公平晋级杯赛",
+                new Vector2(0.32f, 0.93f), Vector2.zero, () => OpenTournamentPanel(false), 0.78f);
+            t1.Selected = !tierLadderTab;
+            var t2 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "永久段位晋升",
+                new Vector2(0.68f, 0.93f), Vector2.zero, () => OpenTournamentPanel(true), 0.78f);
+            t2.Selected = tierLadderTab;
+
+            var prof = _getProfile();
+            var catalogDto = _getTournament?.Invoke() ?? BuyuMetaApiClient.CreateOfflineTournamentCatalog();
+
+            // Header summary with Trophy Emblem + Player's permanent non-demoting tier
+            var cupImg = BuyuUiToolkit.CreateImage(body, "CupIcon", _catalog.LoadSprite(BuyuArtCatalog.IconTournamentCup));
+            cupImg.preserveAspect = true;
+            cupImg.rectTransform.anchorMin = cupImg.rectTransform.anchorMax = new Vector2(0.08f, 0.77f);
+            cupImg.rectTransform.sizeDelta = new Vector2(96f, 96f);
+
+            string tierName = string.IsNullOrEmpty(prof.tournament_tier_name) ? "灵海新秀" : prof.tournament_tier_name;
+            var hdr = BuyuUiToolkit.CreateText(body, "TournamentHdr", _catalog.PrimaryFont,
+                $"当前段位：【{tierName}】({prof.tournament_points} 积分 · 永不清零/不掉段)   ·   夺冠 {prof.tournament_wins} 次   ·   参赛 {prof.tournament_played} 场\n" +
+                $"{catalogDto.fair_rule_summary}",
+                18, BuyuUiToolkit.DarkInk);
+            hdr.rectTransform.anchorMin = new Vector2(0.16f, 0.68f);
+            hdr.rectTransform.anchorMax = new Vector2(0.97f, 0.85f);
+            hdr.rectTransform.offsetMin = hdr.rectTransform.offsetMax = Vector2.zero;
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.66f), Vector2.zero, Vector2.zero);
+
+            if (tierLadderTab)
+            {
+                foreach (var tier in catalogDto.tiers)
+                {
+                    bool reached = prof.tournament_points >= tier.required_points;
+                    var row = BuyuUiToolkit.CreateListRow(list, _catalog, 92f);
+                    var badge = BuyuUiToolkit.CreateImage(row, "TierIcon",
+                        _catalog.LoadSprite(reached ? BuyuArtCatalog.BadgeTournamentAdvance : "icons/lock"));
+                    badge.preserveAspect = true;
+                    badge.rectTransform.anchorMin = badge.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                    badge.rectTransform.anchoredPosition = new Vector2(60f, 0f);
+                    badge.rectTransform.sizeDelta = new Vector2(64f, 64f);
+
+                    string extraTitle = string.IsNullOrEmpty(tier.reward_cosmetic_id) ? "" : " + 永久称号「灵海渔圣」";
+                    string gift = tier.reward_coins > 0 ? $"升段贺礼：+{tier.reward_coins:N0} 灵币 +{tier.reward_shards} 碎片{extraTitle}" : "初始起点段位";
+                    string stLabel = reached ? "【已永久达成】" : $"还差 {tier.required_points - prof.tournament_points} 赛事积分";
+                    var txt = BuyuUiToolkit.CreateText(row, "TierInfo", _catalog.PrimaryFont,
+                        $"Lv.{tier.tier} 【{tier.name}】  (需 {tier.required_points} 分)   {stLabel}\n{gift}",
+                        19, BuyuUiToolkit.DarkInk);
+                    txt.rectTransform.anchorMin = Vector2.zero;
+                    txt.rectTransform.anchorMax = Vector2.one;
+                    txt.rectTransform.offsetMin = new Vector2(114f, 6f);
+                    txt.rectTransform.offsetMax = new Vector2(-24f, -6f);
+                }
+                return;
+            }
+
+            foreach (var cup in catalogDto.cups)
+            {
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 126f);
+                var icon = BuyuUiToolkit.CreateImage(row, "Cup", _catalog.LoadSprite(string.IsNullOrEmpty(cup.icon_id) ? BuyuArtCatalog.IconTournamentCup : cup.icon_id));
+                icon.preserveAspect = true;
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(68f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(82f, 82f);
+
+                string entryTag = cup.entry_fee_coins <= 0 ? "免费报名" : $"报名 {cup.entry_fee_coins:N0} 灵币";
+                var info = BuyuUiToolkit.CreateText(row, "CupInfo", _catalog.PrimaryFont,
+                    $"{cup.title}  【{entryTag} · 全员 {cup.fair_chips_per_round:N0} 公平筹码】\n" +
+                    $"{cup.description}\n" +
+                    $"总冠军奖：+{cup.champion_coins:N0}灵币 +{cup.champion_shards}碎片 +{cup.champion_shells}灵贝 +{cup.champion_tier_points}段位分",
+                    18, BuyuUiToolkit.DarkInk);
+                info.rectTransform.anchorMin = Vector2.zero;
+                info.rectTransform.anchorMax = new Vector2(0.76f, 1f);
+                info.rectTransform.offsetMin = new Vector2(126f, 6f);
+                info.rectTransform.offsetMax = new Vector2(-10f, -6f);
+
+                string cid = cup.id;
+                BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "primary", "报名秒开赛",
+                    new Vector2(0.89f, 0.5f), Vector2.zero, () =>
+                    {
+                        CloseAll();
+                        _enterTournamentOnline?.Invoke(cid);
+                    }, 0.64f);
+            }
         }
 
         // ==================== 23-profile ====================
@@ -1223,7 +1320,8 @@ namespace BuyuClient.UI
                     "3. 【特殊功能鱼】：紫电连锁鱼一网打尽周边鱼群；灵爆震海鱼全屏冲击并破甲 Boss；招财金鱼王双倍爆金并必掉碎片；剑匣灵鱼免费掉落【贯海仙剑】超级武器！\n" +
                     "4. 【同桌合击与灵盾反震】：2~4 人同打 Boss 触发最高 1.45× 同桌合击；Boss 怒态震海预警时开启「护持灵盾」触发反震暴涨仙气与彩金！\n" +
                     "5. 【三界阵营羁绊】：同桌 2~4 人选用三国 / 水浒 / 西游同阵营护法名将，自动激活【三国齐心 / 梁山聚义 / 齐天闹海】全桌增益！\n" +
-                    "6. 【贯海仙剑 · 新春大转盘 · 60 秒渔王竞速】：发射贯海仙剑满屏弹射 5 秒后触发终爆清场；击败 Boss 或金鱼王可开启新春 8 格仙缘大转盘并在海面派发同桌沾喜气红包；每 12 波开启 60 秒渔王竞速争夺金冠与奖池！",
+                    "6. 【贯海仙剑 · 新春大转盘 · 60 秒渔王竞速】：发射贯海仙剑满屏弹射 5 秒后触发终爆清场；击败 Boss 或金鱼王可开启新春 8 格仙缘大转盘并在海面派发同桌沾喜气红包；每 12 波开启 60 秒渔王竞速争夺金冠与奖池！\n" +
+                    "7. 【公平晋级大奖赛 & 永久段位】：仙港大厅随时一键报名「青澜新秀杯 / 新春招财大奖赛 / 东海龙王大师杯」，全员等额免费赛场筹码公平竞技，3 轮晋级（海选 4 进 2 → 半决赛 4 进 2 → 东海龙宫 Boss 巅峰决赛），永久累计段位分绝不掉段不清零！",
                     20, BuyuUiToolkit.DarkInk, TextAnchor.UpperLeft);
                 help.rectTransform.anchorMin = new Vector2(0.05f, 0.08f);
                 help.rectTransform.anchorMax = new Vector2(0.95f, 0.82f);

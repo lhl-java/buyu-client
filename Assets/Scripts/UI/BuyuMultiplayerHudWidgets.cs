@@ -982,4 +982,232 @@ namespace BuyuClient.UI
             _countdownLabel.color = sec <= 10 ? new Color(1f, 0.55f, 0.35f) : BuyuUiToolkit.WarmGold;
         }
     }
+
+    /// <summary>
+    /// Tournament-v1: Top-center live Fair Multi-Round Elimination Bracket HUD showing
+    /// current round (海选 / 半决赛 / 巅峰决赛), countdown timer, 4 live standings,
+    /// and a clear qualification cutoff line (前 2 名晋级 vs 淘汰危险区).
+    /// </summary>
+    public sealed class BuyuTournamentHudBar : MonoBehaviour
+    {
+        private Text _roundTitleLabel;
+        private Text _countdownLabel;
+        private Text _statusBadgeLabel;
+        private readonly Text[] _standingLabels = new Text[4];
+        private ulong _roundEndsMs;
+        private bool _active;
+
+        public static BuyuTournamentHudBar Create(Transform parent, BuyuArtCatalog catalog)
+        {
+            var go = new GameObject("TournamentBracketHud", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var bg = go.GetComponent<Image>();
+            bg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = false;
+            var rt = bg.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -44f);
+            rt.sizeDelta = new Vector2(880f, 88f);
+
+            var cupIcon = BuyuUiToolkit.CreateImage(rt, "CupEmblem", catalog.LoadSprite(BuyuArtCatalog.IconTournamentCup));
+            cupIcon.preserveAspect = true;
+            cupIcon.rectTransform.anchorMin = cupIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            cupIcon.rectTransform.anchoredPosition = new Vector2(44f, 0f);
+            cupIcon.rectTransform.sizeDelta = new Vector2(62f, 62f);
+
+            var roundLbl = BuyuUiToolkit.CreateText(rt, "RoundTitle", catalog.PrimaryFont, "公平晋级赛", 17, BuyuUiToolkit.WarmGold, TextAnchor.MiddleLeft);
+            roundLbl.rectTransform.anchorMin = new Vector2(0f, 0.54f);
+            roundLbl.rectTransform.anchorMax = new Vector2(0.58f, 0.94f);
+            roundLbl.rectTransform.offsetMin = new Vector2(84f, 0f);
+            roundLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var statusLbl = BuyuUiToolkit.CreateText(rt, "QualStatus", catalog.PrimaryFont, "前 2 名晋级", 16, new Color(0.55f, 1f, 0.72f), TextAnchor.MiddleCenter);
+            statusLbl.rectTransform.anchorMin = new Vector2(0.58f, 0.54f);
+            statusLbl.rectTransform.anchorMax = new Vector2(0.84f, 0.94f);
+            statusLbl.rectTransform.offsetMin = statusLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var cdLbl = BuyuUiToolkit.CreateText(rt, "Countdown", catalog.PrimaryFont, "45s", 22, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            cdLbl.rectTransform.anchorMin = new Vector2(0.84f, 0.16f);
+            cdLbl.rectTransform.anchorMax = new Vector2(0.98f, 0.88f);
+            cdLbl.rectTransform.offsetMin = cdLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var comp = go.AddComponent<BuyuTournamentHudBar>();
+            comp._roundTitleLabel = roundLbl;
+            comp._statusBadgeLabel = statusLbl;
+            comp._countdownLabel = cdLbl;
+
+            for (int i = 0; i < 4; i++)
+            {
+                var sLbl = BuyuUiToolkit.CreateText(rt, $"Rank_{i + 1}", catalog.PrimaryFont, $"#{i + 1} --", 15, BuyuUiToolkit.LightCream, TextAnchor.MiddleLeft);
+                sLbl.rectTransform.anchorMin = new Vector2(0.095f + i * 0.185f, 0.08f);
+                sLbl.rectTransform.anchorMax = new Vector2(0.275f + i * 0.185f, 0.50f);
+                sLbl.rectTransform.offsetMin = sLbl.rectTransform.offsetMax = Vector2.zero;
+                comp._standingLabels[i] = sLbl;
+            }
+
+            go.SetActive(false);
+            return comp;
+        }
+
+        public void ApplyState(BuyuClient.Proto.Fishing.FishingTournamentState st, ulong localPlayerId, ulong serverNowMs)
+        {
+            if (st == null || st.TournamentId == 0)
+            {
+                _active = false;
+                gameObject.SetActive(false);
+                return;
+            }
+            _active = st.Phase == BuyuClient.Proto.Fishing.TournamentPhase.InRound ||
+                      st.Phase == BuyuClient.Proto.Fishing.TournamentPhase.RoundAdvance;
+            _roundEndsMs = st.RoundEndsMs;
+            gameObject.SetActive(true);
+
+            _roundTitleLabel.text = $"{st.CupTitle} · {st.RoundTitle}";
+
+            uint localRank = 0;
+            bool localQual = false;
+            for (int i = 0; i < 4; i++)
+            {
+                if (i < st.Standings.Count)
+                {
+                    var e = st.Standings[i];
+                    bool isMe = e.PlayerId == localPlayerId;
+                    if (isMe)
+                    {
+                        localRank = e.Rank;
+                        localQual = e.Qualified;
+                    }
+                    string shortName = e.DisplayName.Length > 4 ? e.DisplayName.Substring(0, 4) : e.DisplayName;
+                    string tag = e.Rank <= st.AdvanceCutoff ? "▲" : "▽";
+                    _standingLabels[i].text = $"{tag}{e.Rank}.{(isMe ? "我" : shortName)}:{e.Score}";
+                    _standingLabels[i].color = isMe
+                        ? BuyuUiToolkit.WarmGold
+                        : (e.Rank <= st.AdvanceCutoff ? new Color(0.68f, 1f, 0.80f) : new Color(1f, 0.72f, 0.62f));
+                }
+                else
+                {
+                    _standingLabels[i].text = "";
+                }
+            }
+
+            if (st.RoundIndex >= st.TotalRounds)
+            {
+                _statusBadgeLabel.text = localRank == 1 ? "★ 决赛领跑夺冠中！" : $"决赛第 {localRank} 名 · 冲刺冠军！";
+                _statusBadgeLabel.color = localRank == 1 ? BuyuUiToolkit.WarmGold : new Color(1f, 0.78f, 0.45f);
+            }
+            else if (localQual)
+            {
+                _statusBadgeLabel.text = $"第 {localRank} 名 · 安全晋级区 (前{st.AdvanceCutoff})";
+                _statusBadgeLabel.color = new Color(0.55f, 1f, 0.72f);
+            }
+            else
+            {
+                _statusBadgeLabel.text = $"第 {localRank} 名 · 淘汰危险区！快冲分";
+                _statusBadgeLabel.color = new Color(1f, 0.55f, 0.45f);
+            }
+
+            TickCountdown(serverNowMs);
+        }
+
+        public void TickCountdown(ulong serverNowMs)
+        {
+            if (!_active || _countdownLabel == null) return;
+            ulong remMs = _roundEndsMs > serverNowMs ? (_roundEndsMs - serverNowMs) : 0UL;
+            int sec = Mathf.CeilToInt(remMs / 1000f);
+            _countdownLabel.text = $"{sec}s";
+            _countdownLabel.color = sec <= 10 ? new Color(1f, 0.50f, 0.35f) : BuyuUiToolkit.WarmGold;
+        }
+
+        public void Hide()
+        {
+            _active = false;
+            gameObject.SetActive(false);
+        }
+    }
+
+    /// <summary>
+    /// Tournament-v1: Podium & Elimination Settlement modal using champion-podium-crest.png
+    /// and advance-seal-badge.png.
+    /// </summary>
+    public static class BuyuTournamentResultOverlay
+    {
+        public static void ShowRoundAdvance(Transform parent, BuyuArtCatalog catalog, BuyuClient.Proto.Fishing.FishingTournamentState st)
+        {
+            BuyuCelebrationBanner.Show(
+                parent, catalog, BuyuArtCatalog.BadgeTournamentAdvance,
+                $"恭喜晋级 {st.RoundTitle}！",
+                st.Headline, 3.2f);
+        }
+
+        public static void ShowSettlementModal(
+            Transform overlayRoot,
+            BuyuArtCatalog catalog,
+            BuyuClient.Proto.Fishing.FishingTournamentState st,
+            ulong localPlayerId,
+            Action onPlayAgain,
+            Action onBackLobby)
+        {
+            bool isElim = st.Phase == BuyuClient.Proto.Fishing.TournamentPhase.Eliminated;
+            string title = isElim ? $"{st.CupTitle} · 止步第 {st.RoundIndex} 轮" : $"{st.CupTitle} · 巅峰决赛榜单";
+            RectTransform modal = null;
+            modal = BuyuUiToolkit.CreateModalWindow(overlayRoot, catalog, title, true, () =>
+            {
+                if (modal != null) UnityEngine.Object.Destroy(modal.gameObject);
+                onBackLobby?.Invoke();
+            }, out var body);
+
+            // Top crest ornament (champion-podium-crest for final, advance-seal-badge for round stop)
+            var crest = BuyuUiToolkit.CreateImage(body, "TournamentCrest",
+                catalog.LoadSprite(isElim ? BuyuArtCatalog.BadgeTournamentAdvance : BuyuArtCatalog.CrestChampionPodium));
+            crest.preserveAspect = true;
+            crest.rectTransform.anchorMin = crest.rectTransform.anchorMax = new Vector2(0.5f, 0.87f);
+            crest.rectTransform.sizeDelta = isElim ? new Vector2(118f, 118f) : new Vector2(360f, 130f);
+
+            var headline = BuyuUiToolkit.CreateText(body, "Headline", catalog.PrimaryFont,
+                st.Headline, 21, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            headline.rectTransform.anchorMin = new Vector2(0.04f, 0.67f);
+            headline.rectTransform.anchorMax = new Vector2(0.96f, 0.76f);
+            headline.rectTransform.offsetMin = headline.rectTransform.offsetMax = Vector2.zero;
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.16f), new Vector2(1f, 0.66f), Vector2.zero, Vector2.zero);
+            foreach (var e in st.Standings)
+            {
+                var row = BuyuUiToolkit.CreateListRow(list, catalog, 86f);
+                string medalId = e.Rank == 1 ? "ornaments/medal-gold" : e.Rank == 2 ? "ornaments/medal-silver" : "ornaments/medal-bronze";
+                var medal = BuyuUiToolkit.CreateImage(row, "Medal", catalog.LoadSprite(medalId));
+                medal.rectTransform.anchorMin = medal.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                medal.rectTransform.anchoredPosition = new Vector2(54f, 0f);
+                medal.rectTransform.sizeDelta = new Vector2(54f, 54f);
+
+                bool isMe = e.PlayerId == localPlayerId;
+                string rankLabel = e.Rank == 1 ? "冠军" : e.Rank == 2 ? "亚军" : e.Rank == 3 ? "季军" : "第4名";
+                string rewardPart = e.RewardCoins > 0
+                    ? $"奖励：+{e.RewardCoins:N0}灵币 +{e.RewardShards}碎片 +{e.RewardShells}灵贝 +{e.RewardTierPts}段位分"
+                    : (e.Qualified ? "已晋级下一轮" : "");
+                var info = BuyuUiToolkit.CreateText(row, "Info", catalog.PrimaryFont,
+                    $"【{rankLabel}】{e.DisplayName}{(isMe ? " (我)" : "")}   ·   本轮积分：{e.Score}\n{rewardPart}",
+                    19, BuyuUiToolkit.DarkInk);
+                info.rectTransform.anchorMin = Vector2.zero;
+                info.rectTransform.anchorMax = Vector2.one;
+                info.rectTransform.offsetMin = new Vector2(104f, 6f);
+                info.rectTransform.offsetMax = new Vector2(-18f, -6f);
+            }
+
+            BuyuUiToolkit.CreateRegisteredButton(body, catalog, "primary", "再战一届晋级赛",
+                new Vector2(0.35f, 0.07f), Vector2.zero, () =>
+                {
+                    if (modal != null) UnityEngine.Object.Destroy(modal.gameObject);
+                    onPlayAgain?.Invoke();
+                }, 0.78f);
+
+            BuyuUiToolkit.CreateRegisteredButton(body, catalog, "secondary", "返回仙港大厅",
+                new Vector2(0.65f, 0.07f), Vector2.zero, () =>
+                {
+                    if (modal != null) UnityEngine.Object.Destroy(modal.gameObject);
+                    onBackLobby?.Invoke();
+                }, 0.78f);
+        }
+    }
 }

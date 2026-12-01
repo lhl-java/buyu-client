@@ -19082,6 +19082,51 @@
       "displayHeight": 128.0,
       "durationMs": 0.0,
       "sha256": "83cd84d40fce1eeb406587a63ec3a848a54785c07367fe706b2de5ebd50afa3d"
+    },
+    {
+      "id": "icons/tournament-v1/tournament-cup-emblem",
+      "name": "仙渔公平大奖赛金杯图标",
+      "category": "icon",
+      "status": "accepted_api_image26_max",
+      "file": "assets/icons/tournament-v1/tournament-cup-emblem.png",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "displayWidth": 128.0,
+      "displayHeight": 128.0,
+      "durationMs": 0.0,
+      "sha256": "dc759629e7c2aff6ec966eb2d7243309508ec52c29e83b9db4608ff814602197"
+    },
+    {
+      "id": "ui/tournament-v1/advance-seal-badge",
+      "name": "晋级赛鲤跃龙门玉印徽章",
+      "category": "ui",
+      "status": "accepted_api_image26_max",
+      "file": "assets/ui/tournament-v1/advance-seal-badge.png",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "displayWidth": 128.0,
+      "displayHeight": 128.0,
+      "durationMs": 0.0,
+      "sha256": "c7162746b6f8b7eee64122414d5ead6e07d214feb38edfe8fbcfade1194963fb"
+    },
+    {
+      "id": "ui/tournament-v1/champion-podium-crest",
+      "name": "总冠军荣耀龙纹冠冕纹章",
+      "category": "ui",
+      "status": "accepted_api_image26_max",
+      "file": "assets/ui/tournament-v1/champion-podium-crest.png",
+      "width": 512,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "displayWidth": 360.0,
+      "displayHeight": 180.0,
+      "durationMs": 0.0,
+      "sha256": "d52a1bdb33434ce06f01b1893d17054f8bc7a1b3f5d36043b6d2d59b35db3f90"
     }
   ],
   "clips": [

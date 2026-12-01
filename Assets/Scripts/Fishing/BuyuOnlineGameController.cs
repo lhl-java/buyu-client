@@ -85,6 +85,7 @@ namespace BuyuClient.Fishing
         private PlayerProfileDto _profile;
         private List<ShopItemDto> _shopCatalog = new();
         private MonetizationCatalogDto _monetizationCatalog = BuyuMetaApiClient.CreateOfflineMonetizationCatalog();
+        private TournamentCatalogDto _tournamentCatalog = BuyuMetaApiClient.CreateOfflineTournamentCatalog();
 
         private RectTransform _canvasRoot;
         private RectTransform _overlayRoot;
@@ -109,6 +110,7 @@ namespace BuyuClient.Fishing
         private BuyuClippedBar _feverBar;
         private BuyuFactionBondBadge _factionBondBadge;
         private BuyuFishingRaceBar _fishingRaceBar;
+        private BuyuTournamentHudBar _tournamentHudBar;
         private GameObject _fireSwordBtnGo;
         private Text _bountyLabel;
         private Text _lobbyStatusLabel;
@@ -138,6 +140,8 @@ namespace BuyuClient.Fishing
 
         private bool _ready;
         private bool _inTable;
+        private bool _inTournament;
+        private string _activeTournamentCupId = "cup_rookie_spring";
         private bool _offlineMode;
         private bool _preferWsOnNative = true;
         private bool _localSwordReady;
@@ -209,8 +213,9 @@ namespace BuyuClient.Fishing
             _catalog = new BuyuArtCatalog();
             _panels = new BuyuMetaPanelsController(
                 this, _overlayRoot, _catalog, _metaApi, _session.Gateway,
-                () => _profile, ApplyProfileDto, () => _shopCatalog, () => _monetizationCatalog,
+                () => _profile, ApplyProfileDto, () => _shopCatalog, () => _monetizationCatalog, () => _tournamentCatalog,
                 (sea, rid) => EnterSeaOnline(sea, rid),
+                cupId => EnterTournamentOnline(cupId),
                 () => _preferWsOnNative, v => _preferWsOnNative = v, SetStatus);
 
             BuildStartUI();
@@ -225,6 +230,7 @@ namespace BuyuClient.Fishing
                 {
                     if (resp.shop != null) _shopCatalog = resp.shop;
                     if (resp.monetization != null) _monetizationCatalog = resp.monetization;
+                    if (resp.tournament != null) _tournamentCatalog = resp.tournament;
                     ApplyProfileDto(resp.profile);
                 }
             }, _ => { }));
@@ -565,10 +571,12 @@ namespace BuyuClient.Fishing
                     new Vector2(0.5f, 0.15f), Vector2.zero, () => EnterSeaOnline(spec.Zone, 0), 0.78f);
             }
 
+            BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "primary", "公平晋级大奖赛",
+                new Vector2(0.50f, 0.25f), Vector2.zero, () => _panels.OpenTournamentPanel(false), 0.80f);
             BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "secondary", "浏览多人房间",
-                new Vector2(0.39f, 0.25f), Vector2.zero, () => _panels.OpenRoomsPanel(DomainSeaZone.ShallowShores), 0.78f);
+                new Vector2(0.28f, 0.25f), Vector2.zero, () => _panels.OpenRoomsPanel(DomainSeaZone.ShallowShores), 0.74f);
             BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "secondary", "离线预览渔场",
-                new Vector2(0.61f, 0.25f), Vector2.zero, () => EnterSeaOffline(DomainSeaZone.ShallowShores), 0.78f);
+                new Vector2(0.72f, 0.25f), Vector2.zero, () => EnterSeaOffline(DomainSeaZone.ShallowShores), 0.74f);
 
             var navRail = CreateImage(lobbySafeRt, "LobbyNavRail");
             navRail.sprite = _catalog.LoadSprite("ui/hud/bottom-rail");
@@ -660,8 +668,11 @@ namespace BuyuClient.Fishing
                 _lobbyPortraitFrameImg.rectTransform.sizeDelta = hasFortune ? new Vector2(74f, 74f) : new Vector2(64f, 64f);
             }
             string titlePrefix = "";
-            if (_profile.equipped_cosmetics != null && _profile.equipped_cosmetics.TryGetValue("title", out var titleId) && titleId == "cos_title_fortune_master")
-                titlePrefix = "[八方来财] ";
+            if (_profile.equipped_cosmetics != null && _profile.equipped_cosmetics.TryGetValue("title", out var titleId))
+            {
+                if (titleId == "cos_title_fortune_master") titlePrefix = "[八方来财] ";
+                else if (titleId == "cos_title_fishing_sage") titlePrefix = "[灵海渔圣] ";
+            }
             if (_lobbyNameLabel != null) _lobbyNameLabel.text = $"{titlePrefix}{_profile.display_name} (#{_profile.player_id})";
             if (_lobbyCoinsLabel != null) _lobbyCoinsLabel.text = $"灵币：{_profile.coins:N0}";
             if (_lobbyJadeLabel != null) _lobbyJadeLabel.text = _profile.jade.ToString("N0");
@@ -758,6 +769,9 @@ namespace BuyuClient.Fishing
 
             // Multiplayer-v3 Item 4: Top-center 60s Fishing Race mini scorebar
             _fishingRaceBar = BuyuFishingRaceBar.Create(hudSafeRt, _catalog);
+
+            // Tournament-v1: Top-center live Fair Multi-Round Elimination Bracket HUD
+            _tournamentHudBar = BuyuTournamentHudBar.Create(hudSafeRt, _catalog);
 
             // Spring-festival-v1 + Multiplayer-v3: Dedicated normal/pressed Guanhai Xianjian launch button!
             var swordBtnGo = new GameObject("FireGuanhaiSwordBtn", typeof(RectTransform), typeof(Image), typeof(Button));
@@ -926,8 +940,70 @@ namespace BuyuClient.Fishing
             StartCoroutine(EnsureSeaArtPreloaded(() => EnterSeaOnlineCore(sea, preferredRoomId)));
         }
 
+        public void EnterTournamentOnline(string cupId)
+        {
+            string targetCup = string.IsNullOrEmpty(cupId) ? "cup_rookie_spring" : cupId;
+            StartCoroutine(EnsureSeaArtPreloaded(() => EnterTournamentOnlineCore(targetCup)));
+        }
+
+        private void EnterTournamentOnlineCore(string cupId)
+        {
+            _inTournament = true;
+            _activeTournamentCupId = cupId;
+            _offlineMode = false;
+            SetStatus("正在报名公平晋级大奖赛并匹配同桌选手...");
+
+            StartCoroutine(_metaApi.JoinTournament(devPlayerId, devDisplayName, devPortraitIndex, cupId, resp =>
+            {
+                if (resp == null || resp.code != 0)
+                {
+                    _inTournament = false;
+                    SetStatus($"报名失败：{resp?.error ?? "空响应"}");
+                    return;
+                }
+                if (resp.profile != null)
+                    ApplyProfileDto(resp.profile);
+
+                var sea = (DomainSeaZone)Math.Max(1u, resp.sea_zone);
+                _currentSea = sea;
+                var kind = GetActiveTransportKind();
+                int port = (int)(kind == TransportKind.WebSocket ? resp.battle_ws_port : resp.battle_tcp_port);
+                var endpoint = new TransportEndpoint(kind, resp.battle_host, port, "/ws", resp.battle_ws_tls);
+
+                byte[] payload = Convert.FromBase64String(resp.ticket_payload ?? string.Empty);
+                byte[] sig = Convert.FromBase64String(resp.ticket_signature ?? string.Empty);
+
+                var assignment = new FishingTicketAssignment(
+                    resp.room_id, resp.sea_zone, resp.seat_index,
+                    endpoint, payload, sig, resp.ticket_deadline_sec);
+
+                var verifyReq = new FishingTokenVerifyRequest
+                {
+                    RoomId = resp.room_id,
+                    PlayerId = devPlayerId,
+                    DisplayName = devDisplayName,
+                    PortraitIndex = devPortraitIndex,
+                    TicketPayload = ByteString.CopyFrom(payload),
+                    TicketSignature = ByteString.CopyFrom(sig),
+                };
+
+                _activeRoomId = resp.room_id;
+                _localSeatIndex = resp.seat_index;
+                OpenTableBackdrop(sea);
+                if (_roomBadgeLabel != null)
+                    _roomBadgeLabel.text = $"{resp.cup_title} #{resp.tournament_id}";
+                SetStatus($"已进入【{resp.cup_title}】公平赛桌（全员统一免费筹码），准备开火冲分晋级！");
+                _session.FishingLink.ConnectToRoom(assignment, verifyReq.ToByteArray());
+            }, err =>
+            {
+                _inTournament = false;
+                SetStatus($"连接锦标赛服务失败 ({err})，请先启动 buyu-fishing-server");
+            }));
+        }
+
         private void EnterSeaOnlineCore(DomainSeaZone sea, ulong preferredRoomId)
         {
+            _inTournament = false;
             _currentSea = sea;
             _offlineMode = false;
             SetStatus($"正在向独立捕鱼战斗服申请进入 {_catalog.GetSeaSpec(sea).Title} ...");
@@ -1016,6 +1092,7 @@ namespace BuyuClient.Fishing
             _lobbyRoot.SetActive(false);
             _tableRoot.SetActive(true);
             ClearTableEntities();
+            _tournamentHudBar?.Hide();
             _seaBackdrop.sprite = _catalog.LoadSprite(_catalog.GetSeaSpec(sea).SceneAssetId);
             if (_roomBadgeLabel != null)
                 _roomBadgeLabel.text = _offlineMode ? "离线试玩模式" : $"房间 #{_activeRoomId}";
@@ -1023,6 +1100,17 @@ namespace BuyuClient.Fishing
 
         private void LeaveTableToLobby()
         {
+            if (_inTournament && !_offlineMode && _session.FishingLink.State == FishingLinkState.Verified)
+            {
+                BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "离开公平晋级赛",
+                    "当前比赛仍在进行中，现在退桌将自动放弃本轮晋级资格（不影响主账户灵币）。确定返回仙港？", () =>
+                    {
+                        _inTournament = false;
+                        var leave = new FishingLeaveTableRequest { RoomId = _activeRoomId };
+                        try { _session.FishingLink.SendRoomMessage(FishingLeaveTableRequest.Descriptor.FullName, leave.ToByteArray()); } catch { }
+                    }, "确认退赛");
+                return;
+            }
             if (!_offlineMode && _session.FishingLink.State == FishingLinkState.Verified)
             {
                 var leave = new FishingLeaveTableRequest { RoomId = _activeRoomId };
@@ -1193,6 +1281,10 @@ namespace BuyuClient.Fishing
                 case "FishingRaceBroadcast":
                     HandleRaceBroadcast(FishingRaceBroadcast.Parser.ParseFrom(frame.Payload));
                     break;
+                case "fishing.FishingTournamentBroadcast":
+                case "FishingTournamentBroadcast":
+                    HandleTournamentUpdate(FishingTournamentBroadcast.Parser.ParseFrom(frame.Payload).Tournament, isSnapshot: false);
+                    break;
                 case "fishing.FishingLeaveTableResponse":
                 case "FishingLeaveTableResponse":
                 {
@@ -1266,7 +1358,68 @@ namespace BuyuClient.Fishing
                 ApplyRaceState(snap.ActiveRace, finished: false);
             else
                 ApplyRaceState(null, finished: false);
+            if (snap.ActiveTournament != null && snap.ActiveTournament.TournamentId > 0)
+                HandleTournamentUpdate(snap.ActiveTournament, isSnapshot: true);
+            else
+                _tournamentHudBar?.Hide();
             RefreshCannonHud();
+        }
+
+        private void HandleTournamentUpdate(FishingTournamentState st, bool isSnapshot)
+        {
+            if (st == null || st.TournamentId == 0)
+            {
+                _tournamentHudBar?.Hide();
+                return;
+            }
+            _inTournament = true;
+            _activeTournamentCupId = string.IsNullOrEmpty(st.CupId) ? _activeTournamentCupId : st.CupId;
+            _tournamentHudBar?.ApplyState(st, devPlayerId, NowServerMs);
+
+            if (isSnapshot)
+            {
+                if (!string.IsNullOrEmpty(st.Headline))
+                    SetStatus(st.Headline);
+                return;
+            }
+
+            if (st.Phase == TournamentPhase.RoundAdvance)
+            {
+                // Seamless sea-zone escalation into Round 2 / Round 3 Final!
+                var nextSea = (DomainSeaZone)Math.Max(1u, (uint)st.SeaZone);
+                _currentSea = nextSea;
+                if (_seaBackdrop != null)
+                    _seaBackdrop.sprite = _catalog.LoadSprite(_catalog.GetSeaSpec(nextSea).SceneAssetId);
+                ClearTableEntities();
+                _audio?.PlayJackpot();
+                BuyuTournamentResultOverlay.ShowRoundAdvance(_popupLayer, _catalog, st);
+                SetStatus(st.Headline);
+            }
+            else if (st.Phase == TournamentPhase.Eliminated || st.Phase == TournamentPhase.Finished)
+            {
+                _audio?.PlayJackpot();
+                SetStatus(st.Headline);
+                // Refresh authoritative player profile (wallet payout + permanent tier promotion + title)
+                StartCoroutine(_metaApi.Login(devPlayerId, devDisplayName, devPortraitIndex, resp =>
+                {
+                    if (resp != null && resp.code == 0 && resp.profile != null)
+                        ApplyProfileDto(resp.profile);
+                }, _ => { }));
+
+                string replayCup = _activeTournamentCupId;
+                BuyuTournamentResultOverlay.ShowSettlementModal(
+                    _overlayRoot, _catalog, st, devPlayerId,
+                    onPlayAgain: () =>
+                    {
+                        _session.FishingLink.LeaveTable(FishingLinkCloseReason.TableLeft);
+                        EnterTournamentOnline(replayCup);
+                    },
+                    onBackLobby: () =>
+                    {
+                        _session.FishingLink.LeaveTable(FishingLinkCloseReason.TableLeft);
+                        ShowLobby();
+                    });
+            }
         }
 
         private void ApplySharedRoomTheme(string themeId, string ownerName)
@@ -1597,6 +1750,7 @@ namespace BuyuClient.Fishing
 
             for (int i = 0; i < 4; i++) _seatRigs[i].TickVisual(nowMs);
             _fishingRaceBar?.TickCountdown(nowMs);
+            _tournamentHudBar?.TickCountdown(nowMs);
 
             var expired = new List<ulong>();
             foreach (var kv in _fishes)

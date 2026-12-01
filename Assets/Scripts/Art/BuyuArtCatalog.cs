@@ -179,6 +179,11 @@ namespace BuyuClient.Art
         public const string IconTravelPassEmblem    = "icons/monetization-v1/travel-pass-emblem";
         public const string FrameFortuneGold        = "ui/monetization-v1/fortune-portrait-frame";
 
+        // Tournament-v1 fair multi-round championship UI emblems (3 PNGs via gpt-image-2.6-sunburst / max)
+        public const string IconTournamentCup       = "icons/tournament-v1/tournament-cup-emblem";
+        public const string BadgeTournamentAdvance  = "ui/tournament-v1/advance-seal-badge";
+        public const string CrestChampionPodium     = "ui/tournament-v1/champion-podium-crest";
+
         public const string ClipMuzzleFlash         = "fx-muzzle-flash";
         public const string ClipCoinFlight          = "fx-coin-flight";
         public const string ClipNetLow              = "fx-net";

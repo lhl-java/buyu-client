@@ -138,6 +138,11 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.IconAdFreeCard,
                     BuyuArtCatalog.IconTravelPassEmblem,
                     BuyuArtCatalog.FrameFortuneGold,
+
+                    // All 3 tournament-v1 fair championship UI emblems (gpt-image-2.6-sunburst / max)
+                    BuyuArtCatalog.IconTournamentCup,
+                    BuyuArtCatalog.BadgeTournamentAdvance,
+                    BuyuArtCatalog.CrestChampionPodium,
                 };
                 foreach (var id in requiredIds)
                 {

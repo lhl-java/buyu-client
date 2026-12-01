@@ -176,6 +176,68 @@ namespace BuyuClient.Net
         public MonetizationCatalogDto catalog;
     }
 
+    public sealed class TournamentCupSpecDto
+    {
+        public string id;
+        public string title;
+        public string subtitle;
+        public string description;
+        public long entry_fee_coins;
+        public long fair_chips_per_round;
+        public uint total_rounds;
+        public List<uint> round_durations_sec = new();
+        public List<uint> round_sea_zones = new();
+        public long champion_coins;
+        public uint champion_shards;
+        public uint champion_shells;
+        public uint champion_tier_points;
+        public string icon_id;
+        public string champion_cosmetic_id;
+    }
+
+    public sealed class TournamentTierSpecDto
+    {
+        public int tier;
+        public string name;
+        public uint required_points;
+        public long reward_coins;
+        public uint reward_shards;
+        public string reward_cosmetic_id;
+    }
+
+    public sealed class TournamentCatalogDto
+    {
+        public string fair_rule_summary;
+        public List<TournamentCupSpecDto> cups = new();
+        public List<TournamentTierSpecDto> tiers = new();
+    }
+
+    public sealed class TournamentCatalogResponse
+    {
+        public int code;
+        public string error;
+        public TournamentCatalogDto tournament;
+    }
+
+    public sealed class TournamentJoinResponse
+    {
+        public int code;
+        public string error;
+        public ulong tournament_id;
+        public string cup_title;
+        public ulong room_id;
+        public uint sea_zone;
+        public uint seat_index;
+        public string battle_host;
+        public uint battle_tcp_port;
+        public uint battle_ws_port;
+        public bool battle_ws_tls;
+        public string ticket_payload;
+        public string ticket_signature;
+        public long ticket_deadline_sec;
+        public PlayerProfileDto profile;
+    }
+
     public sealed class PlayerProfileDto
     {
         public ulong player_id;
@@ -209,6 +271,12 @@ namespace BuyuClient.Net
         public List<int> travel_pass_free_claimed = new();
         public List<int> travel_pass_deluxe_claimed = new();
         public int voluntary_ad_claims_today;
+        public uint tournament_points;
+        public int tournament_tier;
+        public string tournament_tier_name = "灵海新秀";
+        public uint tournament_wins;
+        public uint tournament_played;
+        public uint best_tournament_round;
     }
 
     public sealed class MetaProfileResponse
@@ -222,6 +290,7 @@ namespace BuyuClient.Net
         public PlayerProfileDto profile;
         public List<ShopItemDto> shop;
         public MonetizationCatalogDto monetization;
+        public TournamentCatalogDto tournament;
     }
 
     public sealed class FriendsListResponse
@@ -317,6 +386,12 @@ namespace BuyuClient.Net
 
         public IEnumerator UnlockEntitlement(ulong playerId, string entitlementId, string platformChannel, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/unlock-entitlement", new { player_id = playerId, entitlement_id = entitlementId, platform_channel = platformChannel }, onOk, onError);
+
+        public IEnumerator GetTournamentCatalog(Action<TournamentCatalogResponse> onOk, Action<string> onError)
+            => Get("/api/tournament/catalog", onOk, onError);
+
+        public IEnumerator JoinTournament(ulong playerId, string displayName, uint portraitIndex, string cupId, Action<TournamentJoinResponse> onOk, Action<string> onError)
+            => Post("/api/tournament/join", new { player_id = playerId, display_name = displayName, portrait_index = portraitIndex, cup_id = cupId }, onOk, onError);
 
         private IEnumerator Get<T>(string path, Action<T> onOk, Action<string> onError)
         {
@@ -437,6 +512,29 @@ namespace BuyuClient.Net
                     new() { id = "dlc_classics_wardrobe", tier_scope = "pc_console_dlc", title = "三界名将祥瑞外观礼盒 (PC/主机 DLC)", description = "买断端纯外观礼盒：解锁花灯气泡 + 八方来财称号 + 玉金光环（0 数值加成）。", price_display = "¥12 内容 DLC", icon_id = "ui/monetization-v1/fortune-portrait-frame", never_expires = true, grant_bonus_jade = 80 },
                 },
                 voluntary_ad_daily_cap = 5,
+            };
+        }
+
+        public static TournamentCatalogDto CreateOfflineTournamentCatalog()
+        {
+            return new TournamentCatalogDto
+            {
+                fair_rule_summary = "100% 公平竞技：全员统一免费赛场筹码、零数值碾压、随时报名秒开；3 轮淘汰晋级（海选 4 进 2 → 半决赛 4 进 2 → 巅峰决赛），仙渔段位永不清零、永不掉段！",
+                cups = new List<TournamentCupSpecDto>
+                {
+                    new() { id = "cup_rookie_spring", title = "青澜新秀晋级杯", subtitle = "免费报名 · 3 轮快速晋级 · 随时秒开", description = "第1轮青澜浅海(4进2) → 第2轮灵珊瑚礁(4进2) → 第3轮东海龙宫巅峰决赛；全员 10,000 免费公平筹码！", entry_fee_coins = 0, fair_chips_per_round = 10000, total_rounds = 3, champion_coins = 8000, champion_shards = 20, champion_shells = 15, champion_tier_points = 120, icon_id = "icons/tournament-v1/tournament-cup-emblem" },
+                    new() { id = "cup_fortune_grand", title = "新春招财大奖赛", subtitle = "报名 500 灵币 · 首次夺冠赠「灵海渔圣」称号", description = "第1轮灵珊瑚礁(4进2) → 第2轮玄渊深海(4进2) → 第3轮东海龙宫 Boss 决赛；零数值碾压！", entry_fee_coins = 500, fair_chips_per_round = 10000, total_rounds = 3, champion_coins = 20000, champion_shards = 45, champion_shells = 35, champion_tier_points = 250, icon_id = "icons/tournament-v1/tournament-cup-emblem", champion_cosmetic_id = "cos_title_fishing_sage" },
+                    new() { id = "cup_dragon_master", title = "东海龙王大师杯", subtitle = "报名 1,500 灵币 · 高额段位积分与龙宫大奖", description = "高手 3 轮淘汰晋级赛（玄渊深海 → 东海龙宫 → 龙王巅峰决战），止步亦有保底返奖！", entry_fee_coins = 1500, fair_chips_per_round = 12000, total_rounds = 3, champion_coins = 50000, champion_shards = 80, champion_shells = 60, champion_tier_points = 400, icon_id = "icons/tournament-v1/tournament-cup-emblem", champion_cosmetic_id = "cos_title_fishing_sage" },
+                },
+                tiers = new List<TournamentTierSpecDto>
+                {
+                    new() { tier = 0, name = "灵海新秀", required_points = 0, reward_coins = 0, reward_shards = 0 },
+                    new() { tier = 1, name = "碧波钓客", required_points = 150, reward_coins = 3000, reward_shards = 10 },
+                    new() { tier = 2, name = "蓬莱捕手", required_points = 400, reward_coins = 6000, reward_shards = 20 },
+                    new() { tier = 3, name = "四海宗师", required_points = 800, reward_coins = 12000, reward_shards = 35 },
+                    new() { tier = 4, name = "龙宫魁首", required_points = 1500, reward_coins = 25000, reward_shards = 60 },
+                    new() { tier = 5, name = "灵海渔圣", required_points = 2600, reward_coins = 50000, reward_shards = 100, reward_cosmetic_id = "cos_title_fishing_sage" },
+                },
             };
         }
     }

@@ -66,7 +66,7 @@ namespace BuyuClient.Proto.Fishing {
             "ZXNfaWR4GAIgASgNEhcKD3RhcmdldF9hY3Rvcl9pZBgDIAEoCRITCgt0YXJn",
             "ZXRfbmFtZRgEIAEoCRIVCg1yZXdhcmRfc2hlbGxzGAUgASgNEhUKDXJld2Fy",
             "ZF9zaGFyZHMYBiABKA0SFQoNZXhwaXJlc19hdF9tcxgHIAEoBBIYChB3aW5u",
-            "ZXJfcGxheWVyX2lkGAggASgEEhMKC3dpbm5lcl9uYW1lGAkgASgJIsYDChRG",
+            "ZXJfcGxheWVyX2lkGAggASgEEhMKC3dpbm5lcl9uYW1lGAkgASgJIoIEChRG",
             "aXNoaW5nVGFibGVTbmFwc2hvdBIPCgdyb29tX2lkGAEgASgEEikKCHNlYV96",
             "b25lGAIgASgOMhcuZmlzaGluZy5GaXNoaW5nU2VhWm9uZRIWCg5zZXJ2ZXJf",
             "dGltZV9tcxgDIAEoBBIXCg9mcm96ZW5fdW50aWxfbXMYBCABKAQSDwoHbWlu",
@@ -77,167 +77,190 @@ namespace BuyuClient.Proto.Fishing {
             "GC5maXNoaW5nLkZhY3Rpb25Cb25kSW5mbxIuCgthY3RpdmVfcmFjZRgLIAEo",
             "CzIZLmZpc2hpbmcuRmlzaGluZ1JhY2VTdGF0ZRIcChRzaGFyZWRfcm9vbV90",
             "aGVtZV9pZBgMIAEoCRIfChdzaGFyZWRfcm9vbV90aGVtZV9vd25lchgNIAEo",
-            "CSKKAQoRRmlzaGluZ1NlYXRVcGRhdGUSDwoHcm9vbV9pZBgBIAEoBBISCgpz",
-            "ZWF0X2luZGV4GAIgASgNEhAKCG9jY3VwaWVkGAMgASgIEiYKBHNlYXQYBCAB",
-            "KAsyGC5maXNoaW5nLkZpc2hpbmdTZWF0SW5mbxIWCg5zZXJ2ZXJfdGltZV9t",
-            "cxgFIAEoBCKoAQoORmlzaFNwYXduQmF0Y2gSDwoHcm9vbV9pZBgBIAEoBBIW",
-            "Cg5zZXJ2ZXJfdGltZV9tcxgCIAEoBBIVCg1ib3NzX2luY29taW5nGAMgASgI",
-            "EhUKDWJvc3NfYWN0b3JfaWQYBCABKAkSFgoOZm9ybWF0aW9uX25hbWUYBSAB",
-            "KAkSJwoGZmlzaGVzGAYgAygLMhcuZmlzaGluZy5GaXNoRW50aXR5SW5mbyJc",
-            "ChJGaXNoaW5nRmlyZVJlcXVlc3QSFwoPY2xpZW50X3Nob3Rfc2VxGAEgASgN",
-            "EhUKDWFpbV9hbmdsZV9kZWcYAiABKAISFgoOdGFyZ2V0X2Zpc2hfaWQYAyAB",
-            "KAQi/gEKFEZpc2hpbmdGaXJlQnJvYWRjYXN0Eg8KB3Jvb21faWQYASABKAQS",
-            "EgoKc2VhdF9pbmRleBgCIAEoDRIRCglwbGF5ZXJfaWQYAyABKAQSEQoJYnVs",
-            "bGV0X2lkGAQgASgEEhEKCWNhbm5vbl9pZBgFIAEoDRISCgpjYW5ub25fYmV0",
-            "GAYgASgNEhUKDWFpbV9hbmdsZV9kZWcYByABKAISFgoOdGFyZ2V0X2Zpc2hf",
-            "aWQYCCABKAQSFwoPcmVtYWluaW5nX2NvaW5zGAkgASgDEhQKDGZldmVyX2Fj",
-            "dGl2ZRgKIAEoCBIWCg5zZXJ2ZXJfdGltZV9tcxgLIAEoBCI3ChFGaXNoaW5n",
-            "SGl0UmVxdWVzdBIRCglidWxsZXRfaWQYASABKAQSDwoHZmlzaF9pZBgCIAEo",
-            "BCLyAwoXRmlzaGluZ0NhcHR1cmVCcm9hZGNhc3QSDwoHcm9vbV9pZBgBIAEo",
-            "BBISCgpzZWF0X2luZGV4GAIgASgNEhEKCXBsYXllcl9pZBgDIAEoBBIRCgli",
-            "dWxsZXRfaWQYBCABKAQSDwoHZmlzaF9pZBgFIAEoBBIQCghjYXB0dXJlZBgG",
-            "IAEoCBIUCgxyZXdhcmRfY29pbnMYByABKAMSFAoMcGxheWVyX2NvaW5zGAgg",
-            "ASgDEhMKC2Zpc2hfY3VyX2hwGAkgASgNEhMKC2Zpc2hfbWF4X2hwGAogASgN",
-            "Eg8KB2lzX2Jvc3MYCyABKAgSFQoNc3Bpcml0X2VuZXJneRgMIAEoDRIWCg5m",
-            "ZXZlcl91bnRpbF9tcxgNIAEoBBITCgtjb21ib19jb3VudBgOIAEoDRITCgtk",
-            "cm9wX3NoYXJkcxgPIAEoDRITCgtkcm9wX3NoZWxscxgQIAEoDRIWCg5ib3Vu",
-            "dHlfY2xhaW1lZBgRIAEoCBIWCg5zZXJ2ZXJfdGltZV9tcxgSIAEoBBIyChF0",
-            "cmlnZ2VyZWRfc3BlY2lhbBgTIAEoDjIXLmZpc2hpbmcuRmlzaFNwZWNpYWxU",
-            "YWcSFgoOY2hhaW5fZmlzaF9pZHMYFCADKAQSGAoQY29vcF9mb2N1c19jb3Vu",
-            "dBgVIAEoDSKgAQoVQm9zc0NvbnRyaWJ1dGlvbkVudHJ5EhIKCnNlYXRfaW5k",
-            "ZXgYASABKA0SEQoJcGxheWVyX2lkGAIgASgEEhQKDGRpc3BsYXlfbmFtZRgD",
-            "IAEoCRIOCgZkYW1hZ2UYBCABKA0SEgoKY29vcF9jb2lucxgFIAEoAxITCgtk",
-            "cm9wX3NoYXJkcxgGIAEoDRIRCglpc19raWxsZXIYByABKAgiuAEKGkZpc2hp",
-            "bmdCb3NzU2V0dGxlQnJvYWRjYXN0Eg8KB3Jvb21faWQYASABKAQSDwoHZmlz",
-            "aF9pZBgCIAEoBBIVCg1ib3NzX2FjdG9yX2lkGAMgASgJEhgKEHRvdGFsX3Bv",
-            "b2xfY29pbnMYBCABKAMSLwoHZW50cmllcxgFIAMoCzIeLmZpc2hpbmcuQm9z",
-            "c0NvbnRyaWJ1dGlvbkVudHJ5EhYKDnNlcnZlcl90aW1lX21zGAYgASgEIkMK",
-            "GkZpc2hpbmdTd2l0Y2hDYW5ub25SZXF1ZXN0EhEKCWNhbm5vbl9pZBgBIAEo",
-            "DRISCgpjYW5ub25fYmV0GAIgASgNIn8KF0Zpc2hpbmdDYXN0U2tpbGxSZXF1",
-            "ZXN0EigKBXNraWxsGAEgASgOMhkuZmlzaGluZy5GaXNoaW5nU2tpbGxUeXBl",
-            "EhAKCHRhcmdldF94GAIgASgCEhAKCHRhcmdldF95GAMgASgCEhYKDnRhcmdl",
-            "dF9maXNoX2lkGAQgASgEIuICChVGaXNoaW5nU2tpbGxCcm9hZGNhc3QSDwoH",
-            "cm9vbV9pZBgBIAEoBBISCgpzZWF0X2luZGV4GAIgASgNEhEKCXBsYXllcl9p",
-            "ZBgDIAEoBBIoCgVza2lsbBgEIAEoDjIZLmZpc2hpbmcuRmlzaGluZ1NraWxs",
-            "VHlwZRIQCgh0YXJnZXRfeBgFIAEoAhIQCgh0YXJnZXRfeRgGIAEoAhIWCg50",
-            "YXJnZXRfZmlzaF9pZBgHIAEoBBIXCg9mcm96ZW5fdW50aWxfbXMYCCABKAQS",
-            "FgoOZ3VhcmRfdW50aWxfbXMYCSABKAQSFwoPcmVtYWluaW5nX2NvaW5zGAog",
-            "ASgDEjIKCGNhcHR1cmVzGAsgAygLMiAuZmlzaGluZy5GaXNoaW5nQ2FwdHVy",
-            "ZUJyb2FkY2FzdBIWCg5zZXJ2ZXJfdGltZV9tcxgMIAEoBBIVCg11c2VkX2Jh",
-            "Z19pdGVtGA0gASgIIq8BChVCb3NzQXR0YWNrU2VhdE91dGNvbWUSEgoKc2Vh",
-            "dF9pbmRleBgBIAEoDRIRCglwbGF5ZXJfaWQYAiABKAQSDwoHZ3VhcmRlZBgD",
-            "IAEoCBIVCg1jb3VudGVyX2NvaW5zGAQgASgDEhkKEW5ld19zcGlyaXRfZW5l",
-            "cmd5GAUgASgNEhYKDmZldmVyX3VudGlsX21zGAYgASgEEhQKDHBsYXllcl9j",
-            "b2lucxgHIAEoAyLJAQoaRmlzaGluZ0Jvc3NBdHRhY2tCcm9hZGNhc3QSDwoH",
-            "cm9vbV9pZBgBIAEoBBIPCgdmaXNoX2lkGAIgASgEEhUKDWJvc3NfYWN0b3Jf",
-            "aWQYAyABKAkSFAoMYXR0YWNrX3RpdGxlGAQgASgJEjAKCG91dGNvbWVzGAUg",
-            "AygLMh4uZmlzaGluZy5Cb3NzQXR0YWNrU2VhdE91dGNvbWUSFgoOc2VydmVy",
-            "X3RpbWVfbXMYBiABKAQSEgoKd2FybmluZ19tcxgHIAEoDSInChNGaXNoaW5n",
-            "RW1vdGVSZXF1ZXN0EhAKCGVtb3RlX2lkGAEgASgJIp0BChVGaXNoaW5nRW1v",
-            "dGVCcm9hZGNhc3QSDwoHcm9vbV9pZBgBIAEoBBISCgpzZWF0X2luZGV4GAIg",
-            "ASgNEhEKCXBsYXllcl9pZBgDIAEoBBIUCgxkaXNwbGF5X25hbWUYBCABKAkS",
-            "EAoIZW1vdGVfaWQYBSABKAkSDAoEdGV4dBgGIAEoCRIWCg5zZXJ2ZXJfdGlt",
-            "ZV9tcxgHIAEoBCJoChNGaXNoaW5nQm91bnR5Tm90aWZ5Eg8KB3Jvb21faWQY",
-            "ASABKAQSKAoGYm91bnR5GAIgASgLMhguZmlzaGluZy5UYWJsZUJvdW50eUlu",
-            "Zm8SFgoOc2VydmVyX3RpbWVfbXMYAyABKAQiKwoYRmlzaGluZ0xlYXZlVGFi",
-            "bGVSZXF1ZXN0Eg8KB3Jvb21faWQYASABKAQiYQoSQ2F1Z2h0U3BlY2llc0Nv",
-            "dW50EhUKDXNwZWNpZXNfaW5kZXgYASABKA0SEAoIYWN0b3JfaWQYAiABKAkS",
-            "DQoFY291bnQYAyABKA0SEwoLdG90YWxfY29pbnMYBCABKAMi8AEKGUZpc2hp",
-            "bmdMZWF2ZVRhYmxlUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBITCgtmaW5h",
-            "bF9jb2lucxgCIAEoAxITCgtzaG90c19maXJlZBgDIAEoDRITCgtjb2luc19z",
-            "cGVudBgEIAEoAxIRCgljb2luc193b24YBSABKAMSFQoNc2hhcmRzX2dhaW5l",
-            "ZBgGIAEoDRIVCg1zaGVsbHNfZ2FpbmVkGAcgASgNEhQKDHRvdGFsX2NhdWdo",
-            "dBgIIAEoDRIsCgdjYXRjaGVzGAkgAygLMhsuZmlzaGluZy5DYXVnaHRTcGVj",
-            "aWVzQ291bnQiMwoSRmlzaGluZ0Vycm9yTm90aWZ5EgwKBGNvZGUYASABKAUS",
-            "DwoHbWVzc2FnZRgCIAEoCSJ3Cg9GYWN0aW9uQm9uZEluZm8SKwoJYm9uZF90",
-            "eXBlGAEgASgOMhguZmlzaGluZy5GYWN0aW9uQm9uZFR5cGUSFAoMbWVtYmVy",
-            "X2NvdW50GAIgASgNEg0KBXRpdGxlGAMgASgJEhIKCmJvbnVzX2Rlc2MYBCAB",
-            "KAkihAEKGEZpc2hpbmdGYWN0aW9uQm9uZFVwZGF0ZRIPCgdyb29tX2lkGAEg",
-            "ASgEEiYKBGJvbmQYAiABKAsyGC5maXNoaW5nLkZhY3Rpb25Cb25kSW5mbxIX",
-            "Cg9uZXdseV9hY3RpdmF0ZWQYAyABKAgSFgoOc2VydmVyX3RpbWVfbXMYBCAB",
-            "KAQifwoXRmlzaGluZ1N3b3JkUmVhZHlOb3RpZnkSDwoHcm9vbV9pZBgBIAEo",
-            "BBISCgpzZWF0X2luZGV4GAIgASgNEhEKCXBsYXllcl9pZBgDIAEoBBIUCgxk",
-            "aXNwbGF5X25hbWUYBCABKAkSFgoOc2VydmVyX3RpbWVfbXMYBSABKAQiMAoX",
-            "RmlzaGluZ0ZpcmVTd29yZFJlcXVlc3QSFQoNYWltX2FuZ2xlX2RlZxgBIAEo",
-            "AiKpAQoZRmlzaGluZ0ZpcmVTd29yZEJyb2FkY2FzdBIPCgdyb29tX2lkGAEg",
-            "ASgEEhIKCnNlYXRfaW5kZXgYAiABKA0SEQoJcGxheWVyX2lkGAMgASgEEhAK",
-            "CHN3b3JkX2lkGAQgASgEEhUKDWFpbV9hbmdsZV9kZWcYBSABKAISEwoLZHVy",
-            "YXRpb25fbXMYBiABKA0SFgoOc2VydmVyX3RpbWVfbXMYByABKAQiTgoYRmlz",
-            "aGluZ1N3b3JkQnVyc3RSZXF1ZXN0EhAKCHN3b3JkX2lkGAEgASgEEg8KB2J1",
-            "cnN0X3gYAiABKAISDwoHYnVyc3RfeRgDIAEoAiKGAgoaRmlzaGluZ1N3b3Jk",
-            "QnVyc3RCcm9hZGNhc3QSDwoHcm9vbV9pZBgBIAEoBBISCgpzZWF0X2luZGV4",
-            "GAIgASgNEhEKCXBsYXllcl9pZBgDIAEoBBIQCghzd29yZF9pZBgEIAEoBBIP",
-            "CgdidXJzdF94GAUgASgCEg8KB2J1cnN0X3kYBiABKAISGgoSdG90YWxfcmV3",
-            "YXJkX2NvaW5zGAcgASgDEhQKDHBsYXllcl9jb2lucxgIIAEoAxIyCghjYXB0",
-            "dXJlcxgJIAMoCzIgLmZpc2hpbmcuRmlzaGluZ0NhcHR1cmVCcm9hZGNhc3QS",
-            "FgoOc2VydmVyX3RpbWVfbXMYCiABKAQi+AIKHEZpc2hpbmdGb3J0dW5lV2hl",
-            "ZWxCcm9hZGNhc3QSDwoHcm9vbV9pZBgBIAEoBBIQCgh3aGVlbF9pZBgCIAEo",
-            "BBIZChF3aW5uZXJfc2VhdF9pbmRleBgDIAEoDRIYChB3aW5uZXJfcGxheWVy",
-            "X2lkGAQgASgEEhMKC3dpbm5lcl9uYW1lGAUgASgJEhcKD3dpbl9zbGljZV9p",
-            "bmRleBgGIAEoDRITCgtwcml6ZV9sYWJlbBgHIAEoCRIUCgxyZXdhcmRfY29p",
-            "bnMYCCABKAMSFQoNcmV3YXJkX3NoYXJkcxgJIAEoDRIWCg5mZXZlcl91bnRp",
-            "bF9tcxgKIAEoBBIUCgx3aW5uZXJfY29pbnMYCyABKAMSFQoNcmVkX3BhY2tl",
-            "dF9pZBgMIAEoBBIYChByZWRfcGFja2V0X2NvaW5zGA0gASgDEhkKEXJlZF9w",
-            "YWNrZXRfZXhwX21zGA4gASgEEhYKDnNlcnZlcl90aW1lX21zGA8gASgEIjUK",
-            "HEZpc2hpbmdSZWRQYWNrZXRDbGFpbVJlcXVlc3QSFQoNcmVkX3BhY2tldF9p",
-            "ZBgBIAEoBCL0AQodRmlzaGluZ1JlZFBhY2tldENsYWltUmVzcG9uc2USDwoH",
-            "cm9vbV9pZBgBIAEoBBIVCg1yZWRfcGFja2V0X2lkGAIgASgEEg8KB3N1Y2Nl",
-            "c3MYAyABKAgSDwoHbWVzc2FnZRgEIAEoCRIUCgxjbGFpbWVyX3NlYXQYBSAB",
-            "KA0SGQoRY2xhaW1lcl9wbGF5ZXJfaWQYBiABKAQSFAoMY2xhaW1lcl9uYW1l",
-            "GAcgASgJEhQKDHJld2FyZF9jb2lucxgIIAEoAxIUCgxwbGF5ZXJfY29pbnMY",
-            "CSABKAMSFgoOc2VydmVyX3RpbWVfbXMYCiABKAQi6wEKEEZpc2hpbmdSYWNl",
-            "U3RhdGUSDwoHcmFjZV9pZBgBIAEoBBIOCgZhY3RpdmUYAiABKAgSFQoNc3Rh",
-            "cnRlZF9hdF9tcxgDIAEoBBISCgplbmRzX2F0X21zGAQgASgEEg4KBnNjb3Jl",
-            "cxgFIAMoDRIZChFsZWFkZXJfc2VhdF9pbmRleBgGIAEoBRIYChB3aW5uZXJf",
-            "cGxheWVyX2lkGAcgASgEEhMKC3dpbm5lcl9uYW1lGAggASgJEhoKEndpbm5l",
-            "cl9ib251c19jb2lucxgJIAEoAxIVCg13aW5uZXJfc2hhcmRzGAogASgNInoK",
-            "FEZpc2hpbmdSYWNlQnJvYWRjYXN0Eg8KB3Jvb21faWQYASABKAQSJwoEcmFj",
-            "ZRgCIAEoCzIZLmZpc2hpbmcuRmlzaGluZ1JhY2VTdGF0ZRIQCghmaW5pc2hl",
-            "ZBgDIAEoCBIWCg5zZXJ2ZXJfdGltZV9tcxgEIAEoBCqwCQoMRmlzaGluZ01z",
-            "Z0lkEhsKF0ZJU0hJTkdfTVNHX1VOU1BFQ0lGSUVEEAASHgoYTVNHX0ZJU0hJ",
-            "TkdfSk9JTl9TRUFfUkVRENGGAxIfChlNU0dfRklTSElOR19KT0lOX1NFQV9S",
-            "RVNQENKGAxIhChtNU0dfRklTSElOR19MRUFWRV9UQUJMRV9SRVEQ04YDEiIK",
-            "HE1TR19GSVNISU5HX0xFQVZFX1RBQkxFX1JFU1AQ1IYDEiIKHE1TR19GSVNI",
-            "SU5HX1RPS0VOX1ZFUklGWV9SRVEQ2oYDEiMKHU1TR19GSVNISU5HX1RPS0VO",
-            "X1ZFUklGWV9SRVNQENuGAxIfChlNU0dfRklTSElOR19IRUFSVEJFQVRfUkVR",
-            "ENyGAxIgChpNU0dfRklTSElOR19IRUFSVEJFQVRfUkVTUBDdhgMSIAoaTVNH",
-            "X0ZJU0hJTkdfVEFCTEVfU05BUFNIT1QQ5IYDEh0KF01TR19GSVNISU5HX1NF",
-            "QVRfVVBEQVRFEOWGAxIiChxNU0dfRklTSElOR19GSVNIX1NQQVdOX0JBVENI",
-            "EOaGAxIaChRNU0dfRklTSElOR19GSVJFX1JFURDnhgMSIAoaTVNHX0ZJU0hJ",
-            "TkdfRklSRV9CUk9BRENBU1QQ6IYDEhkKE01TR19GSVNISU5HX0hJVF9SRVEQ",
-            "6YYDEiMKHU1TR19GSVNISU5HX0NBUFRVUkVfQlJPQURDQVNUEOqGAxIjCh1N",
-            "U0dfRklTSElOR19TV0lUQ0hfQ0FOTk9OX1JFURDrhgMSIAoaTVNHX0ZJU0hJ",
-            "TkdfQ0FTVF9TS0lMTF9SRVEQ7IYDEiEKG01TR19GSVNISU5HX1NLSUxMX0JS",
-            "T0FEQ0FTVBDthgMSHgoYTVNHX0ZJU0hJTkdfRVJST1JfTk9USUZZEO6GAxIb",
-            "ChVNU0dfRklTSElOR19FTU9URV9SRVEQ74YDEiEKG01TR19GSVNISU5HX0VN",
-            "T1RFX0JST0FEQ0FTVBDwhgMSHwoZTVNHX0ZJU0hJTkdfQk9VTlRZX05PVElG",
-            "WRDxhgMSHQoXTVNHX0ZJU0hJTkdfQk9TU19TRVRUTEUQ8oYDEh0KF01TR19G",
-            "SVNISU5HX0JPU1NfQVRUQUNLEPOGAxIdChdNU0dfRklTSElOR19CT05EX1VQ",
-            "REFURRD0hgMSHQoXTVNHX0ZJU0hJTkdfU1dPUkRfUkVBRFkQ9YYDEiAKGk1T",
-            "R19GSVNISU5HX0ZJUkVfU1dPUkRfUkVREPaGAxImCiBNU0dfRklTSElOR19G",
-            "SVJFX1NXT1JEX0JST0FEQ0FTVBD3hgMSIQobTVNHX0ZJU0hJTkdfU1dPUkRf",
-            "QlVSU1RfUkVREPiGAxInCiFNU0dfRklTSElOR19TV09SRF9CVVJTVF9CUk9B",
-            "RENBU1QQ+YYDEh8KGU1TR19GSVNISU5HX1dIRUVMX1RSSUdHRVIQ+oYDEiYK",
-            "IE1TR19GSVNISU5HX1JFRF9QQUNLRVRfQ0xBSU1fUkVREPuGAxInCiFNU0df",
-            "RklTSElOR19SRURfUEFDS0VUX0NMQUlNX1JFU1AQ/IYDEh0KF01TR19GSVNI",
-            "SU5HX1JBQ0VfVVBEQVRFEP2GAyqnAQoORmlzaFNwZWNpYWxUYWcSFQoRRklT",
-            "SF9TUEVDSUFMX05PTkUQABIgChxGSVNIX1NQRUNJQUxfQ0hBSU5fTElHSFRO",
-            "SU5HEAESHwobRklTSF9TUEVDSUFMX1NIT0NLV0FWRV9CT01CEAISHQoZRklT",
-            "SF9TUEVDSUFMX0dPTERFTl9MVUNLWRADEhwKGEZJU0hfU1BFQ0lBTF9TV09S",
-            "RF9DUkFURRAEKoQBCg9GYWN0aW9uQm9uZFR5cGUSFQoRRkFDVElPTl9CT05E",
-            "X05PTkUQABIfChtGQUNUSU9OX0JPTkRfVEhSRUVfS0lOR0RPTVMQARIaChZG",
-            "QUNUSU9OX0JPTkRfTElBTkdTSEFOEAISHQoZRkFDVElPTl9CT05EX0pPVVJO",
-            "RVlfV0VTVBADKmgKDkZpc2hpbmdTZWFab25lEhgKFFNFQV9aT05FX1VOU1BF",
-            "Q0lGSUVEEAASDwoLU0VBX1NIQUxMT1cQARINCglTRUFfQ09SQUwQAhIMCghT",
-            "RUFfREVFUBADEg4KClNFQV9QQUxBQ0UQBCqQAQoQRmlzaGluZ1NraWxsVHlw",
-            "ZRIVChFTS0lMTF9VTlNQRUNJRklFRBAAEg0KCVNLSUxMX0lDRRABEhEKDVNL",
-            "SUxMX1RIVU5ERVIQAhIQCgxTS0lMTF9HQVRIRVIQAxIPCgtTS0lMTF9UUkFD",
-            "SxAEEg8KC1NLSUxMX0dVQVJEEAUSDwoLU0tJTExfU1VSR0UQBkI2WhlidXl1",
-            "X2Zpc2hpbmcvcGI7ZmlzaGluZ3BiqgIYQnV5dUNsaWVudC5Qcm90by5GaXNo",
-            "aW5nYgZwcm90bzM="));
+            "CRI6ChFhY3RpdmVfdG91cm5hbWVudBgOIAEoCzIfLmZpc2hpbmcuRmlzaGlu",
+            "Z1RvdXJuYW1lbnRTdGF0ZSKKAQoRRmlzaGluZ1NlYXRVcGRhdGUSDwoHcm9v",
+            "bV9pZBgBIAEoBBISCgpzZWF0X2luZGV4GAIgASgNEhAKCG9jY3VwaWVkGAMg",
+            "ASgIEiYKBHNlYXQYBCABKAsyGC5maXNoaW5nLkZpc2hpbmdTZWF0SW5mbxIW",
+            "Cg5zZXJ2ZXJfdGltZV9tcxgFIAEoBCKoAQoORmlzaFNwYXduQmF0Y2gSDwoH",
+            "cm9vbV9pZBgBIAEoBBIWCg5zZXJ2ZXJfdGltZV9tcxgCIAEoBBIVCg1ib3Nz",
+            "X2luY29taW5nGAMgASgIEhUKDWJvc3NfYWN0b3JfaWQYBCABKAkSFgoOZm9y",
+            "bWF0aW9uX25hbWUYBSABKAkSJwoGZmlzaGVzGAYgAygLMhcuZmlzaGluZy5G",
+            "aXNoRW50aXR5SW5mbyJcChJGaXNoaW5nRmlyZVJlcXVlc3QSFwoPY2xpZW50",
+            "X3Nob3Rfc2VxGAEgASgNEhUKDWFpbV9hbmdsZV9kZWcYAiABKAISFgoOdGFy",
+            "Z2V0X2Zpc2hfaWQYAyABKAQi/gEKFEZpc2hpbmdGaXJlQnJvYWRjYXN0Eg8K",
+            "B3Jvb21faWQYASABKAQSEgoKc2VhdF9pbmRleBgCIAEoDRIRCglwbGF5ZXJf",
+            "aWQYAyABKAQSEQoJYnVsbGV0X2lkGAQgASgEEhEKCWNhbm5vbl9pZBgFIAEo",
+            "DRISCgpjYW5ub25fYmV0GAYgASgNEhUKDWFpbV9hbmdsZV9kZWcYByABKAIS",
+            "FgoOdGFyZ2V0X2Zpc2hfaWQYCCABKAQSFwoPcmVtYWluaW5nX2NvaW5zGAkg",
+            "ASgDEhQKDGZldmVyX2FjdGl2ZRgKIAEoCBIWCg5zZXJ2ZXJfdGltZV9tcxgL",
+            "IAEoBCI3ChFGaXNoaW5nSGl0UmVxdWVzdBIRCglidWxsZXRfaWQYASABKAQS",
+            "DwoHZmlzaF9pZBgCIAEoBCLyAwoXRmlzaGluZ0NhcHR1cmVCcm9hZGNhc3QS",
+            "DwoHcm9vbV9pZBgBIAEoBBISCgpzZWF0X2luZGV4GAIgASgNEhEKCXBsYXll",
+            "cl9pZBgDIAEoBBIRCglidWxsZXRfaWQYBCABKAQSDwoHZmlzaF9pZBgFIAEo",
+            "BBIQCghjYXB0dXJlZBgGIAEoCBIUCgxyZXdhcmRfY29pbnMYByABKAMSFAoM",
+            "cGxheWVyX2NvaW5zGAggASgDEhMKC2Zpc2hfY3VyX2hwGAkgASgNEhMKC2Zp",
+            "c2hfbWF4X2hwGAogASgNEg8KB2lzX2Jvc3MYCyABKAgSFQoNc3Bpcml0X2Vu",
+            "ZXJneRgMIAEoDRIWCg5mZXZlcl91bnRpbF9tcxgNIAEoBBITCgtjb21ib19j",
+            "b3VudBgOIAEoDRITCgtkcm9wX3NoYXJkcxgPIAEoDRITCgtkcm9wX3NoZWxs",
+            "cxgQIAEoDRIWCg5ib3VudHlfY2xhaW1lZBgRIAEoCBIWCg5zZXJ2ZXJfdGlt",
+            "ZV9tcxgSIAEoBBIyChF0cmlnZ2VyZWRfc3BlY2lhbBgTIAEoDjIXLmZpc2hp",
+            "bmcuRmlzaFNwZWNpYWxUYWcSFgoOY2hhaW5fZmlzaF9pZHMYFCADKAQSGAoQ",
+            "Y29vcF9mb2N1c19jb3VudBgVIAEoDSKgAQoVQm9zc0NvbnRyaWJ1dGlvbkVu",
+            "dHJ5EhIKCnNlYXRfaW5kZXgYASABKA0SEQoJcGxheWVyX2lkGAIgASgEEhQK",
+            "DGRpc3BsYXlfbmFtZRgDIAEoCRIOCgZkYW1hZ2UYBCABKA0SEgoKY29vcF9j",
+            "b2lucxgFIAEoAxITCgtkcm9wX3NoYXJkcxgGIAEoDRIRCglpc19raWxsZXIY",
+            "ByABKAgiuAEKGkZpc2hpbmdCb3NzU2V0dGxlQnJvYWRjYXN0Eg8KB3Jvb21f",
+            "aWQYASABKAQSDwoHZmlzaF9pZBgCIAEoBBIVCg1ib3NzX2FjdG9yX2lkGAMg",
+            "ASgJEhgKEHRvdGFsX3Bvb2xfY29pbnMYBCABKAMSLwoHZW50cmllcxgFIAMo",
+            "CzIeLmZpc2hpbmcuQm9zc0NvbnRyaWJ1dGlvbkVudHJ5EhYKDnNlcnZlcl90",
+            "aW1lX21zGAYgASgEIkMKGkZpc2hpbmdTd2l0Y2hDYW5ub25SZXF1ZXN0EhEK",
+            "CWNhbm5vbl9pZBgBIAEoDRISCgpjYW5ub25fYmV0GAIgASgNIn8KF0Zpc2hp",
+            "bmdDYXN0U2tpbGxSZXF1ZXN0EigKBXNraWxsGAEgASgOMhkuZmlzaGluZy5G",
+            "aXNoaW5nU2tpbGxUeXBlEhAKCHRhcmdldF94GAIgASgCEhAKCHRhcmdldF95",
+            "GAMgASgCEhYKDnRhcmdldF9maXNoX2lkGAQgASgEIuICChVGaXNoaW5nU2tp",
+            "bGxCcm9hZGNhc3QSDwoHcm9vbV9pZBgBIAEoBBISCgpzZWF0X2luZGV4GAIg",
+            "ASgNEhEKCXBsYXllcl9pZBgDIAEoBBIoCgVza2lsbBgEIAEoDjIZLmZpc2hp",
+            "bmcuRmlzaGluZ1NraWxsVHlwZRIQCgh0YXJnZXRfeBgFIAEoAhIQCgh0YXJn",
+            "ZXRfeRgGIAEoAhIWCg50YXJnZXRfZmlzaF9pZBgHIAEoBBIXCg9mcm96ZW5f",
+            "dW50aWxfbXMYCCABKAQSFgoOZ3VhcmRfdW50aWxfbXMYCSABKAQSFwoPcmVt",
+            "YWluaW5nX2NvaW5zGAogASgDEjIKCGNhcHR1cmVzGAsgAygLMiAuZmlzaGlu",
+            "Zy5GaXNoaW5nQ2FwdHVyZUJyb2FkY2FzdBIWCg5zZXJ2ZXJfdGltZV9tcxgM",
+            "IAEoBBIVCg11c2VkX2JhZ19pdGVtGA0gASgIIq8BChVCb3NzQXR0YWNrU2Vh",
+            "dE91dGNvbWUSEgoKc2VhdF9pbmRleBgBIAEoDRIRCglwbGF5ZXJfaWQYAiAB",
+            "KAQSDwoHZ3VhcmRlZBgDIAEoCBIVCg1jb3VudGVyX2NvaW5zGAQgASgDEhkK",
+            "EW5ld19zcGlyaXRfZW5lcmd5GAUgASgNEhYKDmZldmVyX3VudGlsX21zGAYg",
+            "ASgEEhQKDHBsYXllcl9jb2lucxgHIAEoAyLJAQoaRmlzaGluZ0Jvc3NBdHRh",
+            "Y2tCcm9hZGNhc3QSDwoHcm9vbV9pZBgBIAEoBBIPCgdmaXNoX2lkGAIgASgE",
+            "EhUKDWJvc3NfYWN0b3JfaWQYAyABKAkSFAoMYXR0YWNrX3RpdGxlGAQgASgJ",
+            "EjAKCG91dGNvbWVzGAUgAygLMh4uZmlzaGluZy5Cb3NzQXR0YWNrU2VhdE91",
+            "dGNvbWUSFgoOc2VydmVyX3RpbWVfbXMYBiABKAQSEgoKd2FybmluZ19tcxgH",
+            "IAEoDSInChNGaXNoaW5nRW1vdGVSZXF1ZXN0EhAKCGVtb3RlX2lkGAEgASgJ",
+            "Ip0BChVGaXNoaW5nRW1vdGVCcm9hZGNhc3QSDwoHcm9vbV9pZBgBIAEoBBIS",
+            "CgpzZWF0X2luZGV4GAIgASgNEhEKCXBsYXllcl9pZBgDIAEoBBIUCgxkaXNw",
+            "bGF5X25hbWUYBCABKAkSEAoIZW1vdGVfaWQYBSABKAkSDAoEdGV4dBgGIAEo",
+            "CRIWCg5zZXJ2ZXJfdGltZV9tcxgHIAEoBCJoChNGaXNoaW5nQm91bnR5Tm90",
+            "aWZ5Eg8KB3Jvb21faWQYASABKAQSKAoGYm91bnR5GAIgASgLMhguZmlzaGlu",
+            "Zy5UYWJsZUJvdW50eUluZm8SFgoOc2VydmVyX3RpbWVfbXMYAyABKAQiKwoY",
+            "RmlzaGluZ0xlYXZlVGFibGVSZXF1ZXN0Eg8KB3Jvb21faWQYASABKAQiYQoS",
+            "Q2F1Z2h0U3BlY2llc0NvdW50EhUKDXNwZWNpZXNfaW5kZXgYASABKA0SEAoI",
+            "YWN0b3JfaWQYAiABKAkSDQoFY291bnQYAyABKA0SEwoLdG90YWxfY29pbnMY",
+            "BCABKAMi8AEKGUZpc2hpbmdMZWF2ZVRhYmxlUmVzcG9uc2USDwoHc3VjY2Vz",
+            "cxgBIAEoCBITCgtmaW5hbF9jb2lucxgCIAEoAxITCgtzaG90c19maXJlZBgD",
+            "IAEoDRITCgtjb2luc19zcGVudBgEIAEoAxIRCgljb2luc193b24YBSABKAMS",
+            "FQoNc2hhcmRzX2dhaW5lZBgGIAEoDRIVCg1zaGVsbHNfZ2FpbmVkGAcgASgN",
+            "EhQKDHRvdGFsX2NhdWdodBgIIAEoDRIsCgdjYXRjaGVzGAkgAygLMhsuZmlz",
+            "aGluZy5DYXVnaHRTcGVjaWVzQ291bnQiMwoSRmlzaGluZ0Vycm9yTm90aWZ5",
+            "EgwKBGNvZGUYASABKAUSDwoHbWVzc2FnZRgCIAEoCSJ3Cg9GYWN0aW9uQm9u",
+            "ZEluZm8SKwoJYm9uZF90eXBlGAEgASgOMhguZmlzaGluZy5GYWN0aW9uQm9u",
+            "ZFR5cGUSFAoMbWVtYmVyX2NvdW50GAIgASgNEg0KBXRpdGxlGAMgASgJEhIK",
+            "CmJvbnVzX2Rlc2MYBCABKAkihAEKGEZpc2hpbmdGYWN0aW9uQm9uZFVwZGF0",
+            "ZRIPCgdyb29tX2lkGAEgASgEEiYKBGJvbmQYAiABKAsyGC5maXNoaW5nLkZh",
+            "Y3Rpb25Cb25kSW5mbxIXCg9uZXdseV9hY3RpdmF0ZWQYAyABKAgSFgoOc2Vy",
+            "dmVyX3RpbWVfbXMYBCABKAQifwoXRmlzaGluZ1N3b3JkUmVhZHlOb3RpZnkS",
+            "DwoHcm9vbV9pZBgBIAEoBBISCgpzZWF0X2luZGV4GAIgASgNEhEKCXBsYXll",
+            "cl9pZBgDIAEoBBIUCgxkaXNwbGF5X25hbWUYBCABKAkSFgoOc2VydmVyX3Rp",
+            "bWVfbXMYBSABKAQiMAoXRmlzaGluZ0ZpcmVTd29yZFJlcXVlc3QSFQoNYWlt",
+            "X2FuZ2xlX2RlZxgBIAEoAiKpAQoZRmlzaGluZ0ZpcmVTd29yZEJyb2FkY2Fz",
+            "dBIPCgdyb29tX2lkGAEgASgEEhIKCnNlYXRfaW5kZXgYAiABKA0SEQoJcGxh",
+            "eWVyX2lkGAMgASgEEhAKCHN3b3JkX2lkGAQgASgEEhUKDWFpbV9hbmdsZV9k",
+            "ZWcYBSABKAISEwoLZHVyYXRpb25fbXMYBiABKA0SFgoOc2VydmVyX3RpbWVf",
+            "bXMYByABKAQiTgoYRmlzaGluZ1N3b3JkQnVyc3RSZXF1ZXN0EhAKCHN3b3Jk",
+            "X2lkGAEgASgEEg8KB2J1cnN0X3gYAiABKAISDwoHYnVyc3RfeRgDIAEoAiKG",
+            "AgoaRmlzaGluZ1N3b3JkQnVyc3RCcm9hZGNhc3QSDwoHcm9vbV9pZBgBIAEo",
+            "BBISCgpzZWF0X2luZGV4GAIgASgNEhEKCXBsYXllcl9pZBgDIAEoBBIQCghz",
+            "d29yZF9pZBgEIAEoBBIPCgdidXJzdF94GAUgASgCEg8KB2J1cnN0X3kYBiAB",
+            "KAISGgoSdG90YWxfcmV3YXJkX2NvaW5zGAcgASgDEhQKDHBsYXllcl9jb2lu",
+            "cxgIIAEoAxIyCghjYXB0dXJlcxgJIAMoCzIgLmZpc2hpbmcuRmlzaGluZ0Nh",
+            "cHR1cmVCcm9hZGNhc3QSFgoOc2VydmVyX3RpbWVfbXMYCiABKAQi+AIKHEZp",
+            "c2hpbmdGb3J0dW5lV2hlZWxCcm9hZGNhc3QSDwoHcm9vbV9pZBgBIAEoBBIQ",
+            "Cgh3aGVlbF9pZBgCIAEoBBIZChF3aW5uZXJfc2VhdF9pbmRleBgDIAEoDRIY",
+            "ChB3aW5uZXJfcGxheWVyX2lkGAQgASgEEhMKC3dpbm5lcl9uYW1lGAUgASgJ",
+            "EhcKD3dpbl9zbGljZV9pbmRleBgGIAEoDRITCgtwcml6ZV9sYWJlbBgHIAEo",
+            "CRIUCgxyZXdhcmRfY29pbnMYCCABKAMSFQoNcmV3YXJkX3NoYXJkcxgJIAEo",
+            "DRIWCg5mZXZlcl91bnRpbF9tcxgKIAEoBBIUCgx3aW5uZXJfY29pbnMYCyAB",
+            "KAMSFQoNcmVkX3BhY2tldF9pZBgMIAEoBBIYChByZWRfcGFja2V0X2NvaW5z",
+            "GA0gASgDEhkKEXJlZF9wYWNrZXRfZXhwX21zGA4gASgEEhYKDnNlcnZlcl90",
+            "aW1lX21zGA8gASgEIjUKHEZpc2hpbmdSZWRQYWNrZXRDbGFpbVJlcXVlc3QS",
+            "FQoNcmVkX3BhY2tldF9pZBgBIAEoBCL0AQodRmlzaGluZ1JlZFBhY2tldENs",
+            "YWltUmVzcG9uc2USDwoHcm9vbV9pZBgBIAEoBBIVCg1yZWRfcGFja2V0X2lk",
+            "GAIgASgEEg8KB3N1Y2Nlc3MYAyABKAgSDwoHbWVzc2FnZRgEIAEoCRIUCgxj",
+            "bGFpbWVyX3NlYXQYBSABKA0SGQoRY2xhaW1lcl9wbGF5ZXJfaWQYBiABKAQS",
+            "FAoMY2xhaW1lcl9uYW1lGAcgASgJEhQKDHJld2FyZF9jb2lucxgIIAEoAxIU",
+            "CgxwbGF5ZXJfY29pbnMYCSABKAMSFgoOc2VydmVyX3RpbWVfbXMYCiABKAQi",
+            "6wEKEEZpc2hpbmdSYWNlU3RhdGUSDwoHcmFjZV9pZBgBIAEoBBIOCgZhY3Rp",
+            "dmUYAiABKAgSFQoNc3RhcnRlZF9hdF9tcxgDIAEoBBISCgplbmRzX2F0X21z",
+            "GAQgASgEEg4KBnNjb3JlcxgFIAMoDRIZChFsZWFkZXJfc2VhdF9pbmRleBgG",
+            "IAEoBRIYChB3aW5uZXJfcGxheWVyX2lkGAcgASgEEhMKC3dpbm5lcl9uYW1l",
+            "GAggASgJEhoKEndpbm5lcl9ib251c19jb2lucxgJIAEoAxIVCg13aW5uZXJf",
+            "c2hhcmRzGAogASgNInoKFEZpc2hpbmdSYWNlQnJvYWRjYXN0Eg8KB3Jvb21f",
+            "aWQYASABKAQSJwoEcmFjZRgCIAEoCzIZLmZpc2hpbmcuRmlzaGluZ1JhY2VT",
+            "dGF0ZRIQCghmaW5pc2hlZBgDIAEoCBIWCg5zZXJ2ZXJfdGltZV9tcxgEIAEo",
+            "BCKPAgoXVG91cm5hbWVudFN0YW5kaW5nRW50cnkSDAoEcmFuaxgBIAEoDRIS",
+            "CgpzZWF0X2luZGV4GAIgASgNEhEKCXBsYXllcl9pZBgDIAEoBBIUCgxkaXNw",
+            "bGF5X25hbWUYBCABKAkSFgoOcG9ydHJhaXRfaW5kZXgYBSABKA0SDQoFc2Nv",
+            "cmUYBiABKA0SEQoJcXVhbGlmaWVkGAcgASgIEhIKCmVsaW1pbmF0ZWQYCCAB",
+            "KAgSFAoMcmV3YXJkX2NvaW5zGAkgASgDEhUKDXJld2FyZF9zaGFyZHMYCiAB",
+            "KA0SFQoNcmV3YXJkX3NoZWxscxgLIAEoDRIXCg9yZXdhcmRfdGllcl9wdHMY",
+            "DCABKA0i9gIKFkZpc2hpbmdUb3VybmFtZW50U3RhdGUSFQoNdG91cm5hbWVu",
+            "dF9pZBgBIAEoBBIOCgZjdXBfaWQYAiABKAkSEQoJY3VwX3RpdGxlGAMgASgJ",
+            "EhMKC3JvdW5kX2luZGV4GAQgASgNEhQKDHRvdGFsX3JvdW5kcxgFIAEoDRIT",
+            "Cgtyb3VuZF90aXRsZRgGIAEoCRIpCghzZWFfem9uZRgHIAEoDjIXLmZpc2hp",
+            "bmcuRmlzaGluZ1NlYVpvbmUSFgoOYWR2YW5jZV9jdXRvZmYYCCABKA0SGAoQ",
+            "cm91bmRfc3RhcnRlZF9tcxgJIAEoBBIVCg1yb3VuZF9lbmRzX21zGAogASgE",
+            "EicKBXBoYXNlGAsgASgOMhguZmlzaGluZy5Ub3VybmFtZW50UGhhc2USEAoI",
+            "aGVhZGxpbmUYDCABKAkSMwoJc3RhbmRpbmdzGA0gAygLMiAuZmlzaGluZy5U",
+            "b3VybmFtZW50U3RhbmRpbmdFbnRyeSJ6ChpGaXNoaW5nVG91cm5hbWVudEJy",
+            "b2FkY2FzdBIPCgdyb29tX2lkGAEgASgEEjMKCnRvdXJuYW1lbnQYAiABKAsy",
+            "Hy5maXNoaW5nLkZpc2hpbmdUb3VybmFtZW50U3RhdGUSFgoOc2VydmVyX3Rp",
+            "bWVfbXMYAyABKAQq1QkKDEZpc2hpbmdNc2dJZBIbChdGSVNISU5HX01TR19V",
+            "TlNQRUNJRklFRBAAEh4KGE1TR19GSVNISU5HX0pPSU5fU0VBX1JFURDRhgMS",
+            "HwoZTVNHX0ZJU0hJTkdfSk9JTl9TRUFfUkVTUBDShgMSIQobTVNHX0ZJU0hJ",
+            "TkdfTEVBVkVfVEFCTEVfUkVRENOGAxIiChxNU0dfRklTSElOR19MRUFWRV9U",
+            "QUJMRV9SRVNQENSGAxIiChxNU0dfRklTSElOR19UT0tFTl9WRVJJRllfUkVR",
+            "ENqGAxIjCh1NU0dfRklTSElOR19UT0tFTl9WRVJJRllfUkVTUBDbhgMSHwoZ",
+            "TVNHX0ZJU0hJTkdfSEVBUlRCRUFUX1JFURDchgMSIAoaTVNHX0ZJU0hJTkdf",
+            "SEVBUlRCRUFUX1JFU1AQ3YYDEiAKGk1TR19GSVNISU5HX1RBQkxFX1NOQVBT",
+            "SE9UEOSGAxIdChdNU0dfRklTSElOR19TRUFUX1VQREFURRDlhgMSIgocTVNH",
+            "X0ZJU0hJTkdfRklTSF9TUEFXTl9CQVRDSBDmhgMSGgoUTVNHX0ZJU0hJTkdf",
+            "RklSRV9SRVEQ54YDEiAKGk1TR19GSVNISU5HX0ZJUkVfQlJPQURDQVNUEOiG",
+            "AxIZChNNU0dfRklTSElOR19ISVRfUkVREOmGAxIjCh1NU0dfRklTSElOR19D",
+            "QVBUVVJFX0JST0FEQ0FTVBDqhgMSIwodTVNHX0ZJU0hJTkdfU1dJVENIX0NB",
+            "Tk5PTl9SRVEQ64YDEiAKGk1TR19GSVNISU5HX0NBU1RfU0tJTExfUkVREOyG",
+            "AxIhChtNU0dfRklTSElOR19TS0lMTF9CUk9BRENBU1QQ7YYDEh4KGE1TR19G",
+            "SVNISU5HX0VSUk9SX05PVElGWRDuhgMSGwoVTVNHX0ZJU0hJTkdfRU1PVEVf",
+            "UkVREO+GAxIhChtNU0dfRklTSElOR19FTU9URV9CUk9BRENBU1QQ8IYDEh8K",
+            "GU1TR19GSVNISU5HX0JPVU5UWV9OT1RJRlkQ8YYDEh0KF01TR19GSVNISU5H",
+            "X0JPU1NfU0VUVExFEPKGAxIdChdNU0dfRklTSElOR19CT1NTX0FUVEFDSxDz",
+            "hgMSHQoXTVNHX0ZJU0hJTkdfQk9ORF9VUERBVEUQ9IYDEh0KF01TR19GSVNI",
+            "SU5HX1NXT1JEX1JFQURZEPWGAxIgChpNU0dfRklTSElOR19GSVJFX1NXT1JE",
+            "X1JFURD2hgMSJgogTVNHX0ZJU0hJTkdfRklSRV9TV09SRF9CUk9BRENBU1QQ",
+            "94YDEiEKG01TR19GSVNISU5HX1NXT1JEX0JVUlNUX1JFURD4hgMSJwohTVNH",
+            "X0ZJU0hJTkdfU1dPUkRfQlVSU1RfQlJPQURDQVNUEPmGAxIfChlNU0dfRklT",
+            "SElOR19XSEVFTF9UUklHR0VSEPqGAxImCiBNU0dfRklTSElOR19SRURfUEFD",
+            "S0VUX0NMQUlNX1JFURD7hgMSJwohTVNHX0ZJU0hJTkdfUkVEX1BBQ0tFVF9D",
+            "TEFJTV9SRVNQEPyGAxIdChdNU0dfRklTSElOR19SQUNFX1VQREFURRD9hgMS",
+            "IwodTVNHX0ZJU0hJTkdfVE9VUk5BTUVOVF9VUERBVEUQ/oYDKqcBCg5GaXNo",
+            "U3BlY2lhbFRhZxIVChFGSVNIX1NQRUNJQUxfTk9ORRAAEiAKHEZJU0hfU1BF",
+            "Q0lBTF9DSEFJTl9MSUdIVE5JTkcQARIfChtGSVNIX1NQRUNJQUxfU0hPQ0tX",
+            "QVZFX0JPTUIQAhIdChlGSVNIX1NQRUNJQUxfR09MREVOX0xVQ0tZEAMSHAoY",
+            "RklTSF9TUEVDSUFMX1NXT1JEX0NSQVRFEAQqhAEKD0ZhY3Rpb25Cb25kVHlw",
+            "ZRIVChFGQUNUSU9OX0JPTkRfTk9ORRAAEh8KG0ZBQ1RJT05fQk9ORF9USFJF",
+            "RV9LSU5HRE9NUxABEhoKFkZBQ1RJT05fQk9ORF9MSUFOR1NIQU4QAhIdChlG",
+            "QUNUSU9OX0JPTkRfSk9VUk5FWV9XRVNUEAMqaAoORmlzaGluZ1NlYVpvbmUS",
+            "GAoUU0VBX1pPTkVfVU5TUEVDSUZJRUQQABIPCgtTRUFfU0hBTExPVxABEg0K",
+            "CVNFQV9DT1JBTBACEgwKCFNFQV9ERUVQEAMSDgoKU0VBX1BBTEFDRRAEKpAB",
+            "ChBGaXNoaW5nU2tpbGxUeXBlEhUKEVNLSUxMX1VOU1BFQ0lGSUVEEAASDQoJ",
+            "U0tJTExfSUNFEAESEQoNU0tJTExfVEhVTkRFUhACEhAKDFNLSUxMX0dBVEhF",
+            "UhADEg8KC1NLSUxMX1RSQUNLEAQSDwoLU0tJTExfR1VBUkQQBRIPCgtTS0lM",
+            "TF9TVVJHRRAGKq8BCg9Ub3VybmFtZW50UGhhc2USGQoVVE9VUk5BTUVOVF9Q",
+            "SEFTRV9OT05FEAASHQoZVE9VUk5BTUVOVF9QSEFTRV9JTl9ST1VORBABEiIK",
+            "HlRPVVJOQU1FTlRfUEhBU0VfUk9VTkRfQURWQU5DRRACEh8KG1RPVVJOQU1F",
+            "TlRfUEhBU0VfRUxJTUlOQVRFRBADEh0KGVRPVVJOQU1FTlRfUEhBU0VfRklO",
+            "SVNIRUQQBEI2WhlidXl1X2Zpc2hpbmcvcGI7ZmlzaGluZ3BiqgIYQnV5dUNs",
+            "aWVudC5Qcm90by5GaXNoaW5nYgZwcm90bzM="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
-          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::BuyuClient.Proto.Fishing.FishingMsgId), typeof(global::BuyuClient.Proto.Fishing.FishSpecialTag), typeof(global::BuyuClient.Proto.Fishing.FactionBondType), typeof(global::BuyuClient.Proto.Fishing.FishingSeaZone), typeof(global::BuyuClient.Proto.Fishing.FishingSkillType), }, null, new pbr::GeneratedClrTypeInfo[] {
+          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::BuyuClient.Proto.Fishing.FishingMsgId), typeof(global::BuyuClient.Proto.Fishing.FishSpecialTag), typeof(global::BuyuClient.Proto.Fishing.FactionBondType), typeof(global::BuyuClient.Proto.Fishing.FishingSeaZone), typeof(global::BuyuClient.Proto.Fishing.FishingSkillType), typeof(global::BuyuClient.Proto.Fishing.TournamentPhase), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.JoinSeaRequest), global::BuyuClient.Proto.Fishing.JoinSeaRequest.Parser, new[]{ "PlayerId", "DisplayName", "PortraitIndex", "SeaZone", "PreferredRoomId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.JoinSeaResponse), global::BuyuClient.Proto.Fishing.JoinSeaResponse.Parser, new[]{ "Code", "Error", "RoomId", "SeaZone", "SeatIndex", "BattleHost", "BattleTcpPort", "BattleWsPort", "TicketPayload", "TicketSignature", "TicketDeadlineSec" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingTokenVerifyRequest), global::BuyuClient.Proto.Fishing.FishingTokenVerifyRequest.Parser, new[]{ "RoomId", "PlayerId", "DisplayName", "PortraitIndex", "TicketPayload", "TicketSignature" }, null, null, null, null),
@@ -247,7 +270,7 @@ namespace BuyuClient.Proto.Fishing {
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingSeatInfo), global::BuyuClient.Proto.Fishing.FishingSeatInfo.Parser, new[]{ "SeatIndex", "PlayerId", "DisplayName", "PortraitIndex", "CannonId", "CannonBet", "Coins", "AimAngleDeg", "Online", "GuardUntilMs", "LockedFishId", "SpiritEnergy", "FeverUntilMs", "ComboCount", "CannonLevel", "SwordReady", "AvatarFrameId", "RoomThemeId", "TitleBadge" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishEntityInfo), global::BuyuClient.Proto.Fishing.FishEntityInfo.Parser, new[]{ "FishId", "SpeciesIndex", "ActorId", "PathId", "SpawnTimeMs", "DurationMs", "Multiplier", "IsBoss", "MaxHp", "CurHp", "StartX", "StartY", "CtrlX", "CtrlY", "EndX", "EndY", "IsBounty", "SpecialTag" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.TableBountyInfo), global::BuyuClient.Proto.Fishing.TableBountyInfo.Parser, new[]{ "BountyId", "TargetSpeciesIdx", "TargetActorId", "TargetName", "RewardShells", "RewardShards", "ExpiresAtMs", "WinnerPlayerId", "WinnerName" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingTableSnapshot), global::BuyuClient.Proto.Fishing.FishingTableSnapshot.Parser, new[]{ "RoomId", "SeaZone", "ServerTimeMs", "FrozenUntilMs", "MinBet", "MaxBet", "Seats", "Fishes", "ActiveBounty", "ActiveBond", "ActiveRace", "SharedRoomThemeId", "SharedRoomThemeOwner" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingTableSnapshot), global::BuyuClient.Proto.Fishing.FishingTableSnapshot.Parser, new[]{ "RoomId", "SeaZone", "ServerTimeMs", "FrozenUntilMs", "MinBet", "MaxBet", "Seats", "Fishes", "ActiveBounty", "ActiveBond", "ActiveRace", "SharedRoomThemeId", "SharedRoomThemeOwner", "ActiveTournament" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingSeatUpdate), global::BuyuClient.Proto.Fishing.FishingSeatUpdate.Parser, new[]{ "RoomId", "SeatIndex", "Occupied", "Seat", "ServerTimeMs" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishSpawnBatch), global::BuyuClient.Proto.Fishing.FishSpawnBatch.Parser, new[]{ "RoomId", "ServerTimeMs", "BossIncoming", "BossActorId", "FormationName", "Fishes" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingFireRequest), global::BuyuClient.Proto.Fishing.FishingFireRequest.Parser, new[]{ "ClientShotSeq", "AimAngleDeg", "TargetFishId" }, null, null, null, null),
@@ -279,7 +302,10 @@ namespace BuyuClient.Proto.Fishing {
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingRedPacketClaimRequest), global::BuyuClient.Proto.Fishing.FishingRedPacketClaimRequest.Parser, new[]{ "RedPacketId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingRedPacketClaimResponse), global::BuyuClient.Proto.Fishing.FishingRedPacketClaimResponse.Parser, new[]{ "RoomId", "RedPacketId", "Success", "Message", "ClaimerSeat", "ClaimerPlayerId", "ClaimerName", "RewardCoins", "PlayerCoins", "ServerTimeMs" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingRaceState), global::BuyuClient.Proto.Fishing.FishingRaceState.Parser, new[]{ "RaceId", "Active", "StartedAtMs", "EndsAtMs", "Scores", "LeaderSeatIndex", "WinnerPlayerId", "WinnerName", "WinnerBonusCoins", "WinnerShards" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingRaceBroadcast), global::BuyuClient.Proto.Fishing.FishingRaceBroadcast.Parser, new[]{ "RoomId", "Race", "Finished", "ServerTimeMs" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingRaceBroadcast), global::BuyuClient.Proto.Fishing.FishingRaceBroadcast.Parser, new[]{ "RoomId", "Race", "Finished", "ServerTimeMs" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.TournamentStandingEntry), global::BuyuClient.Proto.Fishing.TournamentStandingEntry.Parser, new[]{ "Rank", "SeatIndex", "PlayerId", "DisplayName", "PortraitIndex", "Score", "Qualified", "Eliminated", "RewardCoins", "RewardShards", "RewardShells", "RewardTierPts" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingTournamentState), global::BuyuClient.Proto.Fishing.FishingTournamentState.Parser, new[]{ "TournamentId", "CupId", "CupTitle", "RoundIndex", "TotalRounds", "RoundTitle", "SeaZone", "AdvanceCutoff", "RoundStartedMs", "RoundEndsMs", "Phase", "Headline", "Standings" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::BuyuClient.Proto.Fishing.FishingTournamentBroadcast), global::BuyuClient.Proto.Fishing.FishingTournamentBroadcast.Parser, new[]{ "RoomId", "Tournament", "ServerTimeMs" }, null, null, null, null)
           }));
     }
     #endregion
@@ -340,6 +366,7 @@ namespace BuyuClient.Proto.Fishing {
     [pbr::OriginalName("MSG_FISHING_RED_PACKET_CLAIM_REQ")] MsgFishingRedPacketClaimReq = 50043,
     [pbr::OriginalName("MSG_FISHING_RED_PACKET_CLAIM_RESP")] MsgFishingRedPacketClaimResp = 50044,
     [pbr::OriginalName("MSG_FISHING_RACE_UPDATE")] MsgFishingRaceUpdate = 50045,
+    [pbr::OriginalName("MSG_FISHING_TOURNAMENT_UPDATE")] MsgFishingTournamentUpdate = 50046,
   }
 
   public enum FishSpecialTag {
@@ -424,6 +451,26 @@ namespace BuyuClient.Proto.Fishing {
     /// skills/skill-surge   -> fx-surge
     /// </summary>
     [pbr::OriginalName("SKILL_SURGE")] SkillSurge = 6,
+  }
+
+  public enum TournamentPhase {
+    [pbr::OriginalName("TOURNAMENT_PHASE_NONE")] None = 0,
+    /// <summary>
+    /// Active timed round
+    /// </summary>
+    [pbr::OriginalName("TOURNAMENT_PHASE_IN_ROUND")] InRound = 1,
+    /// <summary>
+    /// Top-N qualified and escalated into next sea zone
+    /// </summary>
+    [pbr::OriginalName("TOURNAMENT_PHASE_ROUND_ADVANCE")] RoundAdvance = 2,
+    /// <summary>
+    /// Finished below advance cutoff; consolation reward granted
+    /// </summary>
+    [pbr::OriginalName("TOURNAMENT_PHASE_ELIMINATED")] Eliminated = 3,
+    /// <summary>
+    /// Final round podium settled &amp; permanent tier points awarded
+    /// </summary>
+    [pbr::OriginalName("TOURNAMENT_PHASE_FINISHED")] Finished = 4,
   }
 
   #endregion
@@ -4811,6 +4858,7 @@ namespace BuyuClient.Proto.Fishing {
       activeRace_ = other.activeRace_ != null ? other.activeRace_.Clone() : null;
       sharedRoomThemeId_ = other.sharedRoomThemeId_;
       sharedRoomThemeOwner_ = other.sharedRoomThemeOwner_;
+      activeTournament_ = other.activeTournament_ != null ? other.activeTournament_.Clone() : null;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -4977,6 +5025,21 @@ namespace BuyuClient.Proto.Fishing {
       }
     }
 
+    /// <summary>Field number for the "active_tournament" field.</summary>
+    public const int ActiveTournamentFieldNumber = 14;
+    private global::BuyuClient.Proto.Fishing.FishingTournamentState activeTournament_;
+    /// <summary>
+    /// Fair multi-round elimination tournament state (null/empty for casual rooms)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::BuyuClient.Proto.Fishing.FishingTournamentState ActiveTournament {
+      get { return activeTournament_; }
+      set {
+        activeTournament_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -5005,6 +5068,7 @@ namespace BuyuClient.Proto.Fishing {
       if (!object.Equals(ActiveRace, other.ActiveRace)) return false;
       if (SharedRoomThemeId != other.SharedRoomThemeId) return false;
       if (SharedRoomThemeOwner != other.SharedRoomThemeOwner) return false;
+      if (!object.Equals(ActiveTournament, other.ActiveTournament)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -5025,6 +5089,7 @@ namespace BuyuClient.Proto.Fishing {
       if (activeRace_ != null) hash ^= ActiveRace.GetHashCode();
       if (SharedRoomThemeId.Length != 0) hash ^= SharedRoomThemeId.GetHashCode();
       if (SharedRoomThemeOwner.Length != 0) hash ^= SharedRoomThemeOwner.GetHashCode();
+      if (activeTournament_ != null) hash ^= ActiveTournament.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -5089,6 +5154,10 @@ namespace BuyuClient.Proto.Fishing {
         output.WriteRawTag(106);
         output.WriteString(SharedRoomThemeOwner);
       }
+      if (activeTournament_ != null) {
+        output.WriteRawTag(114);
+        output.WriteMessage(ActiveTournament);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -5145,6 +5214,10 @@ namespace BuyuClient.Proto.Fishing {
         output.WriteRawTag(106);
         output.WriteString(SharedRoomThemeOwner);
       }
+      if (activeTournament_ != null) {
+        output.WriteRawTag(114);
+        output.WriteMessage(ActiveTournament);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -5189,6 +5262,9 @@ namespace BuyuClient.Proto.Fishing {
       }
       if (SharedRoomThemeOwner.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(SharedRoomThemeOwner);
+      }
+      if (activeTournament_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(ActiveTournament);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -5245,6 +5321,12 @@ namespace BuyuClient.Proto.Fishing {
       }
       if (other.SharedRoomThemeOwner.Length != 0) {
         SharedRoomThemeOwner = other.SharedRoomThemeOwner;
+      }
+      if (other.activeTournament_ != null) {
+        if (activeTournament_ == null) {
+          ActiveTournament = new global::BuyuClient.Proto.Fishing.FishingTournamentState();
+        }
+        ActiveTournament.MergeFrom(other.ActiveTournament);
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -5326,6 +5408,13 @@ namespace BuyuClient.Proto.Fishing {
             SharedRoomThemeOwner = input.ReadString();
             break;
           }
+          case 114: {
+            if (activeTournament_ == null) {
+              ActiveTournament = new global::BuyuClient.Proto.Fishing.FishingTournamentState();
+            }
+            input.ReadMessage(ActiveTournament);
+            break;
+          }
         }
       }
     #endif
@@ -5404,6 +5493,13 @@ namespace BuyuClient.Proto.Fishing {
           }
           case 106: {
             SharedRoomThemeOwner = input.ReadString();
+            break;
+          }
+          case 114: {
+            if (activeTournament_ == null) {
+              ActiveTournament = new global::BuyuClient.Proto.Fishing.FishingTournamentState();
+            }
+            input.ReadMessage(ActiveTournament);
             break;
           }
         }
@@ -17755,6 +17851,1535 @@ namespace BuyuClient.Proto.Fishing {
             break;
           }
           case 32: {
+            ServerTimeMs = input.ReadUInt64();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class TournamentStandingEntry : pb::IMessage<TournamentStandingEntry>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<TournamentStandingEntry> _parser = new pb::MessageParser<TournamentStandingEntry>(() => new TournamentStandingEntry());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<TournamentStandingEntry> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::BuyuClient.Proto.Fishing.FishingReflection.Descriptor.MessageTypes[42]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TournamentStandingEntry() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TournamentStandingEntry(TournamentStandingEntry other) : this() {
+      rank_ = other.rank_;
+      seatIndex_ = other.seatIndex_;
+      playerId_ = other.playerId_;
+      displayName_ = other.displayName_;
+      portraitIndex_ = other.portraitIndex_;
+      score_ = other.score_;
+      qualified_ = other.qualified_;
+      eliminated_ = other.eliminated_;
+      rewardCoins_ = other.rewardCoins_;
+      rewardShards_ = other.rewardShards_;
+      rewardShells_ = other.rewardShells_;
+      rewardTierPts_ = other.rewardTierPts_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TournamentStandingEntry Clone() {
+      return new TournamentStandingEntry(this);
+    }
+
+    /// <summary>Field number for the "rank" field.</summary>
+    public const int RankFieldNumber = 1;
+    private uint rank_;
+    /// <summary>
+    /// 1..4
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Rank {
+      get { return rank_; }
+      set {
+        rank_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "seat_index" field.</summary>
+    public const int SeatIndexFieldNumber = 2;
+    private uint seatIndex_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint SeatIndex {
+      get { return seatIndex_; }
+      set {
+        seatIndex_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "player_id" field.</summary>
+    public const int PlayerIdFieldNumber = 3;
+    private ulong playerId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong PlayerId {
+      get { return playerId_; }
+      set {
+        playerId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "display_name" field.</summary>
+    public const int DisplayNameFieldNumber = 4;
+    private string displayName_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string DisplayName {
+      get { return displayName_; }
+      set {
+        displayName_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "portrait_index" field.</summary>
+    public const int PortraitIndexFieldNumber = 5;
+    private uint portraitIndex_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint PortraitIndex {
+      get { return portraitIndex_; }
+      set {
+        portraitIndex_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "score" field.</summary>
+    public const int ScoreFieldNumber = 6;
+    private uint score_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Score {
+      get { return score_; }
+      set {
+        score_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "qualified" field.</summary>
+    public const int QualifiedFieldNumber = 7;
+    private bool qualified_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Qualified {
+      get { return qualified_; }
+      set {
+        qualified_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "eliminated" field.</summary>
+    public const int EliminatedFieldNumber = 8;
+    private bool eliminated_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Eliminated {
+      get { return eliminated_; }
+      set {
+        eliminated_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "reward_coins" field.</summary>
+    public const int RewardCoinsFieldNumber = 9;
+    private long rewardCoins_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public long RewardCoins {
+      get { return rewardCoins_; }
+      set {
+        rewardCoins_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "reward_shards" field.</summary>
+    public const int RewardShardsFieldNumber = 10;
+    private uint rewardShards_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RewardShards {
+      get { return rewardShards_; }
+      set {
+        rewardShards_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "reward_shells" field.</summary>
+    public const int RewardShellsFieldNumber = 11;
+    private uint rewardShells_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RewardShells {
+      get { return rewardShells_; }
+      set {
+        rewardShells_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "reward_tier_pts" field.</summary>
+    public const int RewardTierPtsFieldNumber = 12;
+    private uint rewardTierPts_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RewardTierPts {
+      get { return rewardTierPts_; }
+      set {
+        rewardTierPts_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as TournamentStandingEntry);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(TournamentStandingEntry other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Rank != other.Rank) return false;
+      if (SeatIndex != other.SeatIndex) return false;
+      if (PlayerId != other.PlayerId) return false;
+      if (DisplayName != other.DisplayName) return false;
+      if (PortraitIndex != other.PortraitIndex) return false;
+      if (Score != other.Score) return false;
+      if (Qualified != other.Qualified) return false;
+      if (Eliminated != other.Eliminated) return false;
+      if (RewardCoins != other.RewardCoins) return false;
+      if (RewardShards != other.RewardShards) return false;
+      if (RewardShells != other.RewardShells) return false;
+      if (RewardTierPts != other.RewardTierPts) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Rank != 0) hash ^= Rank.GetHashCode();
+      if (SeatIndex != 0) hash ^= SeatIndex.GetHashCode();
+      if (PlayerId != 0UL) hash ^= PlayerId.GetHashCode();
+      if (DisplayName.Length != 0) hash ^= DisplayName.GetHashCode();
+      if (PortraitIndex != 0) hash ^= PortraitIndex.GetHashCode();
+      if (Score != 0) hash ^= Score.GetHashCode();
+      if (Qualified != false) hash ^= Qualified.GetHashCode();
+      if (Eliminated != false) hash ^= Eliminated.GetHashCode();
+      if (RewardCoins != 0L) hash ^= RewardCoins.GetHashCode();
+      if (RewardShards != 0) hash ^= RewardShards.GetHashCode();
+      if (RewardShells != 0) hash ^= RewardShells.GetHashCode();
+      if (RewardTierPts != 0) hash ^= RewardTierPts.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Rank != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(Rank);
+      }
+      if (SeatIndex != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(SeatIndex);
+      }
+      if (PlayerId != 0UL) {
+        output.WriteRawTag(24);
+        output.WriteUInt64(PlayerId);
+      }
+      if (DisplayName.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(DisplayName);
+      }
+      if (PortraitIndex != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(PortraitIndex);
+      }
+      if (Score != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(Score);
+      }
+      if (Qualified != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(Qualified);
+      }
+      if (Eliminated != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(Eliminated);
+      }
+      if (RewardCoins != 0L) {
+        output.WriteRawTag(72);
+        output.WriteInt64(RewardCoins);
+      }
+      if (RewardShards != 0) {
+        output.WriteRawTag(80);
+        output.WriteUInt32(RewardShards);
+      }
+      if (RewardShells != 0) {
+        output.WriteRawTag(88);
+        output.WriteUInt32(RewardShells);
+      }
+      if (RewardTierPts != 0) {
+        output.WriteRawTag(96);
+        output.WriteUInt32(RewardTierPts);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Rank != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(Rank);
+      }
+      if (SeatIndex != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(SeatIndex);
+      }
+      if (PlayerId != 0UL) {
+        output.WriteRawTag(24);
+        output.WriteUInt64(PlayerId);
+      }
+      if (DisplayName.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(DisplayName);
+      }
+      if (PortraitIndex != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(PortraitIndex);
+      }
+      if (Score != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(Score);
+      }
+      if (Qualified != false) {
+        output.WriteRawTag(56);
+        output.WriteBool(Qualified);
+      }
+      if (Eliminated != false) {
+        output.WriteRawTag(64);
+        output.WriteBool(Eliminated);
+      }
+      if (RewardCoins != 0L) {
+        output.WriteRawTag(72);
+        output.WriteInt64(RewardCoins);
+      }
+      if (RewardShards != 0) {
+        output.WriteRawTag(80);
+        output.WriteUInt32(RewardShards);
+      }
+      if (RewardShells != 0) {
+        output.WriteRawTag(88);
+        output.WriteUInt32(RewardShells);
+      }
+      if (RewardTierPts != 0) {
+        output.WriteRawTag(96);
+        output.WriteUInt32(RewardTierPts);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Rank != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Rank);
+      }
+      if (SeatIndex != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(SeatIndex);
+      }
+      if (PlayerId != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(PlayerId);
+      }
+      if (DisplayName.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(DisplayName);
+      }
+      if (PortraitIndex != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(PortraitIndex);
+      }
+      if (Score != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Score);
+      }
+      if (Qualified != false) {
+        size += 1 + 1;
+      }
+      if (Eliminated != false) {
+        size += 1 + 1;
+      }
+      if (RewardCoins != 0L) {
+        size += 1 + pb::CodedOutputStream.ComputeInt64Size(RewardCoins);
+      }
+      if (RewardShards != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RewardShards);
+      }
+      if (RewardShells != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RewardShells);
+      }
+      if (RewardTierPts != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RewardTierPts);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(TournamentStandingEntry other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Rank != 0) {
+        Rank = other.Rank;
+      }
+      if (other.SeatIndex != 0) {
+        SeatIndex = other.SeatIndex;
+      }
+      if (other.PlayerId != 0UL) {
+        PlayerId = other.PlayerId;
+      }
+      if (other.DisplayName.Length != 0) {
+        DisplayName = other.DisplayName;
+      }
+      if (other.PortraitIndex != 0) {
+        PortraitIndex = other.PortraitIndex;
+      }
+      if (other.Score != 0) {
+        Score = other.Score;
+      }
+      if (other.Qualified != false) {
+        Qualified = other.Qualified;
+      }
+      if (other.Eliminated != false) {
+        Eliminated = other.Eliminated;
+      }
+      if (other.RewardCoins != 0L) {
+        RewardCoins = other.RewardCoins;
+      }
+      if (other.RewardShards != 0) {
+        RewardShards = other.RewardShards;
+      }
+      if (other.RewardShells != 0) {
+        RewardShells = other.RewardShells;
+      }
+      if (other.RewardTierPts != 0) {
+        RewardTierPts = other.RewardTierPts;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Rank = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            SeatIndex = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            PlayerId = input.ReadUInt64();
+            break;
+          }
+          case 34: {
+            DisplayName = input.ReadString();
+            break;
+          }
+          case 40: {
+            PortraitIndex = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            Score = input.ReadUInt32();
+            break;
+          }
+          case 56: {
+            Qualified = input.ReadBool();
+            break;
+          }
+          case 64: {
+            Eliminated = input.ReadBool();
+            break;
+          }
+          case 72: {
+            RewardCoins = input.ReadInt64();
+            break;
+          }
+          case 80: {
+            RewardShards = input.ReadUInt32();
+            break;
+          }
+          case 88: {
+            RewardShells = input.ReadUInt32();
+            break;
+          }
+          case 96: {
+            RewardTierPts = input.ReadUInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Rank = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            SeatIndex = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            PlayerId = input.ReadUInt64();
+            break;
+          }
+          case 34: {
+            DisplayName = input.ReadString();
+            break;
+          }
+          case 40: {
+            PortraitIndex = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            Score = input.ReadUInt32();
+            break;
+          }
+          case 56: {
+            Qualified = input.ReadBool();
+            break;
+          }
+          case 64: {
+            Eliminated = input.ReadBool();
+            break;
+          }
+          case 72: {
+            RewardCoins = input.ReadInt64();
+            break;
+          }
+          case 80: {
+            RewardShards = input.ReadUInt32();
+            break;
+          }
+          case 88: {
+            RewardShells = input.ReadUInt32();
+            break;
+          }
+          case 96: {
+            RewardTierPts = input.ReadUInt32();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class FishingTournamentState : pb::IMessage<FishingTournamentState>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<FishingTournamentState> _parser = new pb::MessageParser<FishingTournamentState>(() => new FishingTournamentState());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<FishingTournamentState> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::BuyuClient.Proto.Fishing.FishingReflection.Descriptor.MessageTypes[43]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public FishingTournamentState() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public FishingTournamentState(FishingTournamentState other) : this() {
+      tournamentId_ = other.tournamentId_;
+      cupId_ = other.cupId_;
+      cupTitle_ = other.cupTitle_;
+      roundIndex_ = other.roundIndex_;
+      totalRounds_ = other.totalRounds_;
+      roundTitle_ = other.roundTitle_;
+      seaZone_ = other.seaZone_;
+      advanceCutoff_ = other.advanceCutoff_;
+      roundStartedMs_ = other.roundStartedMs_;
+      roundEndsMs_ = other.roundEndsMs_;
+      phase_ = other.phase_;
+      headline_ = other.headline_;
+      standings_ = other.standings_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public FishingTournamentState Clone() {
+      return new FishingTournamentState(this);
+    }
+
+    /// <summary>Field number for the "tournament_id" field.</summary>
+    public const int TournamentIdFieldNumber = 1;
+    private ulong tournamentId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong TournamentId {
+      get { return tournamentId_; }
+      set {
+        tournamentId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "cup_id" field.</summary>
+    public const int CupIdFieldNumber = 2;
+    private string cupId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string CupId {
+      get { return cupId_; }
+      set {
+        cupId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "cup_title" field.</summary>
+    public const int CupTitleFieldNumber = 3;
+    private string cupTitle_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string CupTitle {
+      get { return cupTitle_; }
+      set {
+        cupTitle_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "round_index" field.</summary>
+    public const int RoundIndexFieldNumber = 4;
+    private uint roundIndex_;
+    /// <summary>
+    /// 1..total_rounds
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RoundIndex {
+      get { return roundIndex_; }
+      set {
+        roundIndex_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "total_rounds" field.</summary>
+    public const int TotalRoundsFieldNumber = 5;
+    private uint totalRounds_;
+    /// <summary>
+    /// 3
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint TotalRounds {
+      get { return totalRounds_; }
+      set {
+        totalRounds_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "round_title" field.</summary>
+    public const int RoundTitleFieldNumber = 6;
+    private string roundTitle_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RoundTitle {
+      get { return roundTitle_; }
+      set {
+        roundTitle_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "sea_zone" field.</summary>
+    public const int SeaZoneFieldNumber = 7;
+    private global::BuyuClient.Proto.Fishing.FishingSeaZone seaZone_ = global::BuyuClient.Proto.Fishing.FishingSeaZone.SeaZoneUnspecified;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::BuyuClient.Proto.Fishing.FishingSeaZone SeaZone {
+      get { return seaZone_; }
+      set {
+        seaZone_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "advance_cutoff" field.</summary>
+    public const int AdvanceCutoffFieldNumber = 8;
+    private uint advanceCutoff_;
+    /// <summary>
+    /// Top K advance (2 for rounds 1-2, 1 for final champion)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint AdvanceCutoff {
+      get { return advanceCutoff_; }
+      set {
+        advanceCutoff_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "round_started_ms" field.</summary>
+    public const int RoundStartedMsFieldNumber = 9;
+    private ulong roundStartedMs_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong RoundStartedMs {
+      get { return roundStartedMs_; }
+      set {
+        roundStartedMs_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "round_ends_ms" field.</summary>
+    public const int RoundEndsMsFieldNumber = 10;
+    private ulong roundEndsMs_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong RoundEndsMs {
+      get { return roundEndsMs_; }
+      set {
+        roundEndsMs_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "phase" field.</summary>
+    public const int PhaseFieldNumber = 11;
+    private global::BuyuClient.Proto.Fishing.TournamentPhase phase_ = global::BuyuClient.Proto.Fishing.TournamentPhase.None;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::BuyuClient.Proto.Fishing.TournamentPhase Phase {
+      get { return phase_; }
+      set {
+        phase_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "headline" field.</summary>
+    public const int HeadlineFieldNumber = 12;
+    private string headline_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Headline {
+      get { return headline_; }
+      set {
+        headline_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "standings" field.</summary>
+    public const int StandingsFieldNumber = 13;
+    private static readonly pb::FieldCodec<global::BuyuClient.Proto.Fishing.TournamentStandingEntry> _repeated_standings_codec
+        = pb::FieldCodec.ForMessage(106, global::BuyuClient.Proto.Fishing.TournamentStandingEntry.Parser);
+    private readonly pbc::RepeatedField<global::BuyuClient.Proto.Fishing.TournamentStandingEntry> standings_ = new pbc::RepeatedField<global::BuyuClient.Proto.Fishing.TournamentStandingEntry>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::BuyuClient.Proto.Fishing.TournamentStandingEntry> Standings {
+      get { return standings_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as FishingTournamentState);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(FishingTournamentState other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (TournamentId != other.TournamentId) return false;
+      if (CupId != other.CupId) return false;
+      if (CupTitle != other.CupTitle) return false;
+      if (RoundIndex != other.RoundIndex) return false;
+      if (TotalRounds != other.TotalRounds) return false;
+      if (RoundTitle != other.RoundTitle) return false;
+      if (SeaZone != other.SeaZone) return false;
+      if (AdvanceCutoff != other.AdvanceCutoff) return false;
+      if (RoundStartedMs != other.RoundStartedMs) return false;
+      if (RoundEndsMs != other.RoundEndsMs) return false;
+      if (Phase != other.Phase) return false;
+      if (Headline != other.Headline) return false;
+      if(!standings_.Equals(other.standings_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (TournamentId != 0UL) hash ^= TournamentId.GetHashCode();
+      if (CupId.Length != 0) hash ^= CupId.GetHashCode();
+      if (CupTitle.Length != 0) hash ^= CupTitle.GetHashCode();
+      if (RoundIndex != 0) hash ^= RoundIndex.GetHashCode();
+      if (TotalRounds != 0) hash ^= TotalRounds.GetHashCode();
+      if (RoundTitle.Length != 0) hash ^= RoundTitle.GetHashCode();
+      if (SeaZone != global::BuyuClient.Proto.Fishing.FishingSeaZone.SeaZoneUnspecified) hash ^= SeaZone.GetHashCode();
+      if (AdvanceCutoff != 0) hash ^= AdvanceCutoff.GetHashCode();
+      if (RoundStartedMs != 0UL) hash ^= RoundStartedMs.GetHashCode();
+      if (RoundEndsMs != 0UL) hash ^= RoundEndsMs.GetHashCode();
+      if (Phase != global::BuyuClient.Proto.Fishing.TournamentPhase.None) hash ^= Phase.GetHashCode();
+      if (Headline.Length != 0) hash ^= Headline.GetHashCode();
+      hash ^= standings_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (TournamentId != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(TournamentId);
+      }
+      if (CupId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(CupId);
+      }
+      if (CupTitle.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(CupTitle);
+      }
+      if (RoundIndex != 0) {
+        output.WriteRawTag(32);
+        output.WriteUInt32(RoundIndex);
+      }
+      if (TotalRounds != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(TotalRounds);
+      }
+      if (RoundTitle.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(RoundTitle);
+      }
+      if (SeaZone != global::BuyuClient.Proto.Fishing.FishingSeaZone.SeaZoneUnspecified) {
+        output.WriteRawTag(56);
+        output.WriteEnum((int) SeaZone);
+      }
+      if (AdvanceCutoff != 0) {
+        output.WriteRawTag(64);
+        output.WriteUInt32(AdvanceCutoff);
+      }
+      if (RoundStartedMs != 0UL) {
+        output.WriteRawTag(72);
+        output.WriteUInt64(RoundStartedMs);
+      }
+      if (RoundEndsMs != 0UL) {
+        output.WriteRawTag(80);
+        output.WriteUInt64(RoundEndsMs);
+      }
+      if (Phase != global::BuyuClient.Proto.Fishing.TournamentPhase.None) {
+        output.WriteRawTag(88);
+        output.WriteEnum((int) Phase);
+      }
+      if (Headline.Length != 0) {
+        output.WriteRawTag(98);
+        output.WriteString(Headline);
+      }
+      standings_.WriteTo(output, _repeated_standings_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (TournamentId != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(TournamentId);
+      }
+      if (CupId.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(CupId);
+      }
+      if (CupTitle.Length != 0) {
+        output.WriteRawTag(26);
+        output.WriteString(CupTitle);
+      }
+      if (RoundIndex != 0) {
+        output.WriteRawTag(32);
+        output.WriteUInt32(RoundIndex);
+      }
+      if (TotalRounds != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(TotalRounds);
+      }
+      if (RoundTitle.Length != 0) {
+        output.WriteRawTag(50);
+        output.WriteString(RoundTitle);
+      }
+      if (SeaZone != global::BuyuClient.Proto.Fishing.FishingSeaZone.SeaZoneUnspecified) {
+        output.WriteRawTag(56);
+        output.WriteEnum((int) SeaZone);
+      }
+      if (AdvanceCutoff != 0) {
+        output.WriteRawTag(64);
+        output.WriteUInt32(AdvanceCutoff);
+      }
+      if (RoundStartedMs != 0UL) {
+        output.WriteRawTag(72);
+        output.WriteUInt64(RoundStartedMs);
+      }
+      if (RoundEndsMs != 0UL) {
+        output.WriteRawTag(80);
+        output.WriteUInt64(RoundEndsMs);
+      }
+      if (Phase != global::BuyuClient.Proto.Fishing.TournamentPhase.None) {
+        output.WriteRawTag(88);
+        output.WriteEnum((int) Phase);
+      }
+      if (Headline.Length != 0) {
+        output.WriteRawTag(98);
+        output.WriteString(Headline);
+      }
+      standings_.WriteTo(ref output, _repeated_standings_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (TournamentId != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(TournamentId);
+      }
+      if (CupId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(CupId);
+      }
+      if (CupTitle.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(CupTitle);
+      }
+      if (RoundIndex != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RoundIndex);
+      }
+      if (TotalRounds != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(TotalRounds);
+      }
+      if (RoundTitle.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RoundTitle);
+      }
+      if (SeaZone != global::BuyuClient.Proto.Fishing.FishingSeaZone.SeaZoneUnspecified) {
+        size += 1 + pb::CodedOutputStream.ComputeEnumSize((int) SeaZone);
+      }
+      if (AdvanceCutoff != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(AdvanceCutoff);
+      }
+      if (RoundStartedMs != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(RoundStartedMs);
+      }
+      if (RoundEndsMs != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(RoundEndsMs);
+      }
+      if (Phase != global::BuyuClient.Proto.Fishing.TournamentPhase.None) {
+        size += 1 + pb::CodedOutputStream.ComputeEnumSize((int) Phase);
+      }
+      if (Headline.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Headline);
+      }
+      size += standings_.CalculateSize(_repeated_standings_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(FishingTournamentState other) {
+      if (other == null) {
+        return;
+      }
+      if (other.TournamentId != 0UL) {
+        TournamentId = other.TournamentId;
+      }
+      if (other.CupId.Length != 0) {
+        CupId = other.CupId;
+      }
+      if (other.CupTitle.Length != 0) {
+        CupTitle = other.CupTitle;
+      }
+      if (other.RoundIndex != 0) {
+        RoundIndex = other.RoundIndex;
+      }
+      if (other.TotalRounds != 0) {
+        TotalRounds = other.TotalRounds;
+      }
+      if (other.RoundTitle.Length != 0) {
+        RoundTitle = other.RoundTitle;
+      }
+      if (other.SeaZone != global::BuyuClient.Proto.Fishing.FishingSeaZone.SeaZoneUnspecified) {
+        SeaZone = other.SeaZone;
+      }
+      if (other.AdvanceCutoff != 0) {
+        AdvanceCutoff = other.AdvanceCutoff;
+      }
+      if (other.RoundStartedMs != 0UL) {
+        RoundStartedMs = other.RoundStartedMs;
+      }
+      if (other.RoundEndsMs != 0UL) {
+        RoundEndsMs = other.RoundEndsMs;
+      }
+      if (other.Phase != global::BuyuClient.Proto.Fishing.TournamentPhase.None) {
+        Phase = other.Phase;
+      }
+      if (other.Headline.Length != 0) {
+        Headline = other.Headline;
+      }
+      standings_.Add(other.standings_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            TournamentId = input.ReadUInt64();
+            break;
+          }
+          case 18: {
+            CupId = input.ReadString();
+            break;
+          }
+          case 26: {
+            CupTitle = input.ReadString();
+            break;
+          }
+          case 32: {
+            RoundIndex = input.ReadUInt32();
+            break;
+          }
+          case 40: {
+            TotalRounds = input.ReadUInt32();
+            break;
+          }
+          case 50: {
+            RoundTitle = input.ReadString();
+            break;
+          }
+          case 56: {
+            SeaZone = (global::BuyuClient.Proto.Fishing.FishingSeaZone) input.ReadEnum();
+            break;
+          }
+          case 64: {
+            AdvanceCutoff = input.ReadUInt32();
+            break;
+          }
+          case 72: {
+            RoundStartedMs = input.ReadUInt64();
+            break;
+          }
+          case 80: {
+            RoundEndsMs = input.ReadUInt64();
+            break;
+          }
+          case 88: {
+            Phase = (global::BuyuClient.Proto.Fishing.TournamentPhase) input.ReadEnum();
+            break;
+          }
+          case 98: {
+            Headline = input.ReadString();
+            break;
+          }
+          case 106: {
+            standings_.AddEntriesFrom(input, _repeated_standings_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            TournamentId = input.ReadUInt64();
+            break;
+          }
+          case 18: {
+            CupId = input.ReadString();
+            break;
+          }
+          case 26: {
+            CupTitle = input.ReadString();
+            break;
+          }
+          case 32: {
+            RoundIndex = input.ReadUInt32();
+            break;
+          }
+          case 40: {
+            TotalRounds = input.ReadUInt32();
+            break;
+          }
+          case 50: {
+            RoundTitle = input.ReadString();
+            break;
+          }
+          case 56: {
+            SeaZone = (global::BuyuClient.Proto.Fishing.FishingSeaZone) input.ReadEnum();
+            break;
+          }
+          case 64: {
+            AdvanceCutoff = input.ReadUInt32();
+            break;
+          }
+          case 72: {
+            RoundStartedMs = input.ReadUInt64();
+            break;
+          }
+          case 80: {
+            RoundEndsMs = input.ReadUInt64();
+            break;
+          }
+          case 88: {
+            Phase = (global::BuyuClient.Proto.Fishing.TournamentPhase) input.ReadEnum();
+            break;
+          }
+          case 98: {
+            Headline = input.ReadString();
+            break;
+          }
+          case 106: {
+            standings_.AddEntriesFrom(ref input, _repeated_standings_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
+  public sealed partial class FishingTournamentBroadcast : pb::IMessage<FishingTournamentBroadcast>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<FishingTournamentBroadcast> _parser = new pb::MessageParser<FishingTournamentBroadcast>(() => new FishingTournamentBroadcast());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<FishingTournamentBroadcast> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::BuyuClient.Proto.Fishing.FishingReflection.Descriptor.MessageTypes[44]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public FishingTournamentBroadcast() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public FishingTournamentBroadcast(FishingTournamentBroadcast other) : this() {
+      roomId_ = other.roomId_;
+      tournament_ = other.tournament_ != null ? other.tournament_.Clone() : null;
+      serverTimeMs_ = other.serverTimeMs_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public FishingTournamentBroadcast Clone() {
+      return new FishingTournamentBroadcast(this);
+    }
+
+    /// <summary>Field number for the "room_id" field.</summary>
+    public const int RoomIdFieldNumber = 1;
+    private ulong roomId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong RoomId {
+      get { return roomId_; }
+      set {
+        roomId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "tournament" field.</summary>
+    public const int TournamentFieldNumber = 2;
+    private global::BuyuClient.Proto.Fishing.FishingTournamentState tournament_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::BuyuClient.Proto.Fishing.FishingTournamentState Tournament {
+      get { return tournament_; }
+      set {
+        tournament_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "server_time_ms" field.</summary>
+    public const int ServerTimeMsFieldNumber = 3;
+    private ulong serverTimeMs_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong ServerTimeMs {
+      get { return serverTimeMs_; }
+      set {
+        serverTimeMs_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as FishingTournamentBroadcast);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(FishingTournamentBroadcast other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RoomId != other.RoomId) return false;
+      if (!object.Equals(Tournament, other.Tournament)) return false;
+      if (ServerTimeMs != other.ServerTimeMs) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RoomId != 0UL) hash ^= RoomId.GetHashCode();
+      if (tournament_ != null) hash ^= Tournament.GetHashCode();
+      if (ServerTimeMs != 0UL) hash ^= ServerTimeMs.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RoomId != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(RoomId);
+      }
+      if (tournament_ != null) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Tournament);
+      }
+      if (ServerTimeMs != 0UL) {
+        output.WriteRawTag(24);
+        output.WriteUInt64(ServerTimeMs);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RoomId != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(RoomId);
+      }
+      if (tournament_ != null) {
+        output.WriteRawTag(18);
+        output.WriteMessage(Tournament);
+      }
+      if (ServerTimeMs != 0UL) {
+        output.WriteRawTag(24);
+        output.WriteUInt64(ServerTimeMs);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RoomId != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(RoomId);
+      }
+      if (tournament_ != null) {
+        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Tournament);
+      }
+      if (ServerTimeMs != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(ServerTimeMs);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(FishingTournamentBroadcast other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RoomId != 0UL) {
+        RoomId = other.RoomId;
+      }
+      if (other.tournament_ != null) {
+        if (tournament_ == null) {
+          Tournament = new global::BuyuClient.Proto.Fishing.FishingTournamentState();
+        }
+        Tournament.MergeFrom(other.Tournament);
+      }
+      if (other.ServerTimeMs != 0UL) {
+        ServerTimeMs = other.ServerTimeMs;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            RoomId = input.ReadUInt64();
+            break;
+          }
+          case 18: {
+            if (tournament_ == null) {
+              Tournament = new global::BuyuClient.Proto.Fishing.FishingTournamentState();
+            }
+            input.ReadMessage(Tournament);
+            break;
+          }
+          case 24: {
+            ServerTimeMs = input.ReadUInt64();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+      if ((tag & 7) == 4) {
+        // Abort on any end group tag.
+        return;
+      }
+      switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            RoomId = input.ReadUInt64();
+            break;
+          }
+          case 18: {
+            if (tournament_ == null) {
+              Tournament = new global::BuyuClient.Proto.Fishing.FishingTournamentState();
+            }
+            input.ReadMessage(Tournament);
+            break;
+          }
+          case 24: {
             ServerTimeMs = input.ReadUInt64();
             break;
           }
