@@ -1168,7 +1168,38 @@ namespace BuyuClient.Fishing
                     var err = FishingErrorNotify.Parser.ParseFrom(frame.Payload);
                     SetStatus($"服务端提示：{err.Message}");
                     if (err.Code == 4001)
-                        BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "灵币不足", err.Message, () => _panels.OpenBagPanel(), "打开背包");
+                    {
+                        if (_localCoins < 500)
+                        {
+                            BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "仙港灵泉救济金",
+                                "灵币不足以继续开炮！可立即免费领取【灵泉救济金 +3,000 灵币】（每日限 3 次），助你继续畅玩！",
+                                () =>
+                                {
+                                    StartCoroutine(_metaApi.ClaimDailyRelief(devPlayerId, r =>
+                                    {
+                                        if (r != null && r.code == 0 && r.profile != null)
+                                        {
+                                            ApplyProfileDto(r.profile);
+                                            _audio?.PlayCoin();
+                                            BuyuUiToolkit.ShowRewardPopup(_overlayRoot, _catalog, "灵泉救济已到账", r.message ?? "已免费领取 +3,000 灵币！");
+                                        }
+                                        else
+                                        {
+                                            SetStatus(r?.error ?? "今日救济金已领完，请打开背包使用钱袋或降低炮倍");
+                                            _panels.OpenBagPanel();
+                                        }
+                                    }, e =>
+                                    {
+                                        SetStatus($"领取救济金失败 ({e})");
+                                        _panels.OpenBagPanel();
+                                    }));
+                                }, "免费领 +3000");
+                        }
+                        else
+                        {
+                            BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "灵币不足", err.Message, () => _panels.OpenBagPanel(), "打开背包");
+                        }
+                    }
                     break;
                 }
             }

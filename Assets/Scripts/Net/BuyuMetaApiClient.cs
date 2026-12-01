@@ -122,6 +122,7 @@ namespace BuyuClient.Net
         public uint skill_casts;
         public long biggest_catch;
         public int signin_days_done;
+        public int relief_claims_today;
         public List<CannonStateDto> cannons = new();
         public Dictionary<string, uint> bag = new();
         public Dictionary<uint, EncyclopediaEntryDto> encyclopedia = new();
@@ -138,6 +139,8 @@ namespace BuyuClient.Net
         public int code;
         public string error;
         public string message;
+        public long granted_coins;
+        public int remaining_today;
         public PlayerProfileDto profile;
         public List<ShopItemDto> shop;
     }
@@ -175,6 +178,9 @@ namespace BuyuClient.Net
 
         public IEnumerator UpdateProfile(ulong playerId, string displayName, uint portraitIndex, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/player/profile", new { player_id = playerId, display_name = displayName, portrait_index = portraitIndex }, onOk, onError);
+
+        public IEnumerator ClaimDailyRelief(ulong playerId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/player/relief", new { player_id = playerId }, onOk, onError);
 
         public IEnumerator UnlockCannon(ulong playerId, uint cannonId, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/cannon/unlock", new { player_id = playerId, cannon_id = cannonId }, onOk, onError);

@@ -344,7 +344,8 @@ namespace BuyuClient.UI
         {
             OpenWindow("仙渔背包", true, out var body);
             var prof = _getProfile();
-            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            bool showRelief = prof.coins < 500;
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, showRelief ? 0.14f : 0f), Vector2.one, Vector2.zero, Vector2.zero);
 
             var items = new (string key, string title, string icon, bool usable)[]
             {
@@ -396,6 +397,19 @@ namespace BuyuClient.UI
             }
             if (!any)
                 BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/chest", "背包空空如也，快去渔场捕鱼和领签到吧！");
+
+            if (showRelief)
+            {
+                int rem = Math.Max(0, 3 - prof.relief_claims_today);
+                var reliefBtn = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary",
+                    rem > 0 ? $"领取免费灵泉救济金 +3,000（今日剩 {rem} 次）" : "今日免费救济金已领完",
+                    new Vector2(0.5f, 0.06f), Vector2.zero, () =>
+                    {
+                        _host.StartCoroutine(_metaApi.ClaimDailyRelief(prof.player_id, r =>
+                            HandleProfileReply(r, r?.message ?? "已领取 +3,000 救济灵币！", OpenBagPanel), e => _toast(e)));
+                    }, 0.80f);
+                reliefBtn.Interactable = rem > 0;
+            }
         }
 
         // ==================== 13-tasks + 14-achievements ====================
