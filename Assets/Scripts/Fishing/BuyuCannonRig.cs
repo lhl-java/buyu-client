@@ -34,6 +34,7 @@ namespace BuyuClient.Fishing
         private Image _selfHalo;
         private GameObject _selfBadgeRoot;
         private Image _seatBadgeBg;
+        private Image _portraitFrameImage;
         private Image _portraitImage;
         private Image _abilityBadge;
         private Image _raceCrownBadge;
@@ -145,28 +146,28 @@ namespace BuyuClient.Fishing
             plateRt.anchoredPosition = new Vector2(sideSign * 172f, 0f);
             plateRt.sizeDelta = new Vector2(224f, 78f);
 
-            var portraitFrame = CreateImage(plateRt, "PortraitFrame", new Vector2(0f, 0.5f));
-            portraitFrame.sprite = catalog.LoadSprite("ui/panels/portrait-frame");
-            portraitFrame.rectTransform.anchoredPosition = new Vector2(36f, 0f);
-            portraitFrame.rectTransform.sizeDelta = new Vector2(60f, 60f);
+            _portraitFrameImage = CreateImage(plateRt, "PortraitFrame", new Vector2(0f, 0.5f));
+            _portraitFrameImage.sprite = catalog.LoadSprite("ui/panels/portrait-frame");
+            _portraitFrameImage.rectTransform.anchoredPosition = new Vector2(36f, 0f);
+            _portraitFrameImage.rectTransform.sizeDelta = new Vector2(60f, 60f);
 
-            _portraitImage = CreateImage(portraitFrame.rectTransform, "Portrait", new Vector2(0.5f, 0.5f));
+            _portraitImage = CreateImage(_portraitFrameImage.rectTransform, "Portrait", new Vector2(0.5f, 0.5f));
             _portraitImage.preserveAspect = true;
             _portraitImage.rectTransform.sizeDelta = new Vector2(52f, 52f);
 
             // 15. Teammate disconnected & host-leader badges
-            _disconnectedBadge = CreateImage(portraitFrame.rectTransform, "DisconnectedBadge", new Vector2(1f, 0f));
+            _disconnectedBadge = CreateImage(_portraitFrameImage.rectTransform, "DisconnectedBadge", new Vector2(1f, 0f));
             _disconnectedBadge.sprite = catalog.LoadSprite(BuyuArtCatalog.IconDisconnected);
             _disconnectedBadge.rectTransform.sizeDelta = new Vector2(28f, 28f);
             _disconnectedBadge.gameObject.SetActive(false);
 
-            _hostLeaderBadge = CreateImage(portraitFrame.rectTransform, "HostLeaderBadge", new Vector2(0f, 1f));
+            _hostLeaderBadge = CreateImage(_portraitFrameImage.rectTransform, "HostLeaderBadge", new Vector2(0f, 1f));
             _hostLeaderBadge.sprite = catalog.LoadSprite(BuyuArtCatalog.IconHostLeader);
             _hostLeaderBadge.rectTransform.sizeDelta = new Vector2(30f, 30f);
             _hostLeaderBadge.gameObject.SetActive(false);
 
             // Multiplayer-v3: 60s Fishing Race #1 Leader Crown (256x256, displaySize 56x56, avatarAttachPoint [128, 183])
-            _raceCrownBadge = CreateImage(portraitFrame.rectTransform, "FishingRaceCrown", new Vector2(0.5f, 1f));
+            _raceCrownBadge = CreateImage(_portraitFrameImage.rectTransform, "FishingRaceCrown", new Vector2(0.5f, 1f));
             _raceCrownBadge.sprite = catalog.LoadSprite(BuyuArtCatalog.RaceCrown);
             _raceCrownBadge.preserveAspect = true;
             _raceCrownBadge.rectTransform.pivot = new Vector2(0.5f, 1f - 183f / 256f);
@@ -233,7 +234,9 @@ namespace BuyuClient.Fishing
             float aimAngleDeg,
             bool isLocal,
             bool online,
-            ulong guardUntilMs)
+            ulong guardUntilMs,
+            string avatarFrameId = null,
+            string titleBadge = null)
         {
             IsOccupied = true;
             IsLocalSeat = isLocal;
@@ -246,6 +249,13 @@ namespace BuyuClient.Fishing
             if (CannonId != cannonId || _cannonBarrel.sprite == null)
                 ApplyCannonArt(cannonId);
 
+            if (_portraitFrameImage != null)
+            {
+                string frameAssetId = _catalog.GetPortraitFrameId(avatarFrameId);
+                _portraitFrameImage.sprite = _catalog.LoadSprite(frameAssetId);
+                bool hasFortuneFrame = string.Equals(frameAssetId, BuyuArtCatalog.FrameFortuneGold, StringComparison.Ordinal);
+                _portraitFrameImage.rectTransform.sizeDelta = hasFortuneFrame ? new Vector2(72f, 72f) : new Vector2(60f, 60f);
+            }
             _portraitImage.sprite = _catalog.LoadSprite(_catalog.GetPortraitId(portraitIndex));
             if (_abilityBadge != null)
                 _abilityBadge.sprite = _catalog.LoadSprite(_catalog.GetAbilityIconId(portraitIndex));
@@ -254,7 +264,8 @@ namespace BuyuClient.Fishing
             _disconnectedBadge.gameObject.SetActive(!online);
             _hostLeaderBadge.gameObject.SetActive(SeatIndex == 0);
 
-            _nameLabel.text = string.IsNullOrEmpty(displayName) ? $"渔仙{playerId % 1000}" : displayName;
+            string baseName = string.IsNullOrEmpty(displayName) ? $"渔仙{playerId % 1000}" : displayName;
+            _nameLabel.text = string.IsNullOrEmpty(titleBadge) ? baseName : $"[{titleBadge}] {baseName}";
             _nameLabel.color = isLocal ? new Color(0.55f, 1f, 0.82f) : Color.white;
             _coinLabel.text = coins.ToString("N0");
             _betLabel.text = $"{cannonBet} 倍";

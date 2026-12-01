@@ -133,6 +133,11 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.SwordLaunchBtnNormal,
                     BuyuArtCatalog.SwordLaunchBtnPressed,
                     BuyuArtCatalog.CelebrationBanner,
+
+                    // All 3 monetization-v1 ethical fair-play UI icons & frame (gpt-image-2.6-sunburst / max)
+                    BuyuArtCatalog.IconAdFreeCard,
+                    BuyuArtCatalog.IconTravelPassEmblem,
+                    BuyuArtCatalog.FrameFortuneGold,
                 };
                 foreach (var id in requiredIds)
                 {

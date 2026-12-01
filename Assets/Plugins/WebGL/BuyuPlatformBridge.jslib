@@ -56,5 +56,31 @@ mergeInto(LibraryManager.library, {
         navigator.vibrate(strong ? 60 : 20);
       }
     } catch (e) {}
+  },
+
+  // Strictly player-initiated voluntary rewarded video ad (NEVER forced interstitial)
+  BuyuPlatform_ShowVoluntaryRewardedAd: function (placementPtr) {
+    var placement = UTF8ToString(placementPtr);
+    try {
+      var g = (typeof globalThis !== "undefined") ? globalThis : window;
+      var mini = (typeof wx !== "undefined" && wx.createRewardedVideoAd) ? wx :
+                 (typeof tt !== "undefined" && tt.createRewardedVideoAd) ? tt :
+                 (typeof ks !== "undefined" && ks.createRewardedVideoAd) ? ks :
+                 (typeof qq !== "undefined" && qq.createRewardedVideoAd) ? qq : null;
+      if (mini && g && g.__BUYU_REWARDED_AD_UNIT_ID) {
+        var ad = mini.createRewardedVideoAd({ adUnitId: g.__BUYU_REWARDED_AD_UNIT_ID });
+        if (ad && ad.show) { ad.show().catch(function () { if (ad.load) ad.load().then(function () { return ad.show(); }); }); }
+        return 1;
+      }
+      if (g && g.PokiSDK && typeof g.PokiSDK.rewardedBreak === "function") {
+        g.PokiSDK.rewardedBreak();
+        return 1;
+      }
+      if (g && g.CrazyGames && g.CrazyGames.SDK && g.CrazyGames.SDK.ad && typeof g.CrazyGames.SDK.ad.requestAd === "function") {
+        g.CrazyGames.SDK.ad.requestAd("rewarded");
+        return 1;
+      }
+    } catch (e) {}
+    return 0;
   }
 });

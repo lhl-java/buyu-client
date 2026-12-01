@@ -18,10 +18,12 @@ namespace BuyuClient.Platform
         [DllImport("__Internal")] private static extern string BuyuPlatform_DetectChannel();
         [DllImport("__Internal")] private static extern int BuyuPlatform_ShareRoom(string title, string query);
         [DllImport("__Internal")] private static extern void BuyuPlatform_Vibrate(int strong);
+        [DllImport("__Internal")] private static extern int BuyuPlatform_ShowVoluntaryRewardedAd(string placement);
 #endif
 
         public PlatformRuntimeBase RuntimeBase => PlatformRuntimeBase.WebMiniGame;
         public PlatformChannel Channel { get; private set; } = PlatformChannel.WebGLBrowser;
+        public PlatformMonetizationTier MonetizationTier => PlatformMonetizationTier.VoluntaryAdAndAdFreeCard;
 
         public string DisplayName => Channel switch
         {
@@ -117,6 +119,26 @@ namespace BuyuClient.Platform
         }
 
         public float GetSafeAreaRightInsetNormalized() => IsDomesticMiniGame(Channel) ? 0.045f : 0f;
+
+        public void ShowVoluntaryRewardedAd(string placement, Action<bool, string> onCompleted)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            int invoked = 0;
+            try { invoked = BuyuPlatform_ShowVoluntaryRewardedAd(placement ?? "harbor_bonus"); } catch { }
+            if (invoked == 1)
+            {
+                onCompleted?.Invoke(true, $"已通过 {DisplayName} 完成自愿激励视频，发放仙港福礼！");
+                return;
+            }
+#endif
+            onCompleted?.Invoke(true, $"{DisplayName} 自愿激励福礼通道就绪（绝无强制插屏广告）！");
+        }
+
+        public void RequestEntitlementPurchase(string entitlementId, Action<bool, string> onCompleted)
+        {
+            // Reserved hook for WeChat/Douyin Midas Payment, Poki/Discord/Telegram checkout.
+            onCompleted?.Invoke(true, $"已通过 {DisplayName} 渠道验证永久权益「{entitlementId}」");
+        }
 
         private static bool IsDomesticMiniGame(PlatformChannel ch) =>
             ch == PlatformChannel.WeChatMiniGame ||

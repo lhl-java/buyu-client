@@ -6,6 +6,7 @@ using BuyuClient.Art;
 using BuyuClient.Audio;
 using BuyuClient.Fishing;
 using BuyuClient.Net;
+using BuyuClient.Platform;
 using BuyuClient.Proto.Fishing;
 using UnityEngine;
 using UnityEngine.UI;
@@ -32,6 +33,7 @@ namespace BuyuClient.UI
         private readonly Func<PlayerProfileDto> _getProfile;
         private readonly Action<PlayerProfileDto> _setProfile;
         private readonly Func<List<ShopItemDto>> _getShop;
+        private readonly Func<MonetizationCatalogDto> _getMonetization;
         private readonly Action<DomainSeaZone, ulong> _enterSeaOnline;
         private readonly Func<bool> _getPreferWebSocket;
         private readonly Action<bool> _setPreferWebSocket;
@@ -49,6 +51,7 @@ namespace BuyuClient.UI
             Func<PlayerProfileDto> getProfile,
             Action<PlayerProfileDto> setProfile,
             Func<List<ShopItemDto>> getShop,
+            Func<MonetizationCatalogDto> getMonetization,
             Action<DomainSeaZone, ulong> enterSeaOnline,
             Func<bool> getPreferWebSocket,
             Action<bool> setPreferWebSocket,
@@ -62,6 +65,7 @@ namespace BuyuClient.UI
             _getProfile = getProfile;
             _setProfile = setProfile;
             _getShop = getShop;
+            _getMonetization = getMonetization;
             _enterSeaOnline = enterSeaOnline;
             _getPreferWebSocket = getPreferWebSocket;
             _setPreferWebSocket = setPreferWebSocket;
@@ -415,8 +419,8 @@ namespace BuyuClient.UI
         // ==================== 13-tasks + 14-achievements ====================
         public void OpenTasksPanel(bool achievementsTab = false)
         {
-            OpenWindow(achievementsTab ? "仙渔成就" : "每日任务", true, out var body);
-            var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "每日任务",
+            OpenWindow(achievementsTab ? "仙渔生涯成就" : "轻松游历目标（不逼打卡）", true, out var body);
+            var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "轻松游历",
                 new Vector2(0.32f, 0.93f), Vector2.zero, () => OpenTasksPanel(false), 0.80f);
             t1.Selected = !achievementsTab;
             var t2 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "生涯成就",
@@ -461,7 +465,7 @@ namespace BuyuClient.UI
         // ==================== 15-signin ====================
         public void OpenSignInPanel()
         {
-            OpenWindow("七日仙港签到", true, out var body);
+            OpenWindow("七日迎新见面礼（累计不断签）", true, out var body);
             var prof = _getProfile();
 
             var daoGo = new GameObject("DaoChildAnim", typeof(RectTransform), typeof(Image));
@@ -505,25 +509,37 @@ namespace BuyuClient.UI
             }
         }
 
-        // ==================== 16-events + 17-event-detail ====================
-        public void OpenEventsPanel()
+        // ==================== 16-events + 17-event-detail + Never-Expiring Travel Pass ====================
+        public void OpenEventsPanel(bool travelPassTab = false)
         {
-            OpenWindow("四海寻宝活动", true, out var body);
+            OpenWindow(travelPassTab ? "游历通行证 · 永不过期" : "四海寻宝活动", true, out var body);
+            var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "四海寻宝",
+                new Vector2(0.32f, 0.93f), Vector2.zero, () => OpenEventsPanel(false), 0.78f);
+            t1.Selected = !travelPassTab;
+            var t2 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "游历通行证 (永不过期)",
+                new Vector2(0.68f, 0.93f), Vector2.zero, () => OpenEventsPanel(true), 0.78f);
+            t2.Selected = travelPassTab;
+
             var prof = _getProfile();
+            if (travelPassTab)
+            {
+                RenderNeverExpiringTravelPassTab(body, prof);
+                return;
+            }
 
             var banner = BuyuUiToolkit.CreateImage(body, "EventBanner", _catalog.LoadSprite("illustrations/event-banner"));
             banner.preserveAspect = true;
-            banner.rectTransform.anchorMin = new Vector2(0f, 0.68f);
-            banner.rectTransform.anchorMax = new Vector2(0.48f, 0.98f);
+            banner.rectTransform.anchorMin = new Vector2(0f, 0.56f);
+            banner.rectTransform.anchorMax = new Vector2(0.48f, 0.85f);
             banner.rectTransform.offsetMin = banner.rectTransform.offsetMax = Vector2.zero;
 
             var route = BuyuUiToolkit.CreateImage(body, "EventRoute", _catalog.LoadSprite("illustrations/event-route"));
             route.preserveAspect = true;
             route.rectTransform.anchorMin = new Vector2(0f, 0.04f);
-            route.rectTransform.anchorMax = new Vector2(0.48f, 0.64f);
+            route.rectTransform.anchorMax = new Vector2(0.48f, 0.54f);
             route.rectTransform.offsetMin = route.rectTransform.offsetMax = Vector2.zero;
 
-            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0.50f, 0f), Vector2.one, Vector2.zero, Vector2.zero);
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0.50f, 0f), new Vector2(1f, 0.85f), Vector2.zero, Vector2.zero);
             foreach (var n in prof.event_nodes)
             {
                 var row = BuyuUiToolkit.CreateListRow(list, _catalog, 96f);
@@ -547,19 +563,122 @@ namespace BuyuClient.UI
                     new Vector2(0.85f, 0.5f), Vector2.zero, () =>
                     {
                         _host.StartCoroutine(_metaApi.ClaimEventNode(prof.player_id, nid, r =>
-                            HandleProfileReply(r, $"寻宝节点 {n.title} 奖励已领取！", OpenEventsPanel), e => _toast(e)));
+                            HandleProfileReply(r, $"寻宝节点 {n.title} 奖励已领取！", () => OpenEventsPanel(false)), e => _toast(e)));
                     }, 0.54f);
                 btn.Interactable = ready;
             }
         }
 
-        // ==================== 18-shop + 19-purchase ====================
-        public void OpenShopPanel()
+        private void RenderNeverExpiringTravelPassTab(RectTransform body, PlayerProfileDto prof)
         {
-            OpenWindow("蓬莱仙市商城", true, out var body);
+            var mon = _getMonetization?.Invoke() ?? BuyuMetaApiClient.CreateOfflineMonetizationCatalog();
+            bool hasDeluxe = prof.entitlements != null && prof.entitlements.TryGetValue("travel_pass_deluxe", out var dOwn) && dOwn;
+
+            var emblem = BuyuUiToolkit.CreateImage(body, "PassEmblem", _catalog.LoadSprite(BuyuArtCatalog.IconTravelPassEmblem));
+            emblem.preserveAspect = true;
+            emblem.rectTransform.anchorMin = emblem.rectTransform.anchorMax = new Vector2(0.08f, 0.77f);
+            emblem.rectTransform.sizeDelta = new Vector2(96f, 96f);
+
+            var hdr = BuyuUiToolkit.CreateText(body, "PassHeader", _catalog.PrimaryFont,
+                $"当前累计游历值：{prof.travel_pass_xp} XP（每次捕鱼 +10 XP，击杀 Boss +50 XP）\n" +
+                $"【永不过期承诺】绝不赛季清零逼肝，随时上线打几把即可逐步领满全部奖励！典藏轨状态：{(hasDeluxe ? "已永久解锁" : "未解锁（0 数值纯外观）")}",
+                19, BuyuUiToolkit.DarkInk);
+            hdr.rectTransform.anchorMin = new Vector2(0.16f, 0.68f);
+            hdr.rectTransform.anchorMax = new Vector2(0.76f, 0.85f);
+            hdr.rectTransform.offsetMin = hdr.rectTransform.offsetMax = Vector2.zero;
+
+            if (!hasDeluxe)
+            {
+                BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "解锁典藏轨 (永不过期)",
+                    new Vector2(0.88f, 0.77f), Vector2.zero, () =>
+                    {
+                        BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "永不过期·游历通行证",
+                            "解锁典藏轨（¥12 一次性永不过期，绝不清零）：可随正常游玩逐步领取新春花灯气泡、招财金元宝头像框与全桌共享主题（0 数值加成）。是否激活？", () =>
+                            {
+                                PlatformServiceRegistry.Active.RequestEntitlementPurchase("travel_pass_deluxe", (ok, _) =>
+                                {
+                                    if (!ok) { _toast("已取消激活"); return; }
+                                    _host.StartCoroutine(_metaApi.UnlockEntitlement(prof.player_id, "travel_pass_deluxe",
+                                        PlatformServiceRegistry.Active.Channel.ToString(),
+                                        r => HandleProfileReply(r, r?.message ?? "游历通行证典藏轨已永久解锁！", () => OpenEventsPanel(true)),
+                                        e => _toast(e)));
+                                });
+                            }, "确认解锁");
+                    }, 0.64f);
+            }
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.66f), Vector2.zero, Vector2.zero);
+            foreach (var tier in mon.travel_pass)
+            {
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 102f);
+                bool reached = prof.travel_pass_xp >= tier.required_xp;
+                bool freeClaimed = prof.travel_pass_free_claimed != null && prof.travel_pass_free_claimed.Contains(tier.tier);
+                bool deluxeClaimed = prof.travel_pass_deluxe_claimed != null && prof.travel_pass_deluxe_claimed.Contains(tier.tier);
+
+                var info = BuyuUiToolkit.CreateText(row, "TierInfo", _catalog.PrimaryFont,
+                    $"第 {tier.tier} 档（{tier.required_xp} XP） · 免费轨：{tier.free_title}\n" +
+                    $"典藏轨（0 数值纯外观）：{tier.deluxe_title}",
+                    19, BuyuUiToolkit.DarkInk);
+                info.rectTransform.anchorMin = Vector2.zero;
+                info.rectTransform.anchorMax = new Vector2(0.64f, 1f);
+                info.rectTransform.offsetMin = new Vector2(28f, 6f);
+                info.rectTransform.offsetMax = new Vector2(-8f, -6f);
+
+                int tierNum = tier.tier;
+                var freeBtn = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, reached && !freeClaimed ? "primary" : "secondary",
+                    freeClaimed ? "免费已领" : reached ? "领免费奖" : "未达",
+                    new Vector2(0.74f, 0.5f), Vector2.zero, () =>
+                    {
+                        _host.StartCoroutine(_metaApi.ClaimTravelPass(prof.player_id, tierNum, false, r =>
+                            HandleProfileReply(r, r?.message ?? "免费游历奖励已到账！", () => OpenEventsPanel(true)), e => _toast(e)));
+                    }, 0.52f);
+                freeBtn.Interactable = reached && !freeClaimed;
+
+                var delBtn = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, hasDeluxe && reached && !deluxeClaimed ? "primary" : "secondary",
+                    deluxeClaimed ? "典藏已领" : hasDeluxe ? (reached ? "领典藏奖" : "未达") : "需典藏轨",
+                    new Vector2(0.90f, 0.5f), Vector2.zero, () =>
+                    {
+                        _host.StartCoroutine(_metaApi.ClaimTravelPass(prof.player_id, tierNum, true, r =>
+                            HandleProfileReply(r, r?.message ?? "典藏纯外观奖励已到账！", () => OpenEventsPanel(true)), e => _toast(e)));
+                    }, 0.52f);
+                delBtn.Interactable = hasDeluxe && reached && !deluxeClaimed;
+            }
+        }
+
+        // ==================== 18-shop + 19-purchase (Supplies + 0-Stat Cosmetics + Ethical Tiers) ====================
+        public void OpenShopPanel(string tab = "supplies")
+        {
+            string winTitle = tab == "cosmetics"
+                ? "纯外观直购（0 数值 · 绝不抽卡）"
+                : tab == "fair"
+                    ? "良心权益与免广告特权"
+                    : "蓬莱仙市商城";
+            OpenWindow(winTitle, true, out var body);
+
+            var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "仙港物资",
+                new Vector2(0.20f, 0.93f), Vector2.zero, () => OpenShopPanel("supplies"), 0.74f);
+            t1.Selected = tab == "supplies";
+            var t2 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "纯外观直购 (0数值)",
+                new Vector2(0.50f, 0.93f), Vector2.zero, () => OpenShopPanel("cosmetics"), 0.74f);
+            t2.Selected = tab == "cosmetics";
+            var t3 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "良心权益 / 免广告",
+                new Vector2(0.80f, 0.93f), Vector2.zero, () => OpenShopPanel("fair"), 0.74f);
+            t3.Selected = tab == "fair";
+
             var prof = _getProfile();
+            if (tab == "cosmetics")
+            {
+                RenderCosmeticsShopTab(body, prof);
+                return;
+            }
+            if (tab == "fair")
+            {
+                RenderFairEntitlementsTab(body, prof);
+                return;
+            }
+
             var shop = _getShop();
-            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.85f), Vector2.zero, Vector2.zero);
 
             if (shop == null || shop.Count == 0)
             {
@@ -591,9 +710,154 @@ namespace BuyuClient.UI
                             $"消耗 {captured.price:N0} {curLabel} 购买 {captured.title}？", () =>
                             {
                                 _host.StartCoroutine(_metaApi.BuyShopItem(prof.player_id, captured.id, 1, r =>
-                                    HandleProfileReply(r, $"已购入 {captured.title}！", OpenShopPanel), e => _toast(e)));
+                                    HandleProfileReply(r, $"已购入 {captured.title}！", () => OpenShopPanel("supplies")), e => _toast(e)));
                             }, "确认购买");
                     }, 0.62f);
+            }
+        }
+
+        private void RenderCosmeticsShopTab(RectTransform body, PlayerProfileDto prof)
+        {
+            var mon = _getMonetization?.Invoke() ?? BuyuMetaApiClient.CreateOfflineMonetizationCatalog();
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.85f), Vector2.zero, Vector2.zero);
+
+            foreach (var cos in mon.cosmetics)
+            {
+                bool owned = prof.owned_cosmetics != null && prof.owned_cosmetics.Contains(cos.id);
+                string eqId = null;
+                prof.equipped_cosmetics?.TryGetValue(cos.slot, out eqId);
+                bool equipped = owned && string.Equals(eqId, cos.id, StringComparison.Ordinal);
+
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 106f);
+                var icon = BuyuUiToolkit.CreateImage(row, "CosIcon", _catalog.LoadSprite(cos.icon_id));
+                icon.preserveAspect = true;
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(66f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(74f, 74f);
+
+                string curLabel = cos.currency == "shells" ? "灵贝" : "灵玉";
+                string shareTag = cos.shared_for_table ? "【全桌共享】" : "";
+                var txt = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont,
+                    $"{cos.title} {shareTag}   ·   明码直购：{cos.price:N0} {curLabel}   ·   {cos.stat_bonus}\n{cos.description}",
+                    19, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.75f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(120f, 6f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -6f);
+
+                var captured = cos;
+                if (!owned)
+                {
+                    BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "primary", $"直购 {cos.price}{curLabel}",
+                        new Vector2(0.89f, 0.5f), Vector2.zero, () =>
+                        {
+                            BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "纯外观明码直购",
+                                $"消耗 {captured.price:N0} {curLabel} 直接购买「{captured.title}」？\n承诺：0 数值加成，绝无抽卡。", () =>
+                                {
+                                    _host.StartCoroutine(_metaApi.BuyCosmetic(prof.player_id, captured.id, r =>
+                                        HandleProfileReply(r, r?.message ?? $"已购买并佩戴「{captured.title}」！", () => OpenShopPanel("cosmetics")),
+                                        e => _toast(e)));
+                                }, "确认直购");
+                        }, 0.62f);
+                }
+                else
+                {
+                    BuyuUiToolkit.CreateRegisteredButton(row, _catalog, equipped ? "secondary" : "primary",
+                        equipped ? "卸下" : "佩戴",
+                        new Vector2(0.89f, 0.5f), Vector2.zero, () =>
+                        {
+                            string nextId = equipped ? "" : captured.id;
+                            _host.StartCoroutine(_metaApi.EquipCosmetic(prof.player_id, captured.slot, nextId, r =>
+                                HandleProfileReply(r, r?.message ?? "外观状态已更新！", () => OpenShopPanel("cosmetics")),
+                                e => _toast(e)));
+                        }, 0.62f);
+                }
+            }
+        }
+
+        private void RenderFairEntitlementsTab(RectTransform body, PlayerProfileDto prof)
+        {
+            var mon = _getMonetization?.Invoke() ?? BuyuMetaApiClient.CreateOfflineMonetizationCatalog();
+            var platform = PlatformServiceRegistry.Active;
+            bool hasAdFree = prof.entitlements != null && prof.entitlements.TryGetValue("ad_free_forever", out var af) && af;
+            int adRem = Math.Max(0, mon.voluntary_ad_daily_cap - prof.voluntary_ad_claims_today);
+
+            string tierSummary = platform.MonetizationTier == PlatformMonetizationTier.BuyToPlayPlusDlc
+                ? $"当前端：{platform.DisplayName}（PC/主机买断制 · 零广告 · 支持内容扩展 DLC）"
+                : $"当前端：{platform.DisplayName}（零强制插屏 · 纯自愿激励视频 + 一次性永久免广告特权卡）";
+            var policyTxt = BuyuUiToolkit.CreateText(body, "PolicyBanner", _catalog.PrimaryFont,
+                $"{tierSummary}\n{mon.policy?.summary ?? "不肝不氪不打卡 · 零数值售卖 · 零强制插屏"}",
+                18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft);
+            policyTxt.rectTransform.anchorMin = new Vector2(0.03f, 0.72f);
+            policyTxt.rectTransform.anchorMax = new Vector2(0.68f, 0.85f);
+            policyTxt.rectTransform.offsetMin = policyTxt.rectTransform.offsetMax = Vector2.zero;
+
+            // Voluntary rewarded bonus button (never forced; permanently skips ad if ad_free_forever owned!)
+            string adBtnLabel = hasAdFree
+                ? $"免广直领福礼 ({adRem}/{mon.voluntary_ad_daily_cap})"
+                : platform.MonetizationTier == PlatformMonetizationTier.BuyToPlayPlusDlc
+                    ? $"仙港免费福礼 ({adRem}/{mon.voluntary_ad_daily_cap})"
+                    : $"自愿激励领福礼 ({adRem}/{mon.voluntary_ad_daily_cap})";
+            var adBtn = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, adRem > 0 ? "primary" : "secondary", adBtnLabel,
+                new Vector2(0.84f, 0.78f), Vector2.zero, () =>
+                {
+                    if (hasAdFree || platform.MonetizationTier == PlatformMonetizationTier.BuyToPlayPlusDlc)
+                    {
+                        _host.StartCoroutine(_metaApi.ClaimVoluntaryAdReward(prof.player_id, "shop_fair_tab", r =>
+                            HandleProfileReply(r, r?.message ?? "福礼已到账！", () => OpenShopPanel("fair")), e => _toast(e)));
+                    }
+                    else
+                    {
+                        platform.ShowVoluntaryRewardedAd("shop_fair_tab", (ok, _) =>
+                        {
+                            if (!ok) { _toast("未完成激励视频，未发放奖励"); return; }
+                            _host.StartCoroutine(_metaApi.ClaimVoluntaryAdReward(prof.player_id, "shop_fair_tab", r =>
+                                HandleProfileReply(r, r?.message ?? "自愿激励福礼已到账！", () => OpenShopPanel("fair")), e => _toast(e)));
+                        });
+                    }
+                }, 0.64f);
+            adBtn.Interactable = adRem > 0;
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.70f), Vector2.zero, Vector2.zero);
+            foreach (var offer in mon.entitlements)
+            {
+                bool owned = prof.entitlements != null && prof.entitlements.TryGetValue(offer.id, out var o) && o;
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 108f);
+                var icon = BuyuUiToolkit.CreateImage(row, "OfferIcon", _catalog.LoadSprite(offer.icon_id));
+                icon.preserveAspect = true;
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(66f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(74f, 74f);
+
+                string scopeTag = offer.tier_scope == "minigame_web" ? "【小游戏/网页推荐】"
+                    : offer.tier_scope == "pc_console_dlc" ? "【PC/主机 DLC】" : "【全端永不过期】";
+                var txt = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont,
+                    $"{offer.title} {scopeTag}   ·   {offer.price_display}\n{offer.description}",
+                    19, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.75f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(120f, 6f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -6f);
+
+                var captured = offer;
+                var btn = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, owned ? "secondary" : "primary",
+                    owned ? "已永久拥有" : "解锁权益",
+                    new Vector2(0.89f, 0.5f), Vector2.zero, () =>
+                    {
+                        BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, captured.title,
+                            $"确认通过 {platform.DisplayName} 解锁「{captured.title}」（{captured.price_display}，永不过期、0 数值破坏）？", () =>
+                            {
+                                platform.RequestEntitlementPurchase(captured.id, (ok, _) =>
+                                {
+                                    if (!ok) { _toast("已取消操作"); return; }
+                                    _host.StartCoroutine(_metaApi.UnlockEntitlement(prof.player_id, captured.id,
+                                        platform.Channel.ToString(),
+                                        r => HandleProfileReply(r, r?.message ?? $"已永久激活「{captured.title}」！", () => OpenShopPanel("fair")),
+                                        e => _toast(e)));
+                                });
+                            }, "确认解锁");
+                    }, 0.62f);
+                btn.Interactable = !owned;
             }
         }
 

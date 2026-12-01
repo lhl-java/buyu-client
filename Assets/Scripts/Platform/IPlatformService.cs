@@ -10,6 +10,16 @@ namespace BuyuClient.Platform
         ConsoleReserved = 3, // Nintendo Switch / Switch 2, PS5, Xbox Series X|S
     }
 
+    /// <summary>
+    /// Tiered fair monetization profile per runtime base (zero P2W, zero forced interstitials).
+    /// </summary>
+    public enum PlatformMonetizationTier
+    {
+        BuyToPlayPlusDlc = 0,           // PC / Console: affordable buy-to-play + content/cosmetic DLC, zero ads
+        HybridCosmeticAndVoluntaryAd = 1, // Native Mobile: pure cosmetics + optional voluntary rewarded video / Ad-Free Card
+        VoluntaryAdAndAdFreeCard = 2,   // Mini-Games & Web Playables: zero forced interstitials, voluntary rewarded video + one-time Permanent Ad-Free Card
+    }
+
     public enum PlatformChannel
     {
         StandaloneEditor,
@@ -103,6 +113,7 @@ namespace BuyuClient.Platform
     {
         PlatformRuntimeBase RuntimeBase { get; }
         PlatformChannel Channel { get; }
+        PlatformMonetizationTier MonetizationTier { get; }
         string DisplayName { get; }
         PlatformCapabilities Capabilities { get; }
 
@@ -114,5 +125,16 @@ namespace BuyuClient.Platform
         string LoadCloudPayload(string key);
         void TriggerHaptic(bool strong);
         float GetSafeAreaRightInsetNormalized();
+
+        /// <summary>
+        /// Strictly player-initiated voluntary rewarded video ad (NEVER forced interstitial).
+        /// On PC/Console buy-to-play builds this reports no-ad mode cleanly.
+        /// </summary>
+        void ShowVoluntaryRewardedAd(string placement, Action<bool, string> onCompleted);
+
+        /// <summary>
+        /// Platform store entitlement checkout hook (Steam/WeGame DLC, App Store/Google Play/WeChat IAP).
+        /// </summary>
+        void RequestEntitlementPurchase(string entitlementId, Action<bool, string> onCompleted);
     }
 }

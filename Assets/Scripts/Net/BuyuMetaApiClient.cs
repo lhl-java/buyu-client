@@ -106,6 +106,76 @@ namespace BuyuClient.Net
         public long score;
     }
 
+    public sealed class EthicalPolicyDto
+    {
+        public bool pay_to_win;
+        public bool gacha_for_stats;
+        public bool forced_interstitials;
+        public bool stamina_lock;
+        public bool season_wipe_pass;
+        public string summary;
+    }
+
+    public sealed class CosmeticItemDto
+    {
+        public string id;
+        public string slot;
+        public string title;
+        public string description;
+        public string icon_id;
+        public string currency;
+        public long price;
+        public string stat_bonus;
+        public bool shared_for_table;
+        public string badge_text;
+    }
+
+    public sealed class TravelPassTierDto
+    {
+        public int tier;
+        public uint required_xp;
+        public string free_title;
+        public long free_coins;
+        public uint free_shards;
+        public uint free_shells;
+        public string free_item_id;
+        public uint free_item_count;
+        public string free_cosmetic_id;
+        public string deluxe_title;
+        public long deluxe_jade;
+        public string deluxe_cosmetic_id;
+    }
+
+    public sealed class EntitlementOfferDto
+    {
+        public string id;
+        public string tier_scope;
+        public string title;
+        public string description;
+        public string price_display;
+        public string icon_id;
+        public bool never_expires;
+        public List<string> grant_cosmetics = new();
+        public long grant_bonus_jade;
+        public bool skips_rewarded_ad;
+    }
+
+    public sealed class MonetizationCatalogDto
+    {
+        public EthicalPolicyDto policy;
+        public List<CosmeticItemDto> cosmetics = new();
+        public List<TravelPassTierDto> travel_pass = new();
+        public List<EntitlementOfferDto> entitlements = new();
+        public int voluntary_ad_daily_cap = 5;
+    }
+
+    public sealed class MonetizationCatalogResponse
+    {
+        public int code;
+        public string error;
+        public MonetizationCatalogDto catalog;
+    }
+
     public sealed class PlayerProfileDto
     {
         public ulong player_id;
@@ -132,6 +202,13 @@ namespace BuyuClient.Net
         public List<EventNodeDto> event_nodes = new();
         public List<MailItemDto> mails = new();
         public List<ulong> friend_ids = new();
+        public List<string> owned_cosmetics = new();
+        public Dictionary<string, string> equipped_cosmetics = new();
+        public Dictionary<string, bool> entitlements = new();
+        public uint travel_pass_xp;
+        public List<int> travel_pass_free_claimed = new();
+        public List<int> travel_pass_deluxe_claimed = new();
+        public int voluntary_ad_claims_today;
     }
 
     public sealed class MetaProfileResponse
@@ -139,10 +216,12 @@ namespace BuyuClient.Net
         public int code;
         public string error;
         public string message;
+        public bool ad_skipped;
         public long granted_coins;
         public int remaining_today;
         public PlayerProfileDto profile;
         public List<ShopItemDto> shop;
+        public MonetizationCatalogDto monetization;
     }
 
     public sealed class FriendsListResponse
@@ -220,6 +299,24 @@ namespace BuyuClient.Net
 
         public IEnumerator GetRanking(string tab, Action<RankingResponse> onOk, Action<string> onError)
             => Get($"/api/ranking?tab={UnityWebRequest.EscapeURL(tab ?? "coins")}", onOk, onError);
+
+        public IEnumerator GetMonetizationCatalog(Action<MonetizationCatalogResponse> onOk, Action<string> onError)
+            => Get("/api/monetization/catalog", onOk, onError);
+
+        public IEnumerator BuyCosmetic(ulong playerId, string cosmeticId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/buy-cosmetic", new { player_id = playerId, cosmetic_id = cosmeticId }, onOk, onError);
+
+        public IEnumerator EquipCosmetic(ulong playerId, string slot, string cosmeticId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/equip-cosmetic", new { player_id = playerId, slot, cosmetic_id = cosmeticId }, onOk, onError);
+
+        public IEnumerator ClaimTravelPass(ulong playerId, int tier, bool deluxe, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/claim-pass", new { player_id = playerId, tier, deluxe }, onOk, onError);
+
+        public IEnumerator ClaimVoluntaryAdReward(ulong playerId, string placement, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/voluntary-ad-reward", new { player_id = playerId, placement = placement ?? "harbor_bonus" }, onOk, onError);
+
+        public IEnumerator UnlockEntitlement(ulong playerId, string entitlementId, string platformChannel, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/unlock-entitlement", new { player_id = playerId, entitlement_id = entitlementId, platform_channel = platformChannel }, onOk, onError);
 
         private IEnumerator Get<T>(string path, Action<T> onOk, Action<string> onError)
         {
@@ -300,6 +397,47 @@ namespace BuyuClient.Net
             p.event_nodes.Add(new EventNodeDto { node_id = 2, title = "珊瑚灵礁", required_fish = 20, reward_coins = 6000, reward_shards = 15, reward_shells = 10 });
             p.mails.Add(new MailItemDto { mail_id = 1, title = "仙港启航礼", body = "离线体验模式：启动 buyu-fishing-server 即可联网保存全部进度。", reward_coins = 5000, reward_shards = 15 });
             return p;
+        }
+
+        public static MonetizationCatalogDto CreateOfflineMonetizationCatalog()
+        {
+            return new MonetizationCatalogDto
+            {
+                policy = new EthicalPolicyDto
+                {
+                    pay_to_win = false,
+                    gacha_for_stats = false,
+                    forced_interstitials = false,
+                    stamina_lock = false,
+                    season_wipe_pass = false,
+                    summary = "不肝不氪、不像上班、随时玩：零数值售卖、零抽卡赌数值、零强制插屏广告、零体力卡死；游历通行证永不过期；纯外观明码直购。",
+                },
+                cosmetics = new List<CosmeticItemDto>
+                {
+                    new() { id = "cos_frame_fortune_gold", slot = "frame", title = "招财金元宝头像框", description = "道家 Q 版新春招财祥云元宝头像框，大厅与渔桌同步展示", icon_id = "ui/monetization-v1/fortune-portrait-frame", currency = "jade", price = 60, stat_bonus = "0 数值加成（纯外观）" },
+                    new() { id = "cos_room_spring_banquet", slot = "room_theme", title = "新春聚宝海宴 · 同桌共享主题", description = "一人拥有进入任意 4 人渔桌，全桌道友共享新春招财氛围！", icon_id = "ui/spring-festival-v1/harbor-festive-garland", currency = "jade", price = 120, stat_bonus = "0 数值加成（全桌共享视觉）", shared_for_table = true },
+                    new() { id = "cos_bubble_spring_lantern", slot = "chat_bubble", title = "新春花灯聊天气泡", description = "渔桌快捷战术表情与同桌喊话自带福灯招财装饰", icon_id = "icons/multiplayer-v3/table-red-packet", currency = "shells", price = 25, stat_bonus = "0 数值加成（纯外观）" },
+                    new() { id = "cos_title_fortune_master", slot = "title", title = "限定称号 · 八方来财", description = "仙港名片与渔桌名牌旁展示「八方来财」祥瑞称号", icon_id = "icons/multiplayer-v3/fishing-race-crown", currency = "shells", price = 30, stat_bonus = "0 数值加成（纯外观）", badge_text = "八方来财" },
+                    new() { id = "cos_trail_gold_jade", slot = "cannon_aura", title = "玉金流光炮台光环", description = "炮台底座流转青玉暖金瑞气，不影响任何捕获数值", icon_id = "icons/cannon-skin", currency = "jade", price = 90, stat_bonus = "0 数值加成（纯外观）" },
+                },
+                travel_pass = new List<TravelPassTierDto>
+                {
+                    new() { tier = 1, required_xp = 50, free_title = "灵币 +2,500", free_coins = 2500, deluxe_title = "灵玉 +30", deluxe_jade = 30 },
+                    new() { tier = 2, required_xp = 150, free_title = "冰封符×3 + 灵玉碎片×10", free_shards = 10, deluxe_title = "纯外观：新春花灯聊天气泡", deluxe_cosmetic_id = "cos_bubble_spring_lantern" },
+                    new() { tier = 3, required_xp = 300, free_title = "灵币 +5,000 + 灵贝×10", free_coins = 5000, free_shells = 10, deluxe_title = "灵玉 +50", deluxe_jade = 50 },
+                    new() { tier = 4, required_xp = 500, free_title = "雷网符×3 + 灵玉碎片×20", free_shards = 20, deluxe_title = "纯外观：招财金元宝头像框", deluxe_cosmetic_id = "cos_frame_fortune_gold" },
+                    new() { tier = 5, required_xp = 800, free_title = "仙海宝箱×2 + 灵币 +8,000", free_coins = 8000, deluxe_title = "纯外观：玉金流光炮台光环", deluxe_cosmetic_id = "cos_trail_gold_jade" },
+                    new() { tier = 6, required_xp = 1200, free_title = "免费纯外观称号：八方来财 + 灵币 +12,000", free_coins = 12000, free_cosmetic_id = "cos_title_fortune_master", deluxe_title = "全桌共享主题：新春聚宝海宴", deluxe_cosmetic_id = "cos_room_spring_banquet" },
+                },
+                entitlements = new List<EntitlementOfferDto>
+                {
+                    new() { id = "ad_free_forever", tier_scope = "minigame_web", title = "永久免广告特权卡", description = "小游戏/网页端一次性买断：永久跳过全部自愿激励视频广告，直接秒领福礼（永无强制插屏）！", price_display = "¥18 一次性永久", icon_id = "icons/monetization-v1/ad-free-card", never_expires = true, grant_bonus_jade = 60, skips_rewarded_ad = true },
+                    new() { id = "travel_pass_deluxe", tier_scope = "all_platform", title = "永不过期 · 游历通行证典藏轨", description = "一次解锁永久有效、绝不赛季清零逼肝！随时上线打几把即可逐步领满外观。", price_display = "¥12 永不过期", icon_id = "icons/monetization-v1/travel-pass-emblem", never_expires = true },
+                    new() { id = "dlc_spring_palace_pack", tier_scope = "pc_console_dlc", title = "新春招财海宴扩展包 (PC/主机 DLC)", description = "买断端内容 DLC：立即解锁全桌共享春节主题 + 招财头像框 + 180 灵玉（0 数值加成）。", price_display = "¥15 内容 DLC", icon_id = "ui/spring-festival-v1/harbor-festive-garland", never_expires = true, grant_bonus_jade = 180 },
+                    new() { id = "dlc_classics_wardrobe", tier_scope = "pc_console_dlc", title = "三界名将祥瑞外观礼盒 (PC/主机 DLC)", description = "买断端纯外观礼盒：解锁花灯气泡 + 八方来财称号 + 玉金光环（0 数值加成）。", price_display = "¥12 内容 DLC", icon_id = "ui/monetization-v1/fortune-portrait-frame", never_expires = true, grant_bonus_jade = 80 },
+                },
+                voluntary_ad_daily_cap = 5,
+            };
         }
     }
 }

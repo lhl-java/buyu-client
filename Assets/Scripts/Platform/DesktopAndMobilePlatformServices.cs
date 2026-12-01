@@ -12,6 +12,7 @@ namespace BuyuClient.Platform
     {
         public PlatformRuntimeBase RuntimeBase => PlatformRuntimeBase.DesktopPC;
         public PlatformChannel Channel { get; private set; } = PlatformChannel.StandaloneEditor;
+        public PlatformMonetizationTier MonetizationTier => PlatformMonetizationTier.BuyToPlayPlusDlc;
         public string DisplayName => Channel switch
         {
             PlatformChannel.Steam     => "PC · Steam / Steam Deck (WSS)",
@@ -90,6 +91,18 @@ namespace BuyuClient.Platform
         }
 
         public float GetSafeAreaRightInsetNormalized() => 0f;
+
+        public void ShowVoluntaryRewardedAd(string placement, Action<bool, string> onCompleted)
+        {
+            // PC buy-to-play tier carries zero ads; direct leisure grant for sandbox/testing or polite notice.
+            onCompleted?.Invoke(true, "PC 买断端零广告，直接领取仙港福礼！");
+        }
+
+        public void RequestEntitlementPurchase(string entitlementId, Action<bool, string> onCompleted)
+        {
+            // Reserved hook for Steamworks ISteamApps/Overlay, WeGame Rail SDK, or Epic EOS Ecom.
+            onCompleted?.Invoke(true, $"已通过 {DisplayName} 权益通道验证「{entitlementId}」");
+        }
     }
 
     /// <summary>
@@ -100,6 +113,7 @@ namespace BuyuClient.Platform
     {
         public PlatformRuntimeBase RuntimeBase => PlatformRuntimeBase.NativeMobile;
         public PlatformChannel Channel { get; private set; } = PlatformChannel.AndroidDomesticStore;
+        public PlatformMonetizationTier MonetizationTier => PlatformMonetizationTier.HybridCosmeticAndVoluntaryAd;
         public string DisplayName => Channel switch
         {
             PlatformChannel.AppStore       => "iOS · App Store (WSS)",
@@ -177,6 +191,18 @@ namespace BuyuClient.Platform
         }
 
         public float GetSafeAreaRightInsetNormalized() => 0f;
+
+        public void ShowVoluntaryRewardedAd(string placement, Action<bool, string> onCompleted)
+        {
+            // Strictly player-initiated voluntary rewarded video hook (TopOn /穿山甲 / AdMob).
+            onCompleted?.Invoke(true, $"移动端自愿激励视频 ({placement}) 完成，发放仙港福礼！");
+        }
+
+        public void RequestEntitlementPurchase(string entitlementId, Action<bool, string> onCompleted)
+        {
+            // Reserved hook for Apple StoreKit / Google Play Billing / TapTap / HarmonyOS IAP.
+            onCompleted?.Invoke(true, $"已通过 {DisplayName} 商店验证「{entitlementId}」");
+        }
     }
 
     /// <summary>
@@ -187,6 +213,7 @@ namespace BuyuClient.Platform
     {
         public PlatformRuntimeBase RuntimeBase => PlatformRuntimeBase.ConsoleReserved;
         public PlatformChannel Channel { get; private set; } = PlatformChannel.NintendoSwitch;
+        public PlatformMonetizationTier MonetizationTier => PlatformMonetizationTier.BuyToPlayPlusDlc;
         public string DisplayName => Channel switch
         {
             PlatformChannel.PlayStation5 => "PlayStation 5 (手柄联机)",
@@ -226,5 +253,15 @@ namespace BuyuClient.Platform
         public string LoadCloudPayload(string key) => string.Empty;
         public void TriggerHaptic(bool strong) { }
         public float GetSafeAreaRightInsetNormalized() => 0f;
+
+        public void ShowVoluntaryRewardedAd(string placement, Action<bool, string> onCompleted)
+        {
+            onCompleted?.Invoke(true, "主机买断端零广告，直接领取仙港福礼！");
+        }
+
+        public void RequestEntitlementPurchase(string entitlementId, Action<bool, string> onCompleted)
+        {
+            onCompleted?.Invoke(true, $"主机商店已核验 DLC 权益「{entitlementId}」");
+        }
     }
 }

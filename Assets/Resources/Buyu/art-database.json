@@ -19037,6 +19037,51 @@
       "displayHeight": 140.0,
       "durationMs": 0.0,
       "sha256": "562eb075342363902f1e96ee83d51b3bf4fd285ad5591bb0e4d66a0e92730c0e"
+    },
+    {
+      "id": "icons/monetization-v1/ad-free-card",
+      "name": "永久免广告特权卡玉牌图标",
+      "category": "icon",
+      "status": "accepted_api_image26_max",
+      "file": "assets/icons/monetization-v1/ad-free-card.png",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "displayWidth": 128.0,
+      "displayHeight": 128.0,
+      "durationMs": 0.0,
+      "sha256": "9b044d86b695654e724de133bd53eb0b91f02ffe60acede8247babaf0f974fe4"
+    },
+    {
+      "id": "icons/monetization-v1/travel-pass-emblem",
+      "name": "永不过期游历通行证卷轴锦囊徽章",
+      "category": "icon",
+      "status": "accepted_api_image26_max",
+      "file": "assets/icons/monetization-v1/travel-pass-emblem.png",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "displayWidth": 128.0,
+      "displayHeight": 128.0,
+      "durationMs": 0.0,
+      "sha256": "35de054c698cda99ff4179aeba02cccb4bf1455badf06b99d8c3c1e221f4dcb8"
+    },
+    {
+      "id": "ui/monetization-v1/fortune-portrait-frame",
+      "name": "招财金元宝纯外观头像框（中心镂空）",
+      "category": "ui",
+      "status": "accepted_api_image26_max",
+      "file": "assets/ui/monetization-v1/fortune-portrait-frame.png",
+      "width": 256,
+      "height": 256,
+      "pivotX": 0.5,
+      "pivotY": 0.5,
+      "displayWidth": 128.0,
+      "displayHeight": 128.0,
+      "durationMs": 0.0,
+      "sha256": "83cd84d40fce1eeb406587a63ec3a848a54785c07367fe706b2de5ebd50afa3d"
     }
   ],
   "clips": [

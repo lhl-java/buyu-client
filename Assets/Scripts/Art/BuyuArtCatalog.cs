@@ -174,6 +174,11 @@ namespace BuyuClient.Art
         public const string SwordLaunchBtnPressed   = "ui/spring-festival-v1/sword-launch-btn-pressed";
         public const string CelebrationBanner       = "ui/spring-festival-v1/celebration-banner";
 
+        // Monetization-v1 ethical fair-play UI icons & pure cosmetic frame (3 PNGs via gpt-image-2.6-sunburst / max)
+        public const string IconAdFreeCard          = "icons/monetization-v1/ad-free-card";
+        public const string IconTravelPassEmblem    = "icons/monetization-v1/travel-pass-emblem";
+        public const string FrameFortuneGold        = "ui/monetization-v1/fortune-portrait-frame";
+
         public const string ClipMuzzleFlash         = "fx-muzzle-flash";
         public const string ClipCoinFlight          = "fx-coin-flight";
         public const string ClipNetLow              = "fx-net";
@@ -403,6 +408,11 @@ namespace BuyuClient.Art
         public string GetHarborSceneId() => "scenes/scene-harbor";
 
         public string GetPortraitId(uint portraitIndex) => PortraitIds[portraitIndex % (uint)PortraitIds.Length];
+
+        public string GetPortraitFrameId(string cosmeticFrameId)
+            => string.Equals(cosmeticFrameId, "cos_frame_fortune_gold", StringComparison.Ordinal)
+                ? FrameFortuneGold
+                : "ui/panels/portrait-frame";
 
         public bool TryGetClassicsHero(uint portraitIndex, out ClassicsHeroSpec hero)
         {

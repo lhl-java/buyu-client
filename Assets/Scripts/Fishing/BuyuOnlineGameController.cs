@@ -84,6 +84,7 @@ namespace BuyuClient.Fishing
 
         private PlayerProfileDto _profile;
         private List<ShopItemDto> _shopCatalog = new();
+        private MonetizationCatalogDto _monetizationCatalog = BuyuMetaApiClient.CreateOfflineMonetizationCatalog();
 
         private RectTransform _canvasRoot;
         private RectTransform _overlayRoot;
@@ -102,6 +103,8 @@ namespace BuyuClient.Fishing
         private RectTransform _popupLayer;
 
         private Image _seaBackdrop;
+        private Image _tableSharedThemeGarland;
+        private Text _tableSharedThemeLabel;
         private Image _freezeOverlay;
         private BuyuClippedBar _feverBar;
         private BuyuFactionBondBadge _factionBondBadge;
@@ -112,6 +115,7 @@ namespace BuyuClient.Fishing
         private Text _lobbyCoinsLabel;
         private Text _lobbyJadeLabel;
         private Text _lobbyShardsLabel;
+        private Image _lobbyPortraitFrameImg;
         private Image _lobbyPortraitImg;
         private Text _lobbyNameLabel;
         private GameObject _lobbyDaoGuideGo;
@@ -205,7 +209,7 @@ namespace BuyuClient.Fishing
             _catalog = new BuyuArtCatalog();
             _panels = new BuyuMetaPanelsController(
                 this, _overlayRoot, _catalog, _metaApi, _session.Gateway,
-                () => _profile, ApplyProfileDto, () => _shopCatalog,
+                () => _profile, ApplyProfileDto, () => _shopCatalog, () => _monetizationCatalog,
                 (sea, rid) => EnterSeaOnline(sea, rid),
                 () => _preferWsOnNative, v => _preferWsOnNative = v, SetStatus);
 
@@ -220,6 +224,7 @@ namespace BuyuClient.Fishing
                 if (resp != null && resp.code == 0 && resp.profile != null)
                 {
                     if (resp.shop != null) _shopCatalog = resp.shop;
+                    if (resp.monetization != null) _monetizationCatalog = resp.monetization;
                     ApplyProfileDto(resp.profile);
                 }
             }, _ => { }));
@@ -508,11 +513,18 @@ namespace BuyuClient.Fishing
             profRt.sizeDelta = new Vector2(320f, 82f);
             profGo.GetComponent<Button>().onClick.AddListener(() => _panels.OpenProfilePanel());
 
-            _lobbyPortraitImg = CreateImage(profRt, "PlayerPortrait");
+            _lobbyPortraitFrameImg = CreateImage(profRt, "PlayerPortraitFrame");
+            _lobbyPortraitFrameImg.sprite = _catalog.LoadSprite("ui/panels/portrait-frame");
+            _lobbyPortraitFrameImg.preserveAspect = true;
+            _lobbyPortraitFrameImg.rectTransform.anchorMin = _lobbyPortraitFrameImg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _lobbyPortraitFrameImg.rectTransform.anchoredPosition = new Vector2(44f, 0f);
+            _lobbyPortraitFrameImg.rectTransform.sizeDelta = new Vector2(68f, 68f);
+
+            _lobbyPortraitImg = CreateImage(_lobbyPortraitFrameImg.rectTransform, "PlayerPortrait");
             _lobbyPortraitImg.preserveAspect = true;
-            _lobbyPortraitImg.rectTransform.anchorMin = _lobbyPortraitImg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            _lobbyPortraitImg.rectTransform.anchoredPosition = new Vector2(44f, 0f);
-            _lobbyPortraitImg.rectTransform.sizeDelta = new Vector2(60f, 60f);
+            _lobbyPortraitImg.rectTransform.anchorMin = _lobbyPortraitImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            _lobbyPortraitImg.rectTransform.anchoredPosition = Vector2.zero;
+            _lobbyPortraitImg.rectTransform.sizeDelta = new Vector2(54f, 54f);
 
             _lobbyNameLabel = CreateLabel(profRt, "PlayerName", "", 20, new Vector2(90f, 16f), new Vector2(210f, 28f));
             _lobbyNameLabel.alignment = TextAnchor.MiddleLeft;
@@ -638,7 +650,19 @@ namespace BuyuClient.Fishing
         {
             if (_profile == null || _catalog == null) return;
             if (_lobbyPortraitImg != null) _lobbyPortraitImg.sprite = _catalog.LoadSprite(_catalog.GetPortraitId(_profile.portrait_index));
-            if (_lobbyNameLabel != null) _lobbyNameLabel.text = $"{_profile.display_name} (#{_profile.player_id})";
+            if (_lobbyPortraitFrameImg != null)
+            {
+                string frameCos = null;
+                _profile.equipped_cosmetics?.TryGetValue("frame", out frameCos);
+                string frameAsset = _catalog.GetPortraitFrameId(frameCos);
+                _lobbyPortraitFrameImg.sprite = _catalog.LoadSprite(frameAsset);
+                bool hasFortune = string.Equals(frameAsset, BuyuArtCatalog.FrameFortuneGold, StringComparison.Ordinal);
+                _lobbyPortraitFrameImg.rectTransform.sizeDelta = hasFortune ? new Vector2(74f, 74f) : new Vector2(64f, 64f);
+            }
+            string titlePrefix = "";
+            if (_profile.equipped_cosmetics != null && _profile.equipped_cosmetics.TryGetValue("title", out var titleId) && titleId == "cos_title_fortune_master")
+                titlePrefix = "[八方来财] ";
+            if (_lobbyNameLabel != null) _lobbyNameLabel.text = $"{titlePrefix}{_profile.display_name} (#{_profile.player_id})";
             if (_lobbyCoinsLabel != null) _lobbyCoinsLabel.text = $"灵币：{_profile.coins:N0}";
             if (_lobbyJadeLabel != null) _lobbyJadeLabel.text = _profile.jade.ToString("N0");
             if (_lobbyShardsLabel != null) _lobbyShardsLabel.text = _profile.shards.ToString("N0");
@@ -684,6 +708,21 @@ namespace BuyuClient.Fishing
             hudSafe.transform.SetParent(_stageRect, false);
             var hudSafeRt = hudSafe.GetComponent<RectTransform>();
             StretchFull(hudSafeRt);
+
+            // Multiplayer Social Visual Sharing: shared festive room theme activated when ANY teammate owns cos_room_spring_banquet
+            _tableSharedThemeGarland = CreateImage(hudSafeRt, "SharedRoomThemeGarland");
+            _tableSharedThemeGarland.sprite = _catalog.LoadSprite(BuyuArtCatalog.HarborFestiveGarland);
+            _tableSharedThemeGarland.color = new Color(1f, 1f, 1f, 0.88f);
+            _tableSharedThemeGarland.rectTransform.anchorMin = _tableSharedThemeGarland.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            _tableSharedThemeGarland.rectTransform.pivot = new Vector2(0.5f, 1f);
+            _tableSharedThemeGarland.rectTransform.anchoredPosition = Vector2.zero;
+            _tableSharedThemeGarland.rectTransform.sizeDelta = new Vector2(1920f, 170f);
+            _tableSharedThemeGarland.gameObject.SetActive(false);
+
+            _tableSharedThemeLabel = CreateLabel(hudSafeRt, "SharedRoomThemeLabel", "", 15, new Vector2(0f, 470f), new Vector2(560f, 26f));
+            _tableSharedThemeLabel.alignment = TextAnchor.MiddleCenter;
+            _tableSharedThemeLabel.color = BuyuUiToolkit.WarmGold;
+            _tableSharedThemeLabel.gameObject.SetActive(false);
 
             Vector2[] seatAnchors = { new(0.28f, 0.12f), new(0.72f, 0.12f), new(0.28f, 0.88f), new(0.72f, 0.88f) };
             for (uint i = 0; i < 4; i++)
@@ -1222,11 +1261,27 @@ namespace BuyuClient.Fishing
             foreach (var f in snap.Fishes) SpawnFishFromProto(f);
             UpdateBountyBanner(snap.ActiveBounty);
             ApplyFactionBond(snap.ActiveBond, newlyActivated: false);
+            ApplySharedRoomTheme(snap.SharedRoomThemeId, snap.SharedRoomThemeOwner);
             if (snap.ActiveRace != null && snap.ActiveRace.Active)
                 ApplyRaceState(snap.ActiveRace, finished: false);
             else
                 ApplyRaceState(null, finished: false);
             RefreshCannonHud();
+        }
+
+        private void ApplySharedRoomTheme(string themeId, string ownerName)
+        {
+            bool active = string.Equals(themeId, "cos_room_spring_banquet", StringComparison.Ordinal);
+            if (_tableSharedThemeGarland != null) _tableSharedThemeGarland.gameObject.SetActive(active);
+            if (_tableSharedThemeLabel != null)
+            {
+                _tableSharedThemeLabel.gameObject.SetActive(active);
+                if (active)
+                {
+                    string who = string.IsNullOrEmpty(ownerName) ? "同桌道友" : ownerName;
+                    _tableSharedThemeLabel.text = $"★ 全桌共享视觉主题 · {who} 开启【新春聚宝海宴】（0 数值公平联机）";
+                }
+            }
         }
 
         private void ApplySeatProto(FishingSeatInfo s)
@@ -1248,8 +1303,11 @@ namespace BuyuClient.Fishing
             _seatRigs[s.SeatIndex].ApplySeatState(
                 s.PlayerId, s.DisplayName, s.PortraitIndex,
                 s.CannonId, s.CannonBet, s.Coins, s.AimAngleDeg,
-                isLocal, s.Online, s.GuardUntilMs);
+                isLocal, s.Online, s.GuardUntilMs,
+                s.AvatarFrameId, s.TitleBadge);
             _seatRigs[s.SeatIndex].SetSwordReady(s.SwordReady);
+            if (string.Equals(s.RoomThemeId, "cos_room_spring_banquet", StringComparison.Ordinal))
+                ApplySharedRoomTheme(s.RoomThemeId, s.DisplayName);
         }
 
         private void SpawnFishFromProto(FishEntityInfo f)
