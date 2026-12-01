@@ -41,6 +41,13 @@ namespace BuyuClient.Editor
             Debug.Log($"[Buyu] WebGL/WeChat CDN export complete: {copied} runtime PNGs ({totalBytes / (1024f * 1024f):0.00} MiB) staged to {cdnOutRoot}; StreamingAssets/BuyuArt cleaned for slim Mini-Game first package.");
         }
 
+        [MenuItem("Buyu/Build Prep/Configure Mobile ASTC Preset (Android, iOS & HarmonyOS)")]
+        public static void ConfigureMobileAstcPreset()
+        {
+            EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+            Debug.Log("[Buyu] Mobile build subtarget configured to ASTC (Android / iOS / HarmonyOS NEXT).");
+        }
+
         [MenuItem("Buyu/Build Prep/Export Bundled Runtime Art for PC, Android & iOS")]
         public static void ExportRuntimeArtForBuilds()
         {

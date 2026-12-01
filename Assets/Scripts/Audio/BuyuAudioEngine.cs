@@ -1,4 +1,5 @@
 using System;
+using BuyuClient.Platform;
 using UnityEngine;
 
 namespace BuyuClient.Audio
@@ -129,9 +130,7 @@ namespace BuyuClient.Audio
         public void TriggerHaptic()
         {
             if (!_vibrateOn) return;
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-            Handheld.Vibrate();
-#endif
+            PlatformServiceRegistry.Active.TriggerHaptic(true);
         }
 
         private void PlaySfx(AudioClip clip, float vol)

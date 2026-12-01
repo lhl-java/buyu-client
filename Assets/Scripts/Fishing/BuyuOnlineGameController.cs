@@ -5,6 +5,7 @@ using Buyu;
 using BuyuClient.Art;
 using BuyuClient.Audio;
 using BuyuClient.Net;
+using BuyuClient.Platform;
 using BuyuClient.Proto.Fishing;
 using BuyuClient.UI;
 using Google.Protobuf;
@@ -155,17 +156,10 @@ namespace BuyuClient.Fishing
         private float _offlineSpawnTimer;
         private ulong _offlineNextId = 1;
         private ulong _activeRoomId;
+        private Vector2 _gamepadCursorStage = Vector2.zero;
+        private bool _usingGamepadCursor;
 
-        public static string CurrentPlatformLabel =>
-#if UNITY_WEBGL && !UNITY_EDITOR
-            "WebGL / 微信小游戏 (WebSocket)";
-#elif UNITY_ANDROID && !UNITY_EDITOR
-            "Android (TCP/WS)";
-#elif UNITY_IOS && !UNITY_EDITOR
-            "iOS (TCP/WS)";
-#else
-            "PC / Editor (TCP/WS)";
-#endif
+        public static string CurrentPlatformLabel => PlatformServiceRegistry.Active.DisplayName;
 
         private IEnumerator Start()
         {
@@ -681,7 +675,12 @@ namespace BuyuClient.Fishing
                 var seatGo = new GameObject($"CannonSeat_{i}", typeof(RectTransform));
                 seatGo.transform.SetParent(_seatLayer, false);
                 var rig = seatGo.AddComponent<BuyuCannonRig>();
-                rig.Initialize(_catalog, i, seatAnchors[i], () => _panels.OpenFriendsPanel());
+                rig.Initialize(_catalog, i, seatAnchors[i], () =>
+                {
+                    PlatformServiceRegistry.Active.TriggerFriendInvite(
+                        _activeRoomId, _catalog.GetSeaSpec(_currentSea).Title, SetStatus);
+                    _panels.OpenFriendsPanel();
+                });
                 _seatRigs[i] = rig;
             }
 
@@ -1870,9 +1869,37 @@ namespace BuyuClient.Fishing
             var localRig = _seatRigs[_localSeatIndex];
             if (!localRig.IsOccupied) return;
 
+            // Dual Keyboard/Gamepad + Mouse/Touch input (Steam Deck / PC Controller / Future Switch-PS5-Xbox)
+            float axisX = Input.GetAxisRaw("Horizontal");
+            float axisY = Input.GetAxisRaw("Vertical");
+            if (Mathf.Abs(axisX) > 0.15f || Mathf.Abs(axisY) > 0.15f)
+            {
+                _usingGamepadCursor = true;
+                float halfW = _stageRect.rect.width * 0.46f;
+                float halfH = _stageRect.rect.height * 0.46f;
+                _gamepadCursorStage += new Vector2(axisX, axisY) * (760f * dt);
+                _gamepadCursorStage.x = Mathf.Clamp(_gamepadCursorStage.x, -halfW, halfW);
+                _gamepadCursorStage.y = Mathf.Clamp(_gamepadCursorStage.y, -halfH, halfH);
+            }
+
+            if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.JoystickButton1))
+            {
+                if (_localSwordReady) FireGuanhaiSword();
+            }
+            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.JoystickButton2)) TriggerSkill(DomainSkillId.Freeze);
+            if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.JoystickButton3)) TriggerSkill(DomainSkillId.Thunder);
+            if (Input.GetKeyDown(KeyCode.Alpha5)) TriggerSkill(DomainSkillId.Guard);
+            if (Input.GetKeyDown(KeyCode.LeftBracket) || Input.GetKeyDown(KeyCode.JoystickButton4)) AdjustBet(-1);
+            if (Input.GetKeyDown(KeyCode.RightBracket) || Input.GetKeyDown(KeyCode.JoystickButton5)) AdjustBet(1);
+            if (Input.GetKeyDown(KeyCode.C)) CycleCannon();
+
             TryGetPrimaryPointer(out Vector2 screenPos, out bool pointerHeld, out bool overUi);
-            Vector2 pointerLocal;
-            bool hasPointer = RectTransformUtility.ScreenPointToLocalPointInRectangle(_stageRect, screenPos, null, out pointerLocal);
+            if (pointerHeld || Input.touchCount > 0) _usingGamepadCursor = false;
+
+            Vector2 pointerLocal = _gamepadCursorStage;
+            bool hasPointer = _usingGamepadCursor ||
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(_stageRect, screenPos, null, out pointerLocal);
+
             if (hasPointer)
             {
                 Vector2 dir = pointerLocal - localRig.GetTurretStagePosition(_stageRect);
@@ -1880,7 +1907,8 @@ namespace BuyuClient.Fishing
             }
 
             bool clickedStage = pointerHeld && !overUi;
-            bool wantFire = (clickedStage || _autoFire || Input.GetKey(KeyCode.Space)) && _fireCooldown <= 0f;
+            bool gamepadFire = Input.GetKey(KeyCode.JoystickButton0);
+            bool wantFire = (clickedStage || _autoFire || Input.GetKey(KeyCode.Space) || gamepadFire) && _fireCooldown <= 0f;
             if (!wantFire) return;
 
             ulong targetId = 0;

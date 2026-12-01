@@ -15,7 +15,9 @@ namespace BuyuClient.Net
     {
         [Header("Server Endpoints")]
         [SerializeField] private string gatewayHttpBaseUrl = "http://127.0.0.1:8081";
+#pragma warning disable 0414
         [SerializeField] private bool preferWebSocketOnNative = true;
+#pragma warning restore 0414
 
         public IFramedTransport HallTransport { get; private set; }
         public FishingDirectLink FishingLink { get; private set; }
