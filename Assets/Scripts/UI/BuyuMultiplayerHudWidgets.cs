@@ -598,34 +598,60 @@ namespace BuyuClient.UI
             string iconId = BuyuArtCatalog.GetFactionBondIconId(bond.BondType);
             if (string.IsNullOrEmpty(iconId)) return;
 
-            var go = new GameObject("FactionBondActivationBanner", typeof(RectTransform), typeof(CanvasGroup));
+            BuyuCelebrationBanner.Show(
+                parent, catalog, iconId,
+                $"三界羁绊激活 · {bond.Title}（{bond.MemberCount}人）",
+                bond.BonusDesc, 2.9f);
+        }
+    }
+
+    /// <summary>
+    /// Dedicated Spring-Festival celebration banner (celebration-banner, 1280x280 -> 640x140)
+    /// used for Three-Realms Faction Bond activations and 60s Fishing King Race champion reveals.
+    /// </summary>
+    public static class BuyuCelebrationBanner
+    {
+        public static void Show(
+            Transform parent,
+            BuyuArtCatalog catalog,
+            string crestIconId,
+            string titleText,
+            string subtitleText,
+            float durationSec = 3.0f)
+        {
+            var bannerAsset = catalog.GetAsset(BuyuArtCatalog.CelebrationBanner);
+            var go = new GameObject("CelebrationBanner", typeof(RectTransform), typeof(CanvasGroup));
             go.transform.SetParent(parent, false);
             var rootRt = go.GetComponent<RectTransform>();
-            rootRt.anchorMin = rootRt.anchorMax = new Vector2(0.5f, 0.64f);
-            rootRt.sizeDelta = new Vector2(520f, 220f);
+            rootRt.anchorMin = rootRt.anchorMax = new Vector2(0.5f, 0.66f);
+            rootRt.sizeDelta = new Vector2(bannerAsset.displayWidth, bannerAsset.displayHeight + 90f);
 
-            var plaque = BuyuUiToolkit.CreateImage(rootRt, "Plaque", catalog.LoadSprite("ui/panels/title-plaque"));
-            plaque.type = Image.Type.Sliced;
-            plaque.rectTransform.anchorMin = plaque.rectTransform.anchorMax = new Vector2(0.5f, 0.22f);
-            plaque.rectTransform.sizeDelta = new Vector2(480f, 92f);
+            var plaque = BuyuUiToolkit.CreateImage(rootRt, "BannerArt", BuyuArtLoader.LoadSprite(bannerAsset));
+            plaque.rectTransform.anchorMin = plaque.rectTransform.anchorMax = new Vector2(0.5f, 0.36f);
+            plaque.rectTransform.sizeDelta = new Vector2(bannerAsset.displayWidth, bannerAsset.displayHeight);
 
-            var emblem = BuyuUiToolkit.CreateImage(rootRt, "Emblem", catalog.LoadSprite(iconId));
-            emblem.preserveAspect = true;
-            emblem.rectTransform.anchorMin = emblem.rectTransform.anchorMax = new Vector2(0.5f, 0.78f);
-            emblem.rectTransform.sizeDelta = new Vector2(140f, 140f);
+            if (!string.IsNullOrEmpty(crestIconId) && catalog.HasAsset(crestIconId))
+            {
+                var emblem = BuyuUiToolkit.CreateImage(rootRt, "CrestEmblem", catalog.LoadSprite(crestIconId));
+                emblem.preserveAspect = true;
+                emblem.rectTransform.anchorMin = emblem.rectTransform.anchorMax = new Vector2(0.5f, 0.84f);
+                emblem.rectTransform.sizeDelta = new Vector2(106f, 106f);
+            }
 
             var title = BuyuUiToolkit.CreateText(plaque.rectTransform, "Title", catalog.PrimaryFont,
-                $"三界羁绊激活 · {bond.Title}（{bond.MemberCount}人）", 24, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
-            title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 0.66f);
-            title.rectTransform.sizeDelta = new Vector2(440f, 34f);
+                titleText, 22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            title.rectTransform.anchorMin = new Vector2(0.24f, 0.44f);
+            title.rectTransform.anchorMax = new Vector2(0.76f, 0.68f);
+            title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
 
-            var sub = BuyuUiToolkit.CreateText(plaque.rectTransform, "Desc", catalog.PrimaryFont,
-                bond.BonusDesc, 17, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
-            sub.rectTransform.anchorMin = sub.rectTransform.anchorMax = new Vector2(0.5f, 0.28f);
-            sub.rectTransform.sizeDelta = new Vector2(440f, 28f);
+            var sub = BuyuUiToolkit.CreateText(plaque.rectTransform, "Subtitle", catalog.PrimaryFont,
+                subtitleText, 16, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            sub.rectTransform.anchorMin = new Vector2(0.24f, 0.22f);
+            sub.rectTransform.anchorMax = new Vector2(0.76f, 0.44f);
+            sub.rectTransform.offsetMin = sub.rectTransform.offsetMax = Vector2.zero;
 
             var anim = go.AddComponent<BuyuTimedFadeBanner>();
-            anim.Initialize(go.GetComponent<CanvasGroup>(), 2.9f);
+            anim.Initialize(go.GetComponent<CanvasGroup>(), durationSec);
         }
     }
 

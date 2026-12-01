@@ -127,6 +127,12 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.IconTableRedPacket,
                     BuyuArtCatalog.RaceScorebar,
                     BuyuArtCatalog.RaceCrown,
+
+                    // All 4 spring-festival-v1 UI polish PNGs (gpt-image-2.6-sunburst / max)
+                    BuyuArtCatalog.HarborFestiveGarland,
+                    BuyuArtCatalog.SwordLaunchBtnNormal,
+                    BuyuArtCatalog.SwordLaunchBtnPressed,
+                    BuyuArtCatalog.CelebrationBanner,
                 };
                 foreach (var id in requiredIds)
                 {

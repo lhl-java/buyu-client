@@ -168,6 +168,12 @@ namespace BuyuClient.Art
         public const string RaceCrown               = "icons/multiplayer-v3/fishing-race-crown";
 
         // Multiplayer animation clip IDs
+        // Spring-festival-v1 UI polish pack (4 PNGs via gpt-image-2.6-sunburst / max)
+        public const string HarborFestiveGarland    = "ui/spring-festival-v1/harbor-festive-garland";
+        public const string SwordLaunchBtnNormal    = "ui/spring-festival-v1/sword-launch-btn-normal";
+        public const string SwordLaunchBtnPressed   = "ui/spring-festival-v1/sword-launch-btn-pressed";
+        public const string CelebrationBanner       = "ui/spring-festival-v1/celebration-banner";
+
         public const string ClipMuzzleFlash         = "fx-muzzle-flash";
         public const string ClipCoinFlight          = "fx-coin-flight";
         public const string ClipNetLow              = "fx-net";

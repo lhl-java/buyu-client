@@ -407,6 +407,14 @@ namespace BuyuClient.Fishing
             var safeRt = safe.GetComponent<RectTransform>();
             StretchFull(safeRt);
 
+            // Spring-festival-v1: Top festive Daoist Q-style garland border on Start Screen
+            var startGarland = CreateImage(safeRt, "StartFestiveGarland");
+            startGarland.sprite = _catalog.LoadSprite(BuyuArtCatalog.HarborFestiveGarland);
+            startGarland.rectTransform.anchorMin = startGarland.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            startGarland.rectTransform.pivot = new Vector2(0.5f, 1f);
+            startGarland.rectTransform.anchoredPosition = Vector2.zero;
+            startGarland.rectTransform.sizeDelta = new Vector2(1920f, 220f);
+
             var logo = CreateImage(safeRt, "BrandLogo");
             logo.sprite = _catalog.LoadSprite(_catalog.Database.logoAssetId);
             logo.rectTransform.anchorMin = logo.rectTransform.anchorMax = new Vector2(0.5f, 0.74f);
@@ -449,6 +457,14 @@ namespace BuyuClient.Fishing
             lobbySafe.transform.SetParent(_lobbyRoot.transform, false);
             var lobbySafeRt = lobbySafe.GetComponent<RectTransform>();
             StretchFull(lobbySafeRt);
+
+            // Spring-festival-v1: Top festive Daoist Q-style garland border on Harbor Lobby
+            var lobbyGarland = CreateImage(lobbySafeRt, "LobbyFestiveGarland");
+            lobbyGarland.sprite = _catalog.LoadSprite(BuyuArtCatalog.HarborFestiveGarland);
+            lobbyGarland.rectTransform.anchorMin = lobbyGarland.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            lobbyGarland.rectTransform.pivot = new Vector2(0.5f, 1f);
+            lobbyGarland.rectTransform.anchoredPosition = Vector2.zero;
+            lobbyGarland.rectTransform.sizeDelta = new Vector2(1920f, 220f);
 
             var logo = CreateImage(lobbySafeRt, "OfficialLogo");
             logo.sprite = _catalog.LoadSprite(_catalog.Database.logoAssetId);
@@ -704,26 +720,30 @@ namespace BuyuClient.Fishing
             // Multiplayer-v3 Item 4: Top-center 60s Fishing Race mini scorebar
             _fishingRaceBar = BuyuFishingRaceBar.Create(hudSafeRt, _catalog);
 
-            // Multiplayer-v3 Item 2: Floating "发射贯海仙剑！" super-weapon action button (shown when unlocked)
+            // Spring-festival-v1 + Multiplayer-v3: Dedicated normal/pressed Guanhai Xianjian launch button!
             var swordBtnGo = new GameObject("FireGuanhaiSwordBtn", typeof(RectTransform), typeof(Image), typeof(Button));
             swordBtnGo.transform.SetParent(hudSafeRt, false);
             var swordBg = swordBtnGo.GetComponent<Image>();
-            swordBg.sprite = _catalog.LoadSprite("ui/panels/title-plaque");
-            swordBg.type = Image.Type.Sliced;
+            var swordNormalSpr = _catalog.LoadSprite(BuyuArtCatalog.SwordLaunchBtnNormal);
+            var swordPressedSpr = _catalog.LoadSprite(BuyuArtCatalog.SwordLaunchBtnPressed);
+            swordBg.sprite = swordNormalSpr;
+            var swordBtn = swordBtnGo.GetComponent<Button>();
+            swordBtn.transition = Selectable.Transition.SpriteSwap;
+            swordBtn.spriteState = new SpriteState { pressedSprite = swordPressedSpr, highlightedSprite = swordNormalSpr, selectedSprite = swordNormalSpr };
             var swRt = swordBg.rectTransform;
             swRt.anchorMin = swRt.anchorMax = new Vector2(0.5f, 0f);
-            swRt.anchoredPosition = new Vector2(0f, 196f);
-            swRt.sizeDelta = new Vector2(288f, 64f);
+            swRt.anchoredPosition = new Vector2(0f, 202f);
+            swRt.sizeDelta = new Vector2(320f, 80f);
             var swIcon = CreateImage(swRt, "SwordIcon");
             swIcon.sprite = _catalog.LoadSprite(BuyuArtCatalog.ProjectileGuanhaiSword);
             swIcon.preserveAspect = true;
-            swIcon.rectTransform.anchorMin = swIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            swIcon.rectTransform.anchoredPosition = new Vector2(36f, 0f);
-            swIcon.rectTransform.sizeDelta = new Vector2(54f, 54f);
-            var swLbl = CreateLabel(swRt, "SwordLabel", "发射贯海仙剑！", 21, new Vector2(20f, 0f), new Vector2(200f, 34f));
+            swIcon.rectTransform.anchorMin = swIcon.rectTransform.anchorMax = new Vector2(0.24f, 0.5f);
+            swIcon.rectTransform.anchoredPosition = Vector2.zero;
+            swIcon.rectTransform.sizeDelta = new Vector2(44f, 44f);
+            var swLbl = CreateLabel(swRt, "SwordLabel", "发射贯海仙剑！", 19, new Vector2(28f, 0f), new Vector2(180f, 34f));
             swLbl.alignment = TextAnchor.MiddleCenter;
-            swLbl.color = BuyuUiToolkit.WarmGold;
-            swordBtnGo.GetComponent<Button>().onClick.AddListener(FireGuanhaiSword);
+            swLbl.color = BuyuUiToolkit.DarkInk;
+            swordBtn.onClick.AddListener(FireGuanhaiSword);
             swordBtnGo.SetActive(false);
             _fireSwordBtnGo = swordBtnGo;
 
@@ -1815,7 +1835,9 @@ namespace BuyuClient.Fishing
                 if (finished && race != null && race.WinnerPlayerId != 0)
                 {
                     _audio?.PlayJackpot();
-                    BuyuJackpotOverlay.Show(_popupLayer, _catalog, $"60秒渔王冠军 · {race.WinnerName}", race.WinnerBonusCoins, 2.8f);
+                    BuyuCelebrationBanner.Show(_popupLayer, _catalog, BuyuArtCatalog.RaceCrown,
+                        $"60秒渔王冠军 · {race.WinnerName}",
+                        $"独享冠军奖池 +{race.WinnerBonusCoins:N0} 灵币 · +{race.WinnerShards} 灵玉碎片", 3.2f);
                     SetStatus($"同桌渔王竞速赛落幕！{race.WinnerName} 摘得金冠，独享 +{race.WinnerBonusCoins:N0} 灵币 +{race.WinnerShards} 碎片！");
                 }
                 return;
