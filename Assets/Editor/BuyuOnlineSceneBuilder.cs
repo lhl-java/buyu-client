@@ -8,6 +8,7 @@ using BuyuClient.Net;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace BuyuClient.Editor
 {
@@ -28,6 +29,8 @@ namespace BuyuClient.Editor
             cam.orthographic = true;
 
             new GameObject("BuyuOnlineApp", typeof(BuyuAudioEngine), typeof(BuyuSessionCoordinator), typeof(BuyuOnlineGameController));
+            // Always mount UGUI EventSystem + StandaloneInputModule in the baked scene for mouse/touch/gamepad focus navigation
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, MainScenePath);
             AssetDatabase.Refresh();

@@ -9,6 +9,7 @@ using BuyuClient.Net;
 using BuyuClient.Platform;
 using BuyuClient.Proto.Fishing;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using DomainSeaZone = BuyuClient.Fishing.FishingSeaZone;
 
@@ -101,7 +102,16 @@ namespace BuyuClient.UI
         {
             CloseAll();
             _activeModal = BuyuUiToolkit.CreateModalWindow(_overlayRoot, _catalog, title, large, CloseAll, out body);
+            FocusFirstSelectable(_activeModal);
             return _activeModal;
+        }
+
+        private static void FocusFirstSelectable(RectTransform root)
+        {
+            if (root == null || EventSystem.current == null) return;
+            var sel = root.GetComponentInChildren<Selectable>(false);
+            if (sel != null && sel.IsInteractable())
+                EventSystem.current.SetSelectedGameObject(sel.gameObject);
         }
 
         // ==================== 04-rooms ====================
@@ -727,6 +737,53 @@ namespace BuyuClient.UI
             var mon = _getMonetization?.Invoke() ?? BuyuMetaApiClient.CreateOfflineMonetizationCatalog();
             var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.85f), Vector2.zero, Vector2.zero);
 
+            // 1. Discounted 0-Stat Pure Cosmetic Bundles (auto-prorated for owned items)
+            if (mon.bundles != null)
+            {
+                foreach (var bundle in mon.bundles)
+                {
+                    int ownedCount = 0;
+                    if (bundle.cosmetic_ids != null && prof.owned_cosmetics != null)
+                    {
+                        foreach (var cid in bundle.cosmetic_ids)
+                            if (prof.owned_cosmetics.Contains(cid)) ownedCount++;
+                    }
+                    bool allOwned = bundle.cosmetic_ids != null && bundle.cosmetic_ids.Count > 0 && ownedCount >= bundle.cosmetic_ids.Count;
+                    string curLabel = bundle.currency == "shells" ? "灵贝" : "灵玉";
+
+                    var bRow = BuyuUiToolkit.CreateListRow(list, _catalog, 110f);
+                    var bIcon = BuyuUiToolkit.CreateImage(bRow, "BundleIcon", _catalog.LoadSprite(bundle.icon_id));
+                    bIcon.preserveAspect = true;
+                    bIcon.rectTransform.anchorMin = bIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                    bIcon.rectTransform.anchoredPosition = new Vector2(66f, 0f);
+                    bIcon.rectTransform.sizeDelta = new Vector2(78f, 78f);
+
+                    var bTxt = BuyuUiToolkit.CreateText(bRow, "BundleInfo", _catalog.PrimaryFont,
+                        $"【组合包 {10 - bundle.discount_pct / 10} 折】{bundle.title}   ·   原价 {bundle.original_price} → 折后 {bundle.bundle_price} {curLabel}   ·   战力加成: {bundle.combat_bonus}\n{bundle.description}",
+                        18, BuyuUiToolkit.DarkInk);
+                    bTxt.rectTransform.anchorMin = Vector2.zero;
+                    bTxt.rectTransform.anchorMax = new Vector2(0.74f, 1f);
+                    bTxt.rectTransform.offsetMin = new Vector2(120f, 6f);
+                    bTxt.rectTransform.offsetMax = new Vector2(-10f, -6f);
+
+                    var capBundle = bundle;
+                    var bBtn = BuyuUiToolkit.CreateRegisteredButton(bRow, _catalog, allOwned ? "secondary" : "primary",
+                        allOwned ? "已齐套" : $"折后直购",
+                        new Vector2(0.88f, 0.5f), Vector2.zero, () =>
+                        {
+                            BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "纯外观组合包确认",
+                                $"购入「{capBundle.title}」（{10 - capBundle.discount_pct / 10} 折优惠，已拥有单品自动折减差价，战力加成 = {capBundle.combat_bonus}）？", () =>
+                                {
+                                    _host.StartCoroutine(_metaApi.BuyCosmeticBundle(prof.player_id, capBundle.id, r =>
+                                        HandleProfileReply(r, r?.message ?? $"已购入组合包「{capBundle.title}」！", () => OpenShopPanel("cosmetics")),
+                                        e => _toast(e)));
+                                }, "确认购入");
+                        }, 0.62f);
+                    bBtn.Interactable = !allOwned;
+                }
+            }
+
+            // 2. Individual 0-Stat Pure Cosmetics (Direct-Buy + Equip + Social Gifting to Friends)
             foreach (var cos in mon.cosmetics)
             {
                 bool owned = prof.owned_cosmetics != null && prof.owned_cosmetics.Contains(cos.id);
@@ -744,41 +801,83 @@ namespace BuyuClient.UI
                 string curLabel = cos.currency == "shells" ? "灵贝" : "灵玉";
                 string shareTag = cos.shared_for_table ? "【全桌共享】" : "";
                 var txt = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont,
-                    $"{cos.title} {shareTag}   ·   明码直购：{cos.price:N0} {curLabel}   ·   {cos.stat_bonus}\n{cos.description}",
-                    19, BuyuUiToolkit.DarkInk);
+                    $"{cos.title} {shareTag}   ·   明码直购：{cos.price:N0} {curLabel}   ·   战力+{cos.combat_bonus}（{cos.stat_bonus}）\n{cos.description}",
+                    18, BuyuUiToolkit.DarkInk);
                 txt.rectTransform.anchorMin = Vector2.zero;
-                txt.rectTransform.anchorMax = new Vector2(0.75f, 1f);
+                txt.rectTransform.anchorMax = new Vector2(0.66f, 1f);
                 txt.rectTransform.offsetMin = new Vector2(120f, 6f);
                 txt.rectTransform.offsetMax = new Vector2(-10f, -6f);
 
                 var captured = cos;
+                // Social Fission: Gift pure cosmetic to a friend
+                BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "secondary", "赠好友",
+                    new Vector2(0.75f, 0.5f), Vector2.zero, () => OpenGiftCosmeticModal(prof, captured, curLabel), 0.54f);
+
                 if (!owned)
                 {
                     BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "primary", $"直购 {cos.price}{curLabel}",
-                        new Vector2(0.89f, 0.5f), Vector2.zero, () =>
+                        new Vector2(0.90f, 0.5f), Vector2.zero, () =>
                         {
                             BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "纯外观明码直购",
-                                $"消耗 {captured.price:N0} {curLabel} 直接购买「{captured.title}」？\n承诺：0 数值加成，绝无抽卡。", () =>
+                                $"消耗 {captured.price:N0} {curLabel} 直接购买「{captured.title}」？\n承诺：combat_bonus == {captured.combat_bonus}，绝无抽卡。", () =>
                                 {
                                     _host.StartCoroutine(_metaApi.BuyCosmetic(prof.player_id, captured.id, r =>
                                         HandleProfileReply(r, r?.message ?? $"已购买并佩戴「{captured.title}」！", () => OpenShopPanel("cosmetics")),
                                         e => _toast(e)));
                                 }, "确认直购");
-                        }, 0.62f);
+                        }, 0.58f);
                 }
                 else
                 {
                     BuyuUiToolkit.CreateRegisteredButton(row, _catalog, equipped ? "secondary" : "primary",
                         equipped ? "卸下" : "佩戴",
-                        new Vector2(0.89f, 0.5f), Vector2.zero, () =>
+                        new Vector2(0.90f, 0.5f), Vector2.zero, () =>
                         {
                             string nextId = equipped ? "" : captured.id;
                             _host.StartCoroutine(_metaApi.EquipCosmetic(prof.player_id, captured.slot, nextId, r =>
                                 HandleProfileReply(r, r?.message ?? "外观状态已更新！", () => OpenShopPanel("cosmetics")),
                                 e => _toast(e)));
-                        }, 0.62f);
+                        }, 0.58f);
                 }
             }
+        }
+
+        private void OpenGiftCosmeticModal(PlayerProfileDto prof, CosmeticItemDto cos, string curLabel)
+        {
+            CloseSubModal();
+            _activeSubModal = BuyuUiToolkit.CreateModalWindow(_overlayRoot, _catalog, $"好友赠礼 · {cos.title}", false, CloseSubModal, out var body);
+            FocusFirstSelectable(_activeSubModal);
+
+            ulong defaultFriend = (prof.friend_ids != null && prof.friend_ids.Count > 0)
+                ? prof.friend_ids[0]
+                : (prof.player_id == 10001 ? 10002UL : 10001UL);
+
+            var desc = BuyuUiToolkit.CreateText(body, "GiftDesc", _catalog.PrimaryFont,
+                $"消耗 {cos.price:N0} {curLabel} 向好友赠送纯外观「{cos.title}」（0 数值加成，不破坏公平）\n好友将自动解锁入库并收到飞书贺礼邮件：",
+                20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            desc.rectTransform.anchorMin = desc.rectTransform.anchorMax = new Vector2(0.5f, 0.74f);
+            desc.rectTransform.sizeDelta = new Vector2(640f, 84f);
+
+            var friendInput = BuyuUiToolkit.CreateInputField(body, _catalog, "输入受赠好友 ID", defaultFriend.ToString(),
+                new Vector2(0.5f, 0.52f), Vector2.zero, new Vector2(400f, 52f), InputField.ContentType.IntegerNumber);
+            var greetInput = BuyuUiToolkit.CreateInputField(body, _catalog, "新春赠礼寄语", "祝道友新春招财、同桌爆金！",
+                new Vector2(0.5f, 0.34f), Vector2.zero, new Vector2(480f, 52f));
+
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", $"确认赠礼 ({cos.price}{curLabel})",
+                new Vector2(0.5f, 0.14f), Vector2.zero, () =>
+                {
+                    if (!ulong.TryParse(friendInput.text.Trim(), out ulong recipId) || recipId == 0 || recipId == prof.player_id)
+                    {
+                        _toast("请输入有效的其他好友 ID");
+                        return;
+                    }
+                    string greeting = greetInput.text.Trim();
+                    _host.StartCoroutine(_metaApi.GiftCosmetic(prof.player_id, recipId, cos.id, greeting, r =>
+                    {
+                        CloseSubModal();
+                        HandleProfileReply(r, r?.message ?? $"已向好友 #{recipId} 赠出「{cos.title}」！", () => OpenShopPanel("cosmetics"));
+                    }, e => _toast(e)));
+                }, 0.80f);
         }
 
         private void RenderFairEntitlementsTab(RectTransform body, PlayerProfileDto prof)

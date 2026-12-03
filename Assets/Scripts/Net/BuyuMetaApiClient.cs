@@ -116,6 +116,21 @@ namespace BuyuClient.Net
         public string summary;
     }
 
+    [Serializable]
+    public sealed class BagItemEntryDto
+    {
+        public string item_id;
+        public uint count;
+    }
+
+    [Serializable]
+    public sealed class EquippedCosmeticEntryDto
+    {
+        public string slot;
+        public string cosmetic_id;
+    }
+
+    [Serializable]
     public sealed class CosmeticItemDto
     {
         public string id;
@@ -125,9 +140,25 @@ namespace BuyuClient.Net
         public string icon_id;
         public string currency;
         public long price;
+        public int combat_bonus; // Hard constraint: ALWAYS 0
         public string stat_bonus;
         public bool shared_for_table;
         public string badge_text;
+    }
+
+    [Serializable]
+    public sealed class CosmeticBundleDto
+    {
+        public string id;
+        public string title;
+        public string description;
+        public string icon_id;
+        public string currency;
+        public long original_price;
+        public long bundle_price;
+        public int discount_pct;
+        public int combat_bonus; // Hard constraint: ALWAYS 0
+        public List<string> cosmetic_ids = new();
     }
 
     public sealed class TravelPassTierDto
@@ -146,6 +177,7 @@ namespace BuyuClient.Net
         public string deluxe_cosmetic_id;
     }
 
+    [Serializable]
     public sealed class EntitlementOfferDto
     {
         public string id;
@@ -154,16 +186,19 @@ namespace BuyuClient.Net
         public string description;
         public string price_display;
         public string icon_id;
+        public int combat_bonus; // Hard constraint: ALWAYS 0
         public bool never_expires;
         public List<string> grant_cosmetics = new();
         public long grant_bonus_jade;
         public bool skips_rewarded_ad;
     }
 
+    [Serializable]
     public sealed class MonetizationCatalogDto
     {
         public EthicalPolicyDto policy;
         public List<CosmeticItemDto> cosmetics = new();
+        public List<CosmeticBundleDto> bundles = new();
         public List<TravelPassTierDto> travel_pass = new();
         public List<EntitlementOfferDto> entitlements = new();
         public int voluntary_ad_daily_cap = 5;
@@ -257,7 +292,9 @@ namespace BuyuClient.Net
         public int relief_claims_today;
         public List<CannonStateDto> cannons = new();
         public Dictionary<string, uint> bag = new();
+        public List<BagItemEntryDto> bag_list = new();
         public Dictionary<uint, EncyclopediaEntryDto> encyclopedia = new();
+        public List<EncyclopediaEntryDto> encyclopedia_list = new();
         public List<TaskProgressDto> daily_tasks = new();
         public List<TaskProgressDto> achievements = new();
         public List<SignInDayDto> signin = new();
@@ -266,7 +303,9 @@ namespace BuyuClient.Net
         public List<ulong> friend_ids = new();
         public List<string> owned_cosmetics = new();
         public Dictionary<string, string> equipped_cosmetics = new();
+        public List<EquippedCosmeticEntryDto> equipped_cosmetic_list = new();
         public Dictionary<string, bool> entitlements = new();
+        public List<string> entitlement_list = new();
         public uint travel_pass_xp;
         public List<int> travel_pass_free_claimed = new();
         public List<int> travel_pass_deluxe_claimed = new();
@@ -374,6 +413,12 @@ namespace BuyuClient.Net
 
         public IEnumerator BuyCosmetic(ulong playerId, string cosmeticId, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/buy-cosmetic", new { player_id = playerId, cosmetic_id = cosmeticId }, onOk, onError);
+
+        public IEnumerator BuyCosmeticBundle(ulong playerId, string bundleId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/buy-bundle", new { player_id = playerId, bundle_id = bundleId }, onOk, onError);
+
+        public IEnumerator GiftCosmetic(ulong senderId, ulong recipientId, string cosmeticId, string greeting, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/gift-cosmetic", new { sender_id = senderId, recipient_id = recipientId, cosmetic_id = cosmeticId, greeting = greeting ?? string.Empty }, onOk, onError);
 
         public IEnumerator EquipCosmetic(ulong playerId, string slot, string cosmeticId, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/equip-cosmetic", new { player_id = playerId, slot, cosmetic_id = cosmeticId }, onOk, onError);
@@ -493,7 +538,12 @@ namespace BuyuClient.Net
                     new() { id = "cos_room_spring_banquet", slot = "room_theme", title = "新春聚宝海宴 · 同桌共享主题", description = "一人拥有进入任意 4 人渔桌，全桌道友共享新春招财氛围！", icon_id = "ui/spring-festival-v1/harbor-festive-garland", currency = "jade", price = 120, stat_bonus = "0 数值加成（全桌共享视觉）", shared_for_table = true },
                     new() { id = "cos_bubble_spring_lantern", slot = "chat_bubble", title = "新春花灯聊天气泡", description = "渔桌快捷战术表情与同桌喊话自带福灯招财装饰", icon_id = "icons/multiplayer-v3/table-red-packet", currency = "shells", price = 25, stat_bonus = "0 数值加成（纯外观）" },
                     new() { id = "cos_title_fortune_master", slot = "title", title = "限定称号 · 八方来财", description = "仙港名片与渔桌名牌旁展示「八方来财」祥瑞称号", icon_id = "icons/multiplayer-v3/fishing-race-crown", currency = "shells", price = 30, stat_bonus = "0 数值加成（纯外观）", badge_text = "八方来财" },
-                    new() { id = "cos_trail_gold_jade", slot = "cannon_aura", title = "玉金流光炮台光环", description = "炮台底座流转青玉暖金瑞气，不影响任何捕获数值", icon_id = "icons/cannon-skin", currency = "jade", price = 90, stat_bonus = "0 数值加成（纯外观）" },
+                    new() { id = "cos_trail_gold_jade", slot = "cannon_aura", title = "玉金流光炮台光环", description = "炮台底座流转青玉暖金瑞气，不影响任何捕获数值", icon_id = "icons/cannon-skin", currency = "jade", price = 90, combat_bonus = 0, stat_bonus = "0 数值加成（纯外观）" },
+                },
+                bundles = new List<CosmeticBundleDto>
+                {
+                    new() { id = "bundle_spring_fortune_set", title = "新春招财全套外观组合包（8折）", description = "招财头像框 + 全桌共享「新春聚宝海宴」主题 + 玉金光环；已拥有单品自动折减，0 数值加成！", icon_id = "ui/spring-festival-v1/harbor-festive-garland", currency = "jade", original_price = 270, bundle_price = 216, discount_pct = 20, combat_bonus = 0, cosmetic_ids = new List<string> { "cos_frame_fortune_gold", "cos_room_spring_banquet", "cos_trail_gold_jade" } },
+                    new() { id = "bundle_social_joy_pack", title = "同桌欢聚祥瑞装饰包（8折）", description = "新春花灯聊天气泡 + 限定称号「八方来财」；已拥有单品自动扣减，0 数值加成！", icon_id = "icons/multiplayer-v3/table-red-packet", currency = "shells", original_price = 55, bundle_price = 44, discount_pct = 20, combat_bonus = 0, cosmetic_ids = new List<string> { "cos_bubble_spring_lantern", "cos_title_fortune_master" } },
                 },
                 travel_pass = new List<TravelPassTierDto>
                 {
