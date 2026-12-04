@@ -9,20 +9,70 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace BuyuClient.Editor
 {
     public static class BuyuOnlineSceneBuilder
     {
         public const string MainScenePath = "Assets/Scenes/BuyuOnlineMain.unity";
+        public const string UrpAssetPath = "Assets/Settings/BuyuURPAsset.asset";
+        public const string UrpRendererPath = "Assets/Settings/BuyuURPAsset_Renderer.asset";
+
+        [MenuItem("Buyu/Ensure URP Render Pipeline (Unity 7000)")]
+        public static UniversalRenderPipelineAsset EnsureUrpPipelineAsset()
+        {
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "Settings"));
+
+            var urpAsset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(UrpAssetPath);
+            if (urpAsset == null)
+            {
+                var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(UrpRendererPath);
+                if (rendererData == null)
+                {
+                    rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+                    AssetDatabase.CreateAsset(rendererData, UrpRendererPath);
+                    ResourceReloader.ReloadAllNullIn(rendererData, "Packages/com.unity.render-pipelines.universal");
+                    EditorUtility.SetDirty(rendererData);
+                }
+
+                urpAsset = UniversalRenderPipelineAsset.Create(rendererData);
+                urpAsset.supportsHDR = false;
+                urpAsset.msaaSampleCount = 1;
+                urpAsset.shadowDistance = 0f;
+                AssetDatabase.CreateAsset(urpAsset, UrpAssetPath);
+                EditorUtility.SetDirty(urpAsset);
+                AssetDatabase.SaveAssets();
+            }
+
+            if (GraphicsSettings.defaultRenderPipeline != urpAsset)
+            {
+                GraphicsSettings.defaultRenderPipeline = urpAsset;
+            }
+
+            // Ensure every quality level uses the URP asset so Unity 7000 cameras always render
+            int originalQuality = QualitySettings.GetQualityLevel();
+            for (int i = 0; i < QualitySettings.names.Length; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = urpAsset;
+            }
+            QualitySettings.SetQualityLevel(originalQuality, false);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Buyu] Ensured URP Render Pipeline Asset for Unity 7000: {UrpAssetPath}");
+            return urpAsset;
+        }
 
         [MenuItem("Buyu/Create or Open Online Game Scene")]
         public static void CreateOrOpenMainScene()
         {
+            EnsureUrpPipelineAsset();
             Directory.CreateDirectory(Path.Combine(Application.dataPath, "Scenes"));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            var camGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
+            var camGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData));
+            camGo.tag = "MainCamera";
             var cam = camGo.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.03f, 0.09f, 0.11f, 1f);
@@ -38,14 +88,16 @@ namespace BuyuClient.Editor
         }
 
         /// <summary>
-        /// Validates compilation + every baseline sprite AND all 112 newly delivered
-        /// multiplayer-v1 PNGs (42 static + 7 clips / 70 frames) in Unity 6000.6.0f1.
+        /// Validates compilation, URP Render Pipeline assignment, every baseline sprite,
+        /// and all multiplayer / monetization / tournament PNGs in Unity 7000.0.0a22.
         /// </summary>
         public static void ValidateOnlineProject()
         {
             try
             {
                 CreateOrOpenMainScene();
+                if (GraphicsSettings.defaultRenderPipeline == null)
+                    throw new InvalidOperationException("GraphicsSettings.defaultRenderPipeline is null; Unity 7000 requires URP.");
                 var catalog = new BuyuArtCatalog();
 
                 int checkedSprites = 0;
@@ -275,7 +327,7 @@ namespace BuyuClient.Editor
                 string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "BuyuOnlineValidation.txt");
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
                 File.WriteAllText(reportPath,
-                    $"OK\nScene={MainScenePath}\nCheckedStaticSprites={checkedSprites}\nCheckedMultiplayerClipFrames={checkedMpFrames}\nCheckedMultiplayerV2Frames={checkedV2Frames}\nCheckedMultiplayerV3Frames={checkedV3Frames}\nTotalAssetsInDb={catalog.Database.assets.Length}\nTotalClipsInDb={catalog.Database.clips.Length}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nPortraitsAndHeroes={catalog.TotalPortraitCount}\nUiFamilies={uiFamilies.Length}\n");
+                    $"OK\nScene={MainScenePath}\nRenderPipeline={GraphicsSettings.defaultRenderPipeline.name}\nCheckedStaticSprites={checkedSprites}\nCheckedMultiplayerClipFrames={checkedMpFrames}\nCheckedMultiplayerV2Frames={checkedV2Frames}\nCheckedMultiplayerV3Frames={checkedV3Frames}\nTotalAssetsInDb={catalog.Database.assets.Length}\nTotalClipsInDb={catalog.Database.clips.Length}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nPortraitsAndHeroes={catalog.TotalPortraitCount}\nUiFamilies={uiFamilies.Length}\n");
                 Debug.Log($"[Buyu] Full multiplayer-v3 integration validation PASSED (staticSprites={checkedSprites}, v1Frames={checkedMpFrames}/70, v2Frames={checkedV2Frames}/8, v3Frames={checkedV3Frames}/8, totalAssets={catalog.Database.assets.Length}, totalClips={catalog.Database.clips.Length}).");
             }
             catch (Exception ex)
