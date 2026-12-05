@@ -218,6 +218,7 @@ namespace BuyuClient.Art
 
         public ArtDatabase Database { get; }
         public Font PrimaryFont { get; }
+        public Font DisplayFont { get; }
         public IReadOnlyDictionary<string, ArtAsset> Assets => _assets;
         public IReadOnlyDictionary<string, ArtClip> Clips => _clips;
         public IReadOnlyDictionary<string, ArtUiFamily> UiFamilies => _uiFamilies;
@@ -315,6 +316,14 @@ namespace BuyuClient.Art
             _uiFamilies = (Database.uiFamilies ?? Array.Empty<ArtUiFamily>())
                 .ToDictionary(u => u.id, StringComparer.Ordinal);
             PrimaryFont = BuyuArtLoader.LoadFont(Database.fontFile);
+            try
+            {
+                DisplayFont = BuyuArtLoader.LoadFont(BuyuArtLoader.DefaultDisplayFontFile) ?? PrimaryFont;
+            }
+            catch
+            {
+                DisplayFont = PrimaryFont;
+            }
 
             _fishSwimClips = Database.clips
                 .Where(c => string.Equals(c.action, "swim", StringComparison.Ordinal))

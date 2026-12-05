@@ -82,12 +82,13 @@ namespace BuyuClient.UI
 
             if (labelFontSize > 0)
             {
-                bar._label = BuyuUiToolkit.CreateText(rootRt, "BarLabel", catalog.PrimaryFont, "", labelFontSize, Color.white, TextAnchor.MiddleCenter);
+                bar._label = BuyuUiToolkit.CreateText(rootRt, "BarLabel", catalog.PrimaryFont, "", labelFontSize, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
+                BuyuUiToolkit.AddTextOutline(bar._label, 0.85f);
                 var lblRt = bar._label.rectTransform;
                 float topNorm = 1f - (fillRectSourcePx.yMin / sourceCanvasPx.y);
                 float botNorm = 1f - (fillRectSourcePx.yMax / sourceCanvasPx.y);
-                lblRt.anchorMin = new Vector2(bar._fillLeftNorm, Mathf.Clamp01(botNorm - 0.10f));
-                lblRt.anchorMax = new Vector2(bar._fillLeftNorm + bar._fillSpanNorm, Mathf.Clamp01(topNorm + 0.10f));
+                lblRt.anchorMin = new Vector2(bar._fillLeftNorm, Mathf.Clamp01(botNorm - 0.14f));
+                lblRt.anchorMax = new Vector2(bar._fillLeftNorm + bar._fillSpanNorm, Mathf.Clamp01(topNorm + 0.14f));
                 lblRt.offsetMin = lblRt.offsetMax = Vector2.zero;
             }
 
@@ -198,7 +199,8 @@ namespace BuyuClient.UI
             float t = isBoss ? 123f / 324f : 126f / 326f;
             float b = isBoss ? 245f / 324f : 244f / 326f;
 
-            var txt = BuyuUiToolkit.CreateText(rt, "BannerTitle", catalog.PrimaryFont, title, 34, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
+            var txt = BuyuUiToolkit.CreateText(rt, "BannerTitle", catalog.DisplayFont, title, 34, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 20);
+            BuyuUiToolkit.AddTextShadow(txt, 0.85f);
             txt.rectTransform.anchorMin = new Vector2(l, 1f - b);
             txt.rectTransform.anchorMax = new Vector2(r, 1f - t);
             txt.rectTransform.offsetMin = txt.rectTransform.offsetMax = Vector2.zero;
@@ -245,7 +247,8 @@ namespace BuyuClient.UI
             ringImg.rectTransform.anchorMin = ringImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             ringImg.rectTransform.sizeDelta = new Vector2(420f, 418f);
 
-            var titleLbl = BuyuUiToolkit.CreateText(rootRt, "Headline", catalog.PrimaryFont, headline, 28, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
+            var titleLbl = BuyuUiToolkit.CreateText(rootRt, "Headline", catalog.DisplayFont, headline, 28, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 18);
+            BuyuUiToolkit.AddTextOutline(titleLbl, 0.85f);
             titleLbl.rectTransform.anchorMin = titleLbl.rectTransform.anchorMax = new Vector2(0.5f, 0.68f);
             titleLbl.rectTransform.sizeDelta = new Vector2(360f, 44f);
 
@@ -354,8 +357,9 @@ namespace BuyuClient.UI
             rt.sizeDelta = new Vector2(asset.displayWidth, asset.displayHeight);
 
             float mult = 1f + 0.15f * Math.Max(1u, focusCount - 1u);
-            var txt = BuyuUiToolkit.CreateText(rt, "ComboText", catalog.PrimaryFont,
-                $"同桌 {focusCount} 人合击 ×{mult:0.00}", 24, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
+            var txt = BuyuUiToolkit.CreateText(rt, "ComboText", catalog.DisplayFont,
+                $"同桌 {focusCount} 人合击 ×{mult:0.00}", 24, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
+            BuyuUiToolkit.AddTextShadow(txt, 0.85f);
             // Exact contentRect [491, 128, 1643, 245) on 2048x379
             txt.rectTransform.anchorMin = new Vector2(491f / 2048f, 1f - 245f / 379f);
             txt.rectTransform.anchorMax = new Vector2(1643f / 2048f, 1f - 128f / 379f);
@@ -408,7 +412,8 @@ namespace BuyuClient.UI
             rt.anchoredPosition = Vector2.zero;
             rt.sizeDelta = new Vector2(asset.displayWidth, asset.displayHeight);
 
-            var txt = BuyuUiToolkit.CreateText(rt, "WarningText", catalog.PrimaryFont, prefix, 28, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            var txt = BuyuUiToolkit.CreateText(rt, "WarningText", catalog.DisplayFont, prefix, 28, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 17);
+            BuyuUiToolkit.AddTextShadow(txt, 0.85f);
             // Exact contentRect [492, 115, 1720, 232) on 2048x343
             txt.rectTransform.anchorMin = new Vector2(492f / 2048f, 1f - 232f / 343f);
             txt.rectTransform.anchorMax = new Vector2(1720f / 2048f, 1f - 115f / 343f);
@@ -536,37 +541,39 @@ namespace BuyuClient.UI
         private Text _descLabel;
         private BuyuArtCatalog _catalog;
 
-        public static BuyuFactionBondBadge Create(Transform parent, BuyuArtCatalog catalog, Vector2 topLeftOffset)
+        public static BuyuFactionBondBadge Create(Transform parent, BuyuArtCatalog catalog, Vector2 anchor, Vector2 anchoredPos)
         {
             var go = new GameObject("FactionBondBadge", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
             var bg = go.GetComponent<Image>();
             bg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
-            bg.type = Image.Type.Sliced;
+            BuyuUiToolkit.ApplySlicedHeightScale(bg, 74f);
             bg.raycastTarget = false;
             var rt = bg.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-            rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = topLeftOffset;
-            rt.sizeDelta = new Vector2(316f, 58f);
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = new Vector2(316f, 74f);
 
             var emblem = BuyuUiToolkit.CreateImage(rt, "BondEmblem", catalog.LoadSprite(BuyuArtCatalog.BondThreeKingdoms));
             emblem.preserveAspect = true;
             emblem.rectTransform.anchorMin = emblem.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            emblem.rectTransform.anchoredPosition = new Vector2(30f, 0f);
-            emblem.rectTransform.sizeDelta = new Vector2(42f, 42f);
+            emblem.rectTransform.anchoredPosition = new Vector2(38f, 0f);
+            emblem.rectTransform.sizeDelta = new Vector2(46f, 46f);
 
-            var title = BuyuUiToolkit.CreateText(rt, "BondTitle", catalog.PrimaryFont, "", 16, BuyuUiToolkit.WarmGold, TextAnchor.MiddleLeft);
+            // Light cream resource-capsule surface -> high-contrast InkAmber & DarkInk text (never light-on-cream!)
+            var title = BuyuUiToolkit.CreateText(rt, "BondTitle", catalog.DisplayFont, "", 15, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 11);
             title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0f, 0.5f);
             title.rectTransform.pivot = new Vector2(0f, 0.5f);
-            title.rectTransform.anchoredPosition = new Vector2(58f, 11f);
-            title.rectTransform.sizeDelta = new Vector2(246f, 22f);
+            title.rectTransform.anchoredPosition = new Vector2(68f, 14f);
+            title.rectTransform.sizeDelta = new Vector2(198f, 22f);
 
-            var desc = BuyuUiToolkit.CreateText(rt, "BondDesc", catalog.PrimaryFont, "", 13, BuyuUiToolkit.LightCream, TextAnchor.MiddleLeft);
+            var desc = BuyuUiToolkit.CreateText(rt, "BondDesc", catalog.PrimaryFont, "", 12, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 9);
+            desc.lineSpacing = 0.88f;
             desc.rectTransform.anchorMin = desc.rectTransform.anchorMax = new Vector2(0f, 0.5f);
             desc.rectTransform.pivot = new Vector2(0f, 0.5f);
-            desc.rectTransform.anchoredPosition = new Vector2(58f, -11f);
-            desc.rectTransform.sizeDelta = new Vector2(246f, 20f);
+            desc.rectTransform.anchoredPosition = new Vector2(68f, -12f);
+            desc.rectTransform.sizeDelta = new Vector2(198f, 24f);
 
             var comp = go.AddComponent<BuyuFactionBondBadge>();
             comp._catalog = catalog;
@@ -638,16 +645,16 @@ namespace BuyuClient.UI
                 emblem.rectTransform.sizeDelta = new Vector2(106f, 106f);
             }
 
-            var title = BuyuUiToolkit.CreateText(plaque.rectTransform, "Title", catalog.PrimaryFont,
-                titleText, 22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
-            title.rectTransform.anchorMin = new Vector2(0.24f, 0.44f);
-            title.rectTransform.anchorMax = new Vector2(0.76f, 0.68f);
+            var title = BuyuUiToolkit.CreateText(plaque.rectTransform, "Title", catalog.DisplayFont,
+                titleText, 22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
+            title.rectTransform.anchorMin = new Vector2(0.22f, 0.44f);
+            title.rectTransform.anchorMax = new Vector2(0.78f, 0.68f);
             title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
 
             var sub = BuyuUiToolkit.CreateText(plaque.rectTransform, "Subtitle", catalog.PrimaryFont,
-                subtitleText, 16, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
-            sub.rectTransform.anchorMin = new Vector2(0.24f, 0.22f);
-            sub.rectTransform.anchorMax = new Vector2(0.76f, 0.44f);
+                subtitleText, 16, BuyuUiToolkit.InkAmber, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 12);
+            sub.rectTransform.anchorMin = new Vector2(0.22f, 0.22f);
+            sub.rectTransform.anchorMax = new Vector2(0.78f, 0.44f);
             sub.rectTransform.offsetMin = sub.rectTransform.offsetMax = Vector2.zero;
 
             var anim = go.AddComponent<BuyuTimedFadeBanner>();
@@ -928,21 +935,25 @@ namespace BuyuClient.UI
             var rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -44f);
-            rt.sizeDelta = new Vector2(asset.displayWidth, asset.displayHeight);
+            // Dock cleanly below the unified Top Header Bar + Sea Subtitle Pill
+            rt.anchoredPosition = new Vector2(0f, -110f);
+            rt.sizeDelta = new Vector2(720f, 90f);
 
             var comp = go.AddComponent<BuyuFishingRaceBar>();
             for (int i = 0; i < 4; i++)
             {
                 var r = ScoreRectsPx[i];
-                var txt = BuyuUiToolkit.CreateText(rt, $"SeatScore_{i}", catalog.PrimaryFont, $"座{i + 1}: 0", 15, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
+                // 4 side score boxes are LIGHT parchment cream -> DarkInk / InkAmber matching ui-review.jpg!
+                var txt = BuyuUiToolkit.CreateText(rt, $"SeatScore_{i}", catalog.DisplayFont, $"座{i + 1}: 0", 18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 12);
                 txt.rectTransform.anchorMin = new Vector2(r.xMin / 1536f, 1f - r.yMax / 192f);
                 txt.rectTransform.anchorMax = new Vector2(r.xMax / 1536f, 1f - r.yMin / 192f);
                 txt.rectTransform.offsetMin = txt.rectTransform.offsetMax = Vector2.zero;
                 comp._seatScoreLabels[i] = txt;
             }
 
-            var cd = BuyuUiToolkit.CreateText(rt, "RaceCountdown", catalog.PrimaryFont, "60s", 17, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            // Center countdown slot is DARK jade green -> luminous WarmGold + dark shadow
+            var cd = BuyuUiToolkit.CreateText(rt, "RaceCountdown", catalog.DisplayFont, "0:60", 19, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 13);
+            BuyuUiToolkit.AddTextShadow(cd, 0.85f);
             cd.rectTransform.anchorMin = new Vector2(CountdownRectPx.xMin / 1536f, 1f - CountdownRectPx.yMax / 192f);
             cd.rectTransform.anchorMax = new Vector2(CountdownRectPx.xMax / 1536f, 1f - CountdownRectPx.yMin / 192f);
             cd.rectTransform.offsetMin = cd.rectTransform.offsetMax = Vector2.zero;
@@ -967,8 +978,8 @@ namespace BuyuClient.UI
             {
                 uint score = i < race.Scores.Count ? race.Scores[i] : 0u;
                 bool isLeader = race.LeaderSeatIndex == i && score > 0;
-                _seatScoreLabels[i].text = isLeader ? $"★{score}" : $"座{i + 1}:{score}";
-                _seatScoreLabels[i].color = isLeader ? BuyuUiToolkit.WarmGold : BuyuUiToolkit.LightCream;
+                _seatScoreLabels[i].text = isLeader ? $"★{score}" : $"座{i + 1} {score}";
+                _seatScoreLabels[i].color = isLeader ? BuyuUiToolkit.InkAmber : BuyuUiToolkit.DarkInk;
             }
             TickCountdown(serverNowMs);
         }
@@ -978,7 +989,9 @@ namespace BuyuClient.UI
             if (!_active || _countdownLabel == null) return;
             ulong remMs = _endsAtMs > serverNowMs ? (_endsAtMs - serverNowMs) : 0UL;
             int sec = Mathf.CeilToInt(remMs / 1000f);
-            _countdownLabel.text = $"{sec}s";
+            int min = sec / 60;
+            int remSec = sec % 60;
+            _countdownLabel.text = $"{min}:{remSec:00}";
             _countdownLabel.color = sec <= 10 ? new Color(1f, 0.55f, 0.35f) : BuyuUiToolkit.WarmGold;
         }
     }
@@ -1003,34 +1016,35 @@ namespace BuyuClient.UI
             go.transform.SetParent(parent, false);
             var bg = go.GetComponent<Image>();
             bg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
-            bg.type = Image.Type.Sliced;
+            BuyuUiToolkit.ApplySlicedHeightScale(bg, 86f);
             bg.raycastTarget = false;
             var rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -44f);
-            rt.sizeDelta = new Vector2(880f, 88f);
+            rt.anchoredPosition = new Vector2(0f, -110f);
+            rt.sizeDelta = new Vector2(880f, 86f);
 
             var cupIcon = BuyuUiToolkit.CreateImage(rt, "CupEmblem", catalog.LoadSprite(BuyuArtCatalog.IconTournamentCup));
             cupIcon.preserveAspect = true;
             cupIcon.rectTransform.anchorMin = cupIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            cupIcon.rectTransform.anchoredPosition = new Vector2(44f, 0f);
-            cupIcon.rectTransform.sizeDelta = new Vector2(62f, 62f);
+            cupIcon.rectTransform.anchoredPosition = new Vector2(64f, 0f);
+            cupIcon.rectTransform.sizeDelta = new Vector2(56f, 56f);
 
-            var roundLbl = BuyuUiToolkit.CreateText(rt, "RoundTitle", catalog.PrimaryFont, "公平晋级赛", 17, BuyuUiToolkit.WarmGold, TextAnchor.MiddleLeft);
+            // Light cream capsule -> DarkInk / InkAmber / JadeHighlight / CrimsonInk
+            var roundLbl = BuyuUiToolkit.CreateText(rt, "RoundTitle", catalog.DisplayFont, "公平晋级赛", 17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
             roundLbl.rectTransform.anchorMin = new Vector2(0f, 0.54f);
-            roundLbl.rectTransform.anchorMax = new Vector2(0.58f, 0.94f);
-            roundLbl.rectTransform.offsetMin = new Vector2(84f, 0f);
+            roundLbl.rectTransform.anchorMax = new Vector2(0.56f, 0.92f);
+            roundLbl.rectTransform.offsetMin = new Vector2(102f, 0f);
             roundLbl.rectTransform.offsetMax = Vector2.zero;
 
-            var statusLbl = BuyuUiToolkit.CreateText(rt, "QualStatus", catalog.PrimaryFont, "前 2 名晋级", 16, new Color(0.55f, 1f, 0.72f), TextAnchor.MiddleCenter);
-            statusLbl.rectTransform.anchorMin = new Vector2(0.58f, 0.54f);
-            statusLbl.rectTransform.anchorMax = new Vector2(0.84f, 0.94f);
+            var statusLbl = BuyuUiToolkit.CreateText(rt, "QualStatus", catalog.PrimaryFont, "前 2 名晋级", 16, BuyuUiToolkit.JadeHighlight, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
+            statusLbl.rectTransform.anchorMin = new Vector2(0.56f, 0.54f);
+            statusLbl.rectTransform.anchorMax = new Vector2(0.83f, 0.92f);
             statusLbl.rectTransform.offsetMin = statusLbl.rectTransform.offsetMax = Vector2.zero;
 
-            var cdLbl = BuyuUiToolkit.CreateText(rt, "Countdown", catalog.PrimaryFont, "45s", 22, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
-            cdLbl.rectTransform.anchorMin = new Vector2(0.84f, 0.16f);
-            cdLbl.rectTransform.anchorMax = new Vector2(0.98f, 0.88f);
+            var cdLbl = BuyuUiToolkit.CreateText(rt, "Countdown", catalog.DisplayFont, "45s", 22, BuyuUiToolkit.InkAmber, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 14);
+            cdLbl.rectTransform.anchorMin = new Vector2(0.83f, 0.16f);
+            cdLbl.rectTransform.anchorMax = new Vector2(0.95f, 0.86f);
             cdLbl.rectTransform.offsetMin = cdLbl.rectTransform.offsetMax = Vector2.zero;
 
             var comp = go.AddComponent<BuyuTournamentHudBar>();
@@ -1040,9 +1054,9 @@ namespace BuyuClient.UI
 
             for (int i = 0; i < 4; i++)
             {
-                var sLbl = BuyuUiToolkit.CreateText(rt, $"Rank_{i + 1}", catalog.PrimaryFont, $"#{i + 1} --", 15, BuyuUiToolkit.LightCream, TextAnchor.MiddleLeft);
-                sLbl.rectTransform.anchorMin = new Vector2(0.095f + i * 0.185f, 0.08f);
-                sLbl.rectTransform.anchorMax = new Vector2(0.275f + i * 0.185f, 0.50f);
+                var sLbl = BuyuUiToolkit.CreateText(rt, $"Rank_{i + 1}", catalog.PrimaryFont, $"#{i + 1} --", 15, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 11);
+                sLbl.rectTransform.anchorMin = new Vector2(0.115f + i * 0.175f, 0.10f);
+                sLbl.rectTransform.anchorMax = new Vector2(0.285f + i * 0.175f, 0.50f);
                 sLbl.rectTransform.offsetMin = sLbl.rectTransform.offsetMax = Vector2.zero;
                 comp._standingLabels[i] = sLbl;
             }
@@ -1083,8 +1097,8 @@ namespace BuyuClient.UI
                     string tag = e.Rank <= st.AdvanceCutoff ? "▲" : "▽";
                     _standingLabels[i].text = $"{tag}{e.Rank}.{(isMe ? "我" : shortName)}:{e.Score}";
                     _standingLabels[i].color = isMe
-                        ? BuyuUiToolkit.WarmGold
-                        : (e.Rank <= st.AdvanceCutoff ? new Color(0.68f, 1f, 0.80f) : new Color(1f, 0.72f, 0.62f));
+                        ? BuyuUiToolkit.InkAmber
+                        : (e.Rank <= st.AdvanceCutoff ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.CrimsonInk);
                 }
                 else
                 {
@@ -1095,17 +1109,17 @@ namespace BuyuClient.UI
             if (st.RoundIndex >= st.TotalRounds)
             {
                 _statusBadgeLabel.text = localRank == 1 ? "★ 决赛领跑夺冠中！" : $"决赛第 {localRank} 名 · 冲刺冠军！";
-                _statusBadgeLabel.color = localRank == 1 ? BuyuUiToolkit.WarmGold : new Color(1f, 0.78f, 0.45f);
+                _statusBadgeLabel.color = localRank == 1 ? BuyuUiToolkit.InkAmber : BuyuUiToolkit.CrimsonInk;
             }
             else if (localQual)
             {
                 _statusBadgeLabel.text = $"第 {localRank} 名 · 安全晋级区 (前{st.AdvanceCutoff})";
-                _statusBadgeLabel.color = new Color(0.55f, 1f, 0.72f);
+                _statusBadgeLabel.color = BuyuUiToolkit.JadeHighlight;
             }
             else
             {
                 _statusBadgeLabel.text = $"第 {localRank} 名 · 淘汰危险区！快冲分";
-                _statusBadgeLabel.color = new Color(1f, 0.55f, 0.45f);
+                _statusBadgeLabel.color = BuyuUiToolkit.CrimsonInk;
             }
 
             TickCountdown(serverNowMs);
@@ -1117,7 +1131,7 @@ namespace BuyuClient.UI
             ulong remMs = _roundEndsMs > serverNowMs ? (_roundEndsMs - serverNowMs) : 0UL;
             int sec = Mathf.CeilToInt(remMs / 1000f);
             _countdownLabel.text = $"{sec}s";
-            _countdownLabel.color = sec <= 10 ? new Color(1f, 0.50f, 0.35f) : BuyuUiToolkit.WarmGold;
+            _countdownLabel.color = sec <= 10 ? BuyuUiToolkit.CrimsonInk : BuyuUiToolkit.InkAmber;
         }
 
         public void Hide()

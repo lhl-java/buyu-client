@@ -71,16 +71,19 @@ namespace BuyuClient.Fishing
             pedImg.sprite = BuyuArtLoader.LoadSprite(pedestalAsset);
             var pedRt = pedImg.rectTransform;
             pedRt.anchorMin = pedRt.anchorMax = new Vector2(0.5f, 0.5f);
-            pedRt.sizeDelta = new Vector2(pedestalAsset.displayWidth * 0.86f, pedestalAsset.displayHeight * 0.86f);
+            pedRt.sizeDelta = new Vector2(pedestalAsset.displayWidth * 0.72f, pedestalAsset.displayHeight * 0.72f);
             _emptyPedestalRoot.GetComponent<Button>().onClick.AddListener(() => onInviteFriendClick?.Invoke());
 
-            var inviteIcon = CreateImage(pedRt, "InviteIcon", new Vector2(0.28f, 0.52f));
+            var inviteIcon = CreateImage(pedRt, "InviteIcon", new Vector2(0.24f, 0.52f));
             inviteIcon.sprite = catalog.LoadSprite(BuyuArtCatalog.IconInviteFriend);
-            inviteIcon.rectTransform.sizeDelta = new Vector2(38f, 38f);
+            inviteIcon.preserveAspect = true;
+            inviteIcon.rectTransform.sizeDelta = new Vector2(34f, 34f);
 
-            var emptyLbl = CreateText(pedRt, "EmptyText", catalog.PrimaryFont, 18, new Vector2(118f, 4f), new Vector2(150f, 36f));
-            emptyLbl.color = BuyuUiToolkit.WarmGold;
-            emptyLbl.text = $"邀请道友 (座{seatIndex + 1})";
+            var emptyLbl = BuyuUiToolkit.CreateText(pedRt, "EmptyText", catalog.DisplayFont, $"邀请道友 (座{seatIndex + 1})", 16, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
+            BuyuUiToolkit.AddTextShadow(emptyLbl, 0.85f);
+            emptyLbl.rectTransform.anchorMin = new Vector2(0.32f, 0.24f);
+            emptyLbl.rectTransform.anchorMax = new Vector2(0.88f, 0.80f);
+            emptyLbl.rectTransform.offsetMin = emptyLbl.rectTransform.offsetMax = Vector2.zero;
 
             // Occupied seat container
             _occupiedGroup = new GameObject("OccupiedSeat", typeof(RectTransform));
@@ -90,7 +93,7 @@ namespace BuyuClient.Fishing
             var turretPivot = new GameObject("TurretPivot", typeof(RectTransform));
             turretPivot.transform.SetParent(_occupiedGroup.transform, false);
             var turretRt = turretPivot.GetComponent<RectTransform>();
-            turretRt.anchorMin = turretRt.anchorMax = new Vector2(0.5f, IsTopSeat ? 0.62f : 0.38f);
+            turretRt.anchorMin = turretRt.anchorMax = new Vector2(0.5f, IsTopSeat ? 0.58f : 0.42f);
             turretRt.anchoredPosition = Vector2.zero;
             turretRt.sizeDelta = Vector2.zero;
 
@@ -98,7 +101,7 @@ namespace BuyuClient.Fishing
             var haloAsset = catalog.GetAsset(BuyuArtCatalog.SeatSelfHalo);
             _selfHalo = CreateImage(turretRt, "SelfSeatHalo", new Vector2(0.5f, 0.5f));
             _selfHalo.sprite = BuyuArtLoader.LoadSprite(haloAsset);
-            _selfHalo.rectTransform.sizeDelta = new Vector2(haloAsset.displayWidth * 0.78f, haloAsset.displayHeight * 0.78f);
+            _selfHalo.rectTransform.sizeDelta = new Vector2(haloAsset.displayWidth * 0.72f, haloAsset.displayHeight * 0.72f);
             _selfHalo.gameObject.SetActive(false);
 
             _cannonBase = CreateImage(turretRt, "CannonBase", new Vector2(0.5f, 0.5f));
@@ -115,55 +118,58 @@ namespace BuyuClient.Fishing
             var shieldFrame = catalog.GetGuardActiveShieldFrame();
             _guardShieldOverlay.sprite = BuyuArtLoader.LoadSprite(shieldFrame);
             _guardShieldOverlay.rectTransform.pivot = new Vector2(shieldFrame.pivotX, 1f - shieldFrame.pivotY);
-            _guardShieldOverlay.rectTransform.sizeDelta = new Vector2(shieldFrame.displayWidth, shieldFrame.displayHeight) * 0.75f;
+            _guardShieldOverlay.rectTransform.sizeDelta = new Vector2(shieldFrame.displayWidth, shieldFrame.displayHeight) * 0.72f;
             _guardShieldOverlay.gameObject.SetActive(false);
 
-            // 11. seat-self-badge ("我") plaque
+            // 11. seat-self-badge ("我") dark-jade plaque -> WarmGold text + shadow (matching hud-review.jpg!)
             var selfBadgeAsset = catalog.GetAsset(BuyuArtCatalog.SeatSelfBadge);
             _selfBadgeRoot = new GameObject("SelfBadge", typeof(RectTransform), typeof(Image));
             _selfBadgeRoot.transform.SetParent(turretRt, false);
             var sbImg = _selfBadgeRoot.GetComponent<Image>();
             sbImg.sprite = BuyuArtLoader.LoadSprite(selfBadgeAsset);
+            BuyuUiToolkit.ApplySlicedHeightScale(sbImg, 28f);
             sbImg.raycastTarget = false;
             var sbRt = sbImg.rectTransform;
             sbRt.anchorMin = sbRt.anchorMax = new Vector2(0.5f, 0.5f);
-            sbRt.anchoredPosition = new Vector2(0f, IsTopSeat ? -64f : 64f);
-            sbRt.sizeDelta = new Vector2(selfBadgeAsset.displayWidth * 0.88f, selfBadgeAsset.displayHeight * 0.88f);
-            var sbLbl = BuyuUiToolkit.CreateText(sbRt, "Label", catalog.PrimaryFont, "本机", 16, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            sbRt.anchoredPosition = new Vector2(0f, IsTopSeat ? -64f : 70f);
+            sbRt.sizeDelta = new Vector2(92f, 28f);
+            var sbLbl = BuyuUiToolkit.CreateText(sbRt, "Label", catalog.DisplayFont, "本机", 15, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
+            BuyuUiToolkit.AddTextShadow(sbLbl, 0.85f);
             StretchFull(sbLbl.rectTransform);
             _selfBadgeRoot.SetActive(false);
 
-            // Player nameplate & coin capsule beside cannon
+            // Player nameplate & coin capsule cleanly beside cannon (9-sliced parchment capsule -> DarkInk + InkAmber!)
             float sideSign = (seatIndex % 2 == 0) ? -1f : 1f;
             var plateGo = new GameObject("SeatPlate", typeof(RectTransform), typeof(Image));
             plateGo.transform.SetParent(_occupiedGroup.transform, false);
             _seatBadgeBg = plateGo.GetComponent<Image>();
             _seatBadgeBg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
-            _seatBadgeBg.type = Image.Type.Sliced;
+            BuyuUiToolkit.ApplySlicedHeightScale(_seatBadgeBg, 76f);
             _seatBadgeBg.raycastTarget = false;
             var plateRt = _seatBadgeBg.rectTransform;
-            plateRt.anchorMin = plateRt.anchorMax = new Vector2(0.5f, IsTopSeat ? 0.72f : 0.28f);
-            plateRt.anchoredPosition = new Vector2(sideSign * 172f, 0f);
-            plateRt.sizeDelta = new Vector2(224f, 78f);
+            plateRt.anchorMin = plateRt.anchorMax = new Vector2(0.5f, IsTopSeat ? 0.62f : 0.38f);
+            plateRt.anchoredPosition = new Vector2(sideSign * 208f, 0f);
+            plateRt.sizeDelta = new Vector2(262f, 76f);
 
             _portraitFrameImage = CreateImage(plateRt, "PortraitFrame", new Vector2(0f, 0.5f));
             _portraitFrameImage.sprite = catalog.LoadSprite("ui/panels/portrait-frame");
-            _portraitFrameImage.rectTransform.anchoredPosition = new Vector2(36f, 0f);
-            _portraitFrameImage.rectTransform.sizeDelta = new Vector2(60f, 60f);
+            _portraitFrameImage.preserveAspect = true;
+            _portraitFrameImage.rectTransform.anchoredPosition = new Vector2(40f, 0f);
+            _portraitFrameImage.rectTransform.sizeDelta = new Vector2(58f, 58f);
 
             _portraitImage = CreateImage(_portraitFrameImage.rectTransform, "Portrait", new Vector2(0.5f, 0.5f));
             _portraitImage.preserveAspect = true;
-            _portraitImage.rectTransform.sizeDelta = new Vector2(52f, 52f);
+            _portraitImage.rectTransform.sizeDelta = new Vector2(48f, 48f);
 
             // 15. Teammate disconnected & host-leader badges
             _disconnectedBadge = CreateImage(_portraitFrameImage.rectTransform, "DisconnectedBadge", new Vector2(1f, 0f));
             _disconnectedBadge.sprite = catalog.LoadSprite(BuyuArtCatalog.IconDisconnected);
-            _disconnectedBadge.rectTransform.sizeDelta = new Vector2(28f, 28f);
+            _disconnectedBadge.rectTransform.sizeDelta = new Vector2(26f, 26f);
             _disconnectedBadge.gameObject.SetActive(false);
 
             _hostLeaderBadge = CreateImage(_portraitFrameImage.rectTransform, "HostLeaderBadge", new Vector2(0f, 1f));
             _hostLeaderBadge.sprite = catalog.LoadSprite(BuyuArtCatalog.IconHostLeader);
-            _hostLeaderBadge.rectTransform.sizeDelta = new Vector2(30f, 30f);
+            _hostLeaderBadge.rectTransform.sizeDelta = new Vector2(28f, 28f);
             _hostLeaderBadge.gameObject.SetActive(false);
 
             // Multiplayer-v3: 60s Fishing Race #1 Leader Crown (256x256, displaySize 56x56, avatarAttachPoint [128, 183])
@@ -172,30 +178,57 @@ namespace BuyuClient.Fishing
             _raceCrownBadge.preserveAspect = true;
             _raceCrownBadge.rectTransform.pivot = new Vector2(0.5f, 1f - 183f / 256f);
             _raceCrownBadge.rectTransform.anchoredPosition = new Vector2(0f, 2f);
-            _raceCrownBadge.rectTransform.sizeDelta = new Vector2(56f, 56f);
+            _raceCrownBadge.rectTransform.sizeDelta = new Vector2(52f, 52f);
             _raceCrownBadge.gameObject.SetActive(false);
 
             // Multiplayer-v3: Guanhai Xianjian super-weapon ready indicator beside turret
             _swordReadyBadge = CreateImage(turretRt, "SwordReadyBadge", new Vector2(0.5f, 0.5f));
             _swordReadyBadge.sprite = catalog.LoadSprite(BuyuArtCatalog.ProjectileGuanhaiSword);
             _swordReadyBadge.preserveAspect = true;
-            _swordReadyBadge.rectTransform.anchoredPosition = new Vector2(sideSign * -68f, IsTopSeat ? -16f : 16f);
-            _swordReadyBadge.rectTransform.sizeDelta = new Vector2(54f, 54f);
+            _swordReadyBadge.rectTransform.anchoredPosition = new Vector2(sideSign * -62f, IsTopSeat ? -16f : 16f);
+            _swordReadyBadge.rectTransform.sizeDelta = new Vector2(48f, 48f);
             _swordReadyBadge.gameObject.SetActive(false);
 
-            // Guardian-classics-v2: 42x42 Guardian Ability Icon badge beside seat plate
-            _abilityBadge = CreateImage(plateRt, "GuardianAbilityBadge", new Vector2(1f, 0.5f));
+            // Guardian-classics-v2: 34x34 Guardian Ability Icon badge nestled on top-right of SeatPlate (never colliding with turret)
+            _abilityBadge = CreateImage(plateRt, "GuardianAbilityBadge", new Vector2(1f, 1f));
             _abilityBadge.preserveAspect = true;
-            _abilityBadge.rectTransform.anchoredPosition = new Vector2(18f, 0f);
-            _abilityBadge.rectTransform.sizeDelta = new Vector2(42f, 42f);
+            _abilityBadge.rectTransform.anchoredPosition = new Vector2(-14f, -6f);
+            _abilityBadge.rectTransform.sizeDelta = new Vector2(34f, 34f);
 
-            _nameLabel = CreateText(plateRt, "Name", catalog.PrimaryFont, 17, new Vector2(70f, 16f), new Vector2(146f, 24f));
-            _coinLabel = CreateText(plateRt, "Coins", catalog.PrimaryFont, 18, new Vector2(70f, -14f), new Vector2(146f, 24f));
-            _coinLabel.color = BuyuUiToolkit.WarmGold;
+            // High-contrast DarkInk name + coin icon + InkAmber coin value strictly inside cream interior of capsule
+            _nameLabel = BuyuUiToolkit.CreateText(plateRt, "Name", catalog.DisplayFont, "", 16, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 11);
+            _nameLabel.rectTransform.anchorMin = _nameLabel.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _nameLabel.rectTransform.pivot = new Vector2(0f, 0.5f);
+            _nameLabel.rectTransform.anchoredPosition = new Vector2(74f, 15f);
+            _nameLabel.rectTransform.sizeDelta = new Vector2(124f, 24f);
 
-            _betLabel = CreateText(turretRt, "BetTag", catalog.PrimaryFont, 19, new Vector2(0f, IsTopSeat ? 54f : -54f), new Vector2(120f, 28f));
-            _betLabel.alignment = TextAnchor.MiddleCenter;
-            _betLabel.color = BuyuUiToolkit.WarmGold;
+            var coinMiniIcon = CreateImage(plateRt, "CoinMiniIcon", new Vector2(0f, 0.5f));
+            coinMiniIcon.sprite = catalog.LoadSprite("icons/coin");
+            coinMiniIcon.preserveAspect = true;
+            coinMiniIcon.rectTransform.anchoredPosition = new Vector2(83f, -15f);
+            coinMiniIcon.rectTransform.sizeDelta = new Vector2(20f, 20f);
+
+            _coinLabel = BuyuUiToolkit.CreateText(plateRt, "Coins", catalog.PrimaryFont, "0", 16, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 11);
+            _coinLabel.rectTransform.anchorMin = _coinLabel.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _coinLabel.rectTransform.pivot = new Vector2(0f, 0.5f);
+            _coinLabel.rectTransform.anchoredPosition = new Vector2(96f, -15f);
+            _coinLabel.rectTransform.sizeDelta = new Vector2(104f, 24f);
+
+            // Crisp dark-jade pill backing for cannon multiplier tag so it stays sharp over sunlit turquoise ocean
+            var betPillGo = new GameObject("BetPill", typeof(RectTransform), typeof(Image));
+            betPillGo.transform.SetParent(turretRt, false);
+            var betPillImg = betPillGo.GetComponent<Image>();
+            betPillImg.sprite = BuyuArtLoader.LoadSprite(selfBadgeAsset);
+            BuyuUiToolkit.ApplySlicedHeightScale(betPillImg, 26f);
+            betPillImg.raycastTarget = false;
+            var betPillRt = betPillImg.rectTransform;
+            betPillRt.anchorMin = betPillRt.anchorMax = new Vector2(0.5f, 0.5f);
+            betPillRt.anchoredPosition = new Vector2(0f, IsTopSeat ? 58f : -56f);
+            betPillRt.sizeDelta = new Vector2(90f, 26f);
+
+            _betLabel = BuyuUiToolkit.CreateText(betPillRt, "BetTag", catalog.DisplayFont, "1 倍", 14, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 10);
+            BuyuUiToolkit.AddTextShadow(_betLabel, 0.85f);
+            StretchFull(_betLabel.rectTransform);
 
             ApplyCannonArt(1);
             SetVacant();
@@ -254,7 +287,7 @@ namespace BuyuClient.Fishing
                 string frameAssetId = _catalog.GetPortraitFrameId(avatarFrameId);
                 _portraitFrameImage.sprite = _catalog.LoadSprite(frameAssetId);
                 bool hasFortuneFrame = string.Equals(frameAssetId, BuyuArtCatalog.FrameFortuneGold, StringComparison.Ordinal);
-                _portraitFrameImage.rectTransform.sizeDelta = hasFortuneFrame ? new Vector2(72f, 72f) : new Vector2(60f, 60f);
+                _portraitFrameImage.rectTransform.sizeDelta = hasFortuneFrame ? new Vector2(66f, 66f) : new Vector2(58f, 58f);
             }
             _portraitImage.sprite = _catalog.LoadSprite(_catalog.GetPortraitId(portraitIndex));
             if (_abilityBadge != null)
@@ -266,10 +299,12 @@ namespace BuyuClient.Fishing
 
             string baseName = string.IsNullOrEmpty(displayName) ? $"渔仙{playerId % 1000}" : displayName;
             _nameLabel.text = string.IsNullOrEmpty(titleBadge) ? baseName : $"[{titleBadge}] {baseName}";
-            _nameLabel.color = isLocal ? new Color(0.55f, 1f, 0.82f) : Color.white;
+            // High-contrast ink on cream parchment seat plate!
+            _nameLabel.color = isLocal ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.DarkInk;
             _coinLabel.text = coins.ToString("N0");
+            _coinLabel.color = BuyuUiToolkit.InkAmber;
             _betLabel.text = $"{cannonBet} 倍";
-            _seatBadgeBg.color = isLocal ? new Color(1f, 0.97f, 0.85f, 1f) : new Color(0.88f, 0.94f, 0.96f, 0.92f);
+            _seatBadgeBg.color = isLocal ? new Color(1f, 0.99f, 0.92f, 1f) : new Color(0.96f, 0.98f, 0.97f, 0.96f);
 
             SetAimAngle(aimAngleDeg);
         }
@@ -360,7 +395,7 @@ namespace BuyuClient.Fishing
             var baseAsset = _catalog.GetAsset(cannon.baseAssetId);
             var barrelAsset = _catalog.GetAsset(cannon.barrelAssetId);
 
-            const float scale = 0.72f;
+            const float scale = 0.66f;
             _cannonBase.sprite = BuyuArtLoader.LoadSprite(baseAsset);
             _cannonBase.rectTransform.pivot = new Vector2(baseAsset.pivotX, 1f - baseAsset.pivotY);
             _cannonBase.rectTransform.sizeDelta = new Vector2(baseAsset.displayWidth, baseAsset.displayHeight) * scale;
@@ -396,9 +431,10 @@ namespace BuyuClient.Fishing
             txt.font = font;
             txt.fontSize = size;
             txt.alignment = TextAnchor.MiddleLeft;
-            txt.color = Color.white;
+            txt.color = BuyuUiToolkit.DarkInk;
             txt.raycastTarget = false;
             txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
             var rt = txt.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
             rt.pivot = new Vector2(0f, 0.5f);

@@ -14,9 +14,51 @@ namespace BuyuClient.UI
     /// </summary>
     public static class BuyuUiToolkit
     {
-        public static readonly Color DarkInk = new(0.10f, 0.25f, 0.21f, 1f);
-        public static readonly Color WarmGold = new(1f, 0.92f, 0.54f, 1f);
-        public static readonly Color LightCream = new(0.98f, 0.95f, 0.85f, 1f);
+        // High-contrast ink palette for LIGHT cream / parchment surfaces (resource-capsule, bottom-rail, panels, list-row, bounty, race score cells)
+        public static readonly Color DarkInk = new(0.11f, 0.24f, 0.20f, 1f);
+        public static readonly Color InkAmber = new(0.62f, 0.34f, 0.04f, 1f);
+        public static readonly Color MutedInk = new(0.28f, 0.38f, 0.34f, 1f);
+        public static readonly Color JadeHighlight = new(0.06f, 0.44f, 0.32f, 1f);
+        public static readonly Color CrimsonInk = new(0.68f, 0.16f, 0.12f, 1f);
+
+        // Luminous cream/gold palette strictly for DARK jade, crimson, or shadowed ocean surfaces
+        public static readonly Color WarmGold = new(1f, 0.90f, 0.48f, 1f);
+        public static readonly Color LightCream = new(0.99f, 0.96f, 0.87f, 1f);
+
+        public static void ApplySlicedHeightScale(Image img, float targetHeight)
+        {
+            if (img == null || img.sprite == null) return;
+            img.type = Image.Type.Sliced;
+            float sprH = img.sprite.rect.height;
+            if (sprH > 1f && targetHeight > 1f)
+                img.pixelsPerUnitMultiplier = Mathf.Clamp(sprH / targetHeight, 0.4f, 12f);
+        }
+
+        public static Shadow AddTextShadow(Text t, float alpha = 0.72f)
+        {
+            if (t == null) return null;
+            var s = t.gameObject.GetComponent<Shadow>() ?? t.gameObject.AddComponent<Shadow>();
+            s.effectColor = new Color(0.03f, 0.08f, 0.07f, alpha);
+            s.effectDistance = new Vector2(1.2f, -1.5f);
+            return s;
+        }
+
+        public static Outline AddTextOutline(Text t, float alpha = 0.82f)
+        {
+            if (t == null) return null;
+            var o = t.gameObject.GetComponent<Outline>() ?? t.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color(0.03f, 0.09f, 0.08f, alpha);
+            o.effectDistance = new Vector2(1.25f, -1.25f);
+            return o;
+        }
+
+        public static void ConfigureBestFit(Text t, int minSize, int maxSize)
+        {
+            if (t == null) return;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = Mathf.Max(8, minSize);
+            t.resizeTextMaxSize = Mathf.Max(minSize, maxSize);
+        }
 
         public static RectTransform CreateModalWindow(
             Transform overlayParent,
@@ -36,23 +78,28 @@ namespace BuyuClient.UI
             var winGo = new GameObject("WindowPanel", typeof(RectTransform), typeof(Image));
             winGo.transform.SetParent(dimGo.transform, false);
             var winImg = winGo.GetComponent<Image>();
-            winImg.sprite = catalog.LoadSprite(large ? "ui/panels/panel-large" : "ui/panels/panel-compact");
+            // Use the dedicated 9-sliced runtime modal frame (panel-runtime) so corners never stretch or double-stack title plaques
+            winImg.sprite = catalog.LoadSprite("ui/runtime-panel/panel-runtime");
             winImg.type = Image.Type.Sliced;
+            winImg.pixelsPerUnitMultiplier = large ? 1.15f : 1.45f;
             var winRt = winImg.rectTransform;
             winRt.anchorMin = winRt.anchorMax = new Vector2(0.5f, 0.5f);
             winRt.sizeDelta = large ? new Vector2(1260f, 780f) : new Vector2(780f, 520f);
 
-            // Title plaque
+            // Ornate Daoist jade title plaque at natural 520:150 aspect ratio
             var plaque = CreateImage(winRt, "TitlePlaque", catalog.LoadSprite("ui/panels/title-plaque"));
             plaque.rectTransform.anchorMin = plaque.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            plaque.rectTransform.anchoredPosition = new Vector2(0f, -18f);
-            plaque.rectTransform.sizeDelta = new Vector2(400f, 88f);
+            plaque.rectTransform.anchoredPosition = new Vector2(0f, -6f);
+            plaque.rectTransform.sizeDelta = large ? new Vector2(520f, 134f) : new Vector2(400f, 110f);
 
-            var titleLbl = CreateText(plaque.rectTransform, "TitleText", catalog.PrimaryFont, title, 30, LightCream, TextAnchor.MiddleCenter);
-            StretchFull(titleLbl.rectTransform);
+            var titleLbl = CreateText(plaque.rectTransform, "TitleText", catalog.DisplayFont, title, 25, LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
+            titleLbl.rectTransform.anchorMin = new Vector2(0.16f, 0.16f);
+            titleLbl.rectTransform.anchorMax = new Vector2(0.84f, 0.66f);
+            titleLbl.rectTransform.offsetMin = titleLbl.rectTransform.offsetMax = Vector2.zero;
+            AddTextShadow(titleLbl, 0.85f);
 
             // Registered close button
-            CreateRegisteredButton(winRt, catalog, "close", string.Empty, new Vector2(1f, 1f), new Vector2(-34f, -34f), onClose);
+            CreateRegisteredButton(winRt, catalog, "close", string.Empty, new Vector2(1f, 1f), new Vector2(-28f, -28f), onClose);
 
             var bodyGo = new GameObject("ContentArea", typeof(RectTransform));
             bodyGo.transform.SetParent(winRt, false);
@@ -60,7 +107,7 @@ namespace BuyuClient.UI
             contentArea.anchorMin = Vector2.zero;
             contentArea.anchorMax = Vector2.one;
             contentArea.offsetMin = new Vector2(54f, 44f);
-            contentArea.offsetMax = new Vector2(-54f, -92f);
+            contentArea.offsetMax = new Vector2(-54f, -86f);
 
             return dimImg.rectTransform;
         }
@@ -84,7 +131,7 @@ namespace BuyuClient.UI
 
             var ctrl = go.AddComponent<BuyuRegisteredControl>();
             var dict = new Dictionary<string, ArtAsset>(catalog.Assets, StringComparer.Ordinal);
-            ctrl.Init(catalog.GetUiFamily(familyId), dict, catalog.PrimaryFont, label, onClick);
+            ctrl.Init(catalog.GetUiFamily(familyId), dict, catalog.DisplayFont, label, onClick);
             return ctrl;
         }
 
@@ -133,7 +180,7 @@ namespace BuyuClient.UI
             rowGo.transform.SetParent(listContent, false);
             var img = rowGo.GetComponent<Image>();
             img.sprite = catalog.LoadSprite("ui/panels/list-row");
-            img.type = Image.Type.Sliced;
+            ApplySlicedHeightScale(img, height);
             img.raycastTarget = false;
             var le = rowGo.GetComponent<LayoutElement>();
             le.minHeight = height;
@@ -204,7 +251,16 @@ namespace BuyuClient.UI
             return img;
         }
 
-        public static Text CreateText(Transform parent, string name, Font font, string text, int fontSize, Color color, TextAnchor align = TextAnchor.MiddleLeft)
+        public static Text CreateText(
+            Transform parent,
+            string name,
+            Font font,
+            string text,
+            int fontSize,
+            Color color,
+            TextAnchor align = TextAnchor.MiddleLeft,
+            bool bestFit = false,
+            int minBestFit = 11)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
@@ -216,7 +272,11 @@ namespace BuyuClient.UI
             t.alignment = align;
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Truncate;
+            // Noto CJK fonts have ~1.45x vertical line-height metrics; VerticalWrapMode.Overflow prevents
+            // Unity UGUI from silently truncating entire lines to empty strings inside compact HUD containers.
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            if (bestFit)
+                ConfigureBestFit(t, minBestFit, fontSize);
             return t;
         }
 
@@ -234,25 +294,25 @@ namespace BuyuClient.UI
             go.transform.SetParent(parent, false);
             var bg = go.GetComponent<Image>();
             bg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
-            bg.type = Image.Type.Sliced;
-            bg.color = new Color(0.96f, 0.98f, 0.95f, 0.96f);
+            ApplySlicedHeightScale(bg, size.y);
+            bg.color = new Color(0.98f, 0.99f, 0.96f, 0.98f);
             var rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = anchor;
             rt.anchoredPosition = anchoredPos;
             rt.sizeDelta = size;
 
-            var ph = CreateText(rt, "Placeholder", catalog.PrimaryFont, placeholder, 20, new Color(0.32f, 0.44f, 0.42f, 0.72f), TextAnchor.MiddleLeft);
+            var ph = CreateText(rt, "Placeholder", catalog.PrimaryFont, placeholder, 19, new Color(0.32f, 0.44f, 0.42f, 0.72f), TextAnchor.MiddleLeft);
             ph.rectTransform.anchorMin = Vector2.zero;
             ph.rectTransform.anchorMax = Vector2.one;
-            ph.rectTransform.offsetMin = new Vector2(18f, 4f);
-            ph.rectTransform.offsetMax = new Vector2(-18f, -4f);
+            ph.rectTransform.offsetMin = new Vector2(36f, 4f);
+            ph.rectTransform.offsetMax = new Vector2(-36f, -4f);
 
-            var txt = CreateText(rt, "Text", catalog.PrimaryFont, initialValue ?? string.Empty, 22, DarkInk, TextAnchor.MiddleLeft);
+            var txt = CreateText(rt, "Text", catalog.PrimaryFont, initialValue ?? string.Empty, 20, DarkInk, TextAnchor.MiddleLeft);
             txt.supportRichText = false;
             txt.rectTransform.anchorMin = Vector2.zero;
             txt.rectTransform.anchorMax = Vector2.one;
-            txt.rectTransform.offsetMin = new Vector2(18f, 4f);
-            txt.rectTransform.offsetMax = new Vector2(-18f, -4f);
+            txt.rectTransform.offsetMin = new Vector2(36f, 4f);
+            txt.rectTransform.offsetMax = new Vector2(-36f, -4f);
 
             var input = go.GetComponent<InputField>();
             input.targetGraphic = bg;

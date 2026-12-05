@@ -145,9 +145,12 @@ namespace Buyu
             PlaceRect(labelArea, value.contentRect);
             liveLabel.font = font;
             liveLabel.fontStyle = FontStyle.Normal;
-            // Typography tokens are already logical display pixels. Never shrink the
-            // label to a particular state's bounds; long labels clip in the fixed content area.
-            liveLabel.fontSize = value.id == "primary" ? 28 : value.id == "secondary" ? 26 : 24;
+            // Allow graceful downscaling for longer localized Chinese labels so no characters ever clip off inside contentRect.
+            int targetSize = value.id == "primary" ? 28 : value.id == "secondary" ? 25 : 23;
+            liveLabel.fontSize = targetSize;
+            liveLabel.resizeTextForBestFit = true;
+            liveLabel.resizeTextMinSize = 14;
+            liveLabel.resizeTextMaxSize = targetSize;
             liveLabel.text = hasLabel ? label : string.Empty;
             labelArea.gameObject.SetActive(hasLabel);
             initialized = true;
@@ -282,6 +285,9 @@ namespace Buyu
                 textColor = lightText ? new Color(textColor.r, textColor.g, textColor.b, .72f) :
                     new Color(133f / 255f, 129f / 255f, 118f / 255f);
             liveLabel.color = textColor;
+            var labelShadow = liveLabel.GetComponent<Shadow>();
+            if (labelShadow != null)
+                labelShadow.enabled = lightText && interactable;
         }
 
         private void EnsureChildren()
@@ -307,10 +313,15 @@ namespace Buyu
                 liveLabel.alignment = TextAnchor.MiddleCenter;
                 liveLabel.fontStyle = FontStyle.Normal;
                 liveLabel.supportRichText = false;
-                liveLabel.resizeTextForBestFit = false;
-                liveLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
-                liveLabel.verticalOverflow = VerticalWrapMode.Truncate;
+                liveLabel.resizeTextForBestFit = true;
+                liveLabel.resizeTextMinSize = 14;
+                liveLabel.resizeTextMaxSize = 28;
+                liveLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+                liveLabel.verticalOverflow = VerticalWrapMode.Overflow;
                 liveLabel.lineSpacing = 1f;
+                var shadow = textRect.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0.03f, 0.11f, 0.09f, 0.72f);
+                shadow.effectDistance = new Vector2(1.2f, -1.5f);
             }
             if (hitCarrier == null)
             {

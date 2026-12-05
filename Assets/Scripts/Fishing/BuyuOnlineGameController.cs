@@ -124,6 +124,14 @@ namespace BuyuClient.Fishing
         private Image _lobbyClassicsHeroImg;
         private Text _lobbyHeroTagLabel;
         private Text _tableStatusLabel;
+        private GameObject _tableStatusPillGo;
+        private Text _tableSeaTitleLabel;
+        private Image _tablePortraitFrameImg;
+        private Image _tablePortraitImg;
+        private Text _tablePlayerNameLabel;
+        private Text _tableHeroSubtitleLabel;
+        private Text _tableJadeHudLabel;
+        private Image _autoFireSlotBg;
         private Text _roomBadgeLabel;
         private Text _localCoinHudLabel;
         private float _shakeTimer;
@@ -480,34 +488,51 @@ namespace BuyuClient.Fishing
 
             var logo = CreateImage(safeRt, "BrandLogo");
             logo.sprite = _catalog.LoadSprite(_catalog.Database.logoAssetId);
-            logo.rectTransform.anchorMin = logo.rectTransform.anchorMax = new Vector2(0.5f, 0.74f);
-            logo.rectTransform.sizeDelta = new Vector2(640f, 320f);
+            logo.preserveAspect = true;
+            logo.rectTransform.anchorMin = logo.rectTransform.anchorMax = new Vector2(0.5f, 0.72f);
+            logo.rectTransform.sizeDelta = new Vector2(660f, 330f);
 
             var guideGo = new GameObject("StartDaoChild", typeof(RectTransform), typeof(Image));
             guideGo.transform.SetParent(safeRt, false);
             var guideImg = guideGo.GetComponent<Image>();
             guideImg.raycastTarget = false;
-            guideImg.rectTransform.anchorMin = guideImg.rectTransform.anchorMax = new Vector2(0.84f, 0.24f);
+            guideImg.rectTransform.anchorMin = guideImg.rectTransform.anchorMax = new Vector2(0.81f, 0.30f);
             var clipPlayer = guideGo.AddComponent<BuyuClipPlayer>();
             clipPlayer.Target = guideImg;
             clipPlayer.SetClip(_catalog.GetClip("dao-child/celebrate"), autoPlay: true);
 
-            BuyuUiToolkit.CreateRegisteredButton(safeRt, _catalog, "primary", "踏入灵海仙港",
-                new Vector2(0.5f, 0.24f), Vector2.zero, ShowLobby, 1.0f);
+            // Matching 01-start.png: Prominent primary CTA + symmetrical secondary Announcement & Settings buttons below
+            BuyuUiToolkit.CreateRegisteredButton(safeRt, _catalog, "primary", "开始捕鱼",
+                new Vector2(0.5f, 0.31f), Vector2.zero, ShowLobby, 1.05f);
 
-            var acctTag = CreateLabel(safeRt, "StartAccountBadge", $"当前账号：{devDisplayName} (UID {devPlayerId})",
-                22, new Vector2(0f, -365f), new Vector2(860f, 36f));
-            acctTag.alignment = TextAnchor.MiddleCenter;
-            acctTag.color = BuyuUiToolkit.WarmGold;
+            BuyuUiToolkit.CreateRegisteredButton(safeRt, _catalog, "secondary", "仙港公告",
+                new Vector2(0.40f, 0.17f), Vector2.zero, () =>
+                    BuyuUiToolkit.ShowRewardPopup(_overlayRoot, _catalog, "仙港公告", "全 5 端多人联机捕鱼现已开放！全套多人美术（6 炮专属弹丸、Boss 共斗怒态、阵型横幅与爆金转环）已全面实装！"), 0.86f);
+            BuyuUiToolkit.CreateRegisteredButton(safeRt, _catalog, "secondary", "系统设置",
+                new Vector2(0.60f, 0.17f), Vector2.zero, () => _panels.OpenSettingsPanel(false), 0.86f);
 
-            var tag = CreateLabel(safeRt, "Tagline", $"游四海，战龙王，逍遥做渔仙 · {CurrentPlatformLabel}",
-                22, new Vector2(0f, -430f), new Vector2(960f, 36f));
-            tag.alignment = TextAnchor.MiddleCenter;
-            tag.color = BuyuUiToolkit.LightCream;
+            // Bottom dark-jade info ribbon so account & platform info stays readable over bright dock planks
+            var footerPill = CreateImage(safeRt, "StartFooterPill");
+            footerPill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+            BuyuUiToolkit.ApplySlicedHeightScale(footerPill, 42f);
+            footerPill.color = new Color(1f, 1f, 1f, 0.90f);
+            footerPill.rectTransform.anchorMin = footerPill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            footerPill.rectTransform.pivot = new Vector2(0.5f, 0f);
+            footerPill.rectTransform.anchoredPosition = new Vector2(0f, 18f);
+            footerPill.rectTransform.sizeDelta = new Vector2(960f, 42f);
 
-            CreateIconButton(safeRt, "StartNotice", "icons/mail", new Vector2(1740f, 990f), new Vector2(62f, 62f), () =>
+            var acctTag = BuyuUiToolkit.CreateText(footerPill.rectTransform, "StartAccountBadge", _catalog.PrimaryFont,
+                $"当前账号：{devDisplayName} (UID {devPlayerId})   ·   游四海，战龙王，逍遥做渔仙 · {CurrentPlatformLabel}",
+                18, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 12);
+            BuyuUiToolkit.AddTextShadow(acctTag, 0.80f);
+            acctTag.rectTransform.anchorMin = new Vector2(0.06f, 0.10f);
+            acctTag.rectTransform.anchorMax = new Vector2(0.94f, 0.90f);
+            acctTag.rectTransform.offsetMin = acctTag.rectTransform.offsetMax = Vector2.zero;
+
+            // Top-right anchored utility icons (works across 16:9, 21:9 Free Aspect & mobile!)
+            CreateAnchoredIconButton(safeRt, "StartNotice", "icons/mail", new Vector2(1f, 1f), new Vector2(-124f, -52f), new Vector2(58f, 58f), () =>
                 BuyuUiToolkit.ShowRewardPopup(_overlayRoot, _catalog, "仙港公告", "全 5 端多人联机捕鱼现已开放！全套多人美术（6 炮专属弹丸、Boss 共斗怒态、阵型横幅与爆金转环）已全面实装！"));
-            CreateIconButton(safeRt, "StartSettings", "icons/settings", new Vector2(1820f, 990f), new Vector2(62f, 62f), () => _panels.OpenSettingsPanel(false));
+            CreateAnchoredIconButton(safeRt, "StartSettings", "icons/settings", new Vector2(1f, 1f), new Vector2(-52f, -52f), new Vector2(58f, 58f), () => _panels.OpenSettingsPanel(false));
         }
 
         private void BuildLobbyUI()
@@ -532,20 +557,23 @@ namespace BuyuClient.Fishing
             lobbyGarland.rectTransform.anchorMin = lobbyGarland.rectTransform.anchorMax = new Vector2(0.5f, 1f);
             lobbyGarland.rectTransform.pivot = new Vector2(0.5f, 1f);
             lobbyGarland.rectTransform.anchoredPosition = Vector2.zero;
-            lobbyGarland.rectTransform.sizeDelta = new Vector2(1920f, 220f);
+            lobbyGarland.rectTransform.sizeDelta = new Vector2(1920f, 190f);
 
             var logo = CreateImage(lobbySafeRt, "OfficialLogo");
             logo.sprite = _catalog.LoadSprite(_catalog.Database.logoAssetId);
+            logo.preserveAspect = true;
             var logoRt = logo.rectTransform;
             logoRt.anchorMin = logoRt.anchorMax = new Vector2(0.5f, 1f);
             logoRt.pivot = new Vector2(0.5f, 1f);
-            logoRt.anchoredPosition = new Vector2(0f, -6f);
-            logoRt.sizeDelta = new Vector2(360f, 180f);
+            logoRt.anchoredPosition = new Vector2(0f, -2f);
+            logoRt.sizeDelta = new Vector2(310f, 152f);
 
+            // Bottom-left character companion tucked cleanly clear of the 4 centered sea cards
             _lobbyDaoGuideGo = new GameObject("DaoChildGuide", typeof(RectTransform), typeof(Image), typeof(Button));
             _lobbyDaoGuideGo.transform.SetParent(lobbySafeRt, false);
             var guideImg = _lobbyDaoGuideGo.GetComponent<Image>();
-            guideImg.rectTransform.anchorMin = guideImg.rectTransform.anchorMax = new Vector2(0.08f, 0.24f);
+            guideImg.rectTransform.anchorMin = guideImg.rectTransform.anchorMax = new Vector2(0.065f, 0.24f);
+            guideImg.rectTransform.localScale = Vector3.one * 0.65f;
             var guidePlayer = _lobbyDaoGuideGo.AddComponent<BuyuClipPlayer>();
             guidePlayer.Target = guideImg;
             guidePlayer.SetClip(_catalog.GetClip("dao-child/idle"), autoPlay: true);
@@ -556,31 +584,34 @@ namespace BuyuClient.Fishing
             heroGo.transform.SetParent(lobbySafeRt, false);
             _lobbyClassicsHeroImg = heroGo.GetComponent<Image>();
             _lobbyClassicsHeroImg.preserveAspect = true;
-            _lobbyClassicsHeroImg.rectTransform.anchorMin = _lobbyClassicsHeroImg.rectTransform.anchorMax = new Vector2(0.09f, 0.34f);
-            _lobbyClassicsHeroImg.rectTransform.sizeDelta = new Vector2(310f, 310f);
+            _lobbyClassicsHeroImg.rectTransform.anchorMin = _lobbyClassicsHeroImg.rectTransform.anchorMax = new Vector2(0.075f, 0.30f);
+            _lobbyClassicsHeroImg.rectTransform.sizeDelta = new Vector2(210f, 210f);
             heroGo.GetComponent<Button>().onClick.AddListener(() => _panels.OpenProfilePanel());
-            _lobbyHeroTagLabel = CreateLabel(_lobbyClassicsHeroImg.rectTransform, "HeroTag", "", 18, new Vector2(0f, -158f), new Vector2(260f, 32f));
-            _lobbyHeroTagLabel.alignment = TextAnchor.MiddleCenter;
-            _lobbyHeroTagLabel.color = BuyuUiToolkit.WarmGold;
+            _lobbyHeroTagLabel = BuyuUiToolkit.CreateText(_lobbyClassicsHeroImg.rectTransform, "HeroTag", _catalog.DisplayFont, "", 15, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
+            BuyuUiToolkit.AddTextOutline(_lobbyHeroTagLabel, 0.85f);
+            _lobbyHeroTagLabel.rectTransform.anchorMin = _lobbyHeroTagLabel.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            _lobbyHeroTagLabel.rectTransform.anchoredPosition = new Vector2(0f, -14f);
+            _lobbyHeroTagLabel.rectTransform.sizeDelta = new Vector2(220f, 28f);
             heroGo.SetActive(false);
 
+            // Top-left Profile Capsule (matching 03-lobby.png: 9-sliced cream capsule with DarkInk name + coin icon + InkAmber value)
             var profGo = new GameObject("ProfileCapsule", typeof(RectTransform), typeof(Image), typeof(Button));
             profGo.transform.SetParent(lobbySafeRt, false);
             var profImg = profGo.GetComponent<Image>();
             profImg.sprite = _catalog.LoadSprite("ui/hud/resource-capsule");
-            profImg.type = Image.Type.Sliced;
+            BuyuUiToolkit.ApplySlicedHeightScale(profImg, 84f);
             var profRt = profImg.rectTransform;
             profRt.anchorMin = profRt.anchorMax = new Vector2(0f, 1f);
             profRt.pivot = new Vector2(0f, 1f);
-            profRt.anchoredPosition = new Vector2(28f, -20f);
-            profRt.sizeDelta = new Vector2(320f, 82f);
+            profRt.anchoredPosition = new Vector2(24f, -16f);
+            profRt.sizeDelta = new Vector2(368f, 84f);
             profGo.GetComponent<Button>().onClick.AddListener(() => _panels.OpenProfilePanel());
 
             _lobbyPortraitFrameImg = CreateImage(profRt, "PlayerPortraitFrame");
             _lobbyPortraitFrameImg.sprite = _catalog.LoadSprite("ui/panels/portrait-frame");
             _lobbyPortraitFrameImg.preserveAspect = true;
             _lobbyPortraitFrameImg.rectTransform.anchorMin = _lobbyPortraitFrameImg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            _lobbyPortraitFrameImg.rectTransform.anchoredPosition = new Vector2(44f, 0f);
+            _lobbyPortraitFrameImg.rectTransform.anchoredPosition = new Vector2(46f, 0f);
             _lobbyPortraitFrameImg.rectTransform.sizeDelta = new Vector2(68f, 68f);
 
             _lobbyPortraitImg = CreateImage(_lobbyPortraitFrameImg.rectTransform, "PlayerPortrait");
@@ -589,60 +620,107 @@ namespace BuyuClient.Fishing
             _lobbyPortraitImg.rectTransform.anchoredPosition = Vector2.zero;
             _lobbyPortraitImg.rectTransform.sizeDelta = new Vector2(54f, 54f);
 
-            _lobbyNameLabel = CreateLabel(profRt, "PlayerName", "", 20, new Vector2(90f, 16f), new Vector2(210f, 28f));
-            _lobbyNameLabel.alignment = TextAnchor.MiddleLeft;
-            _lobbyCoinsLabel = CreateLabel(profRt, "LobbyCoins", "", 19, new Vector2(90f, -16f), new Vector2(210f, 26f));
-            _lobbyCoinsLabel.color = BuyuUiToolkit.WarmGold;
-            _lobbyCoinsLabel.alignment = TextAnchor.MiddleLeft;
+            _lobbyNameLabel = BuyuUiToolkit.CreateText(profRt, "PlayerName", _catalog.DisplayFont, "", 19, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
+            _lobbyNameLabel.rectTransform.anchorMin = _lobbyNameLabel.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _lobbyNameLabel.rectTransform.pivot = new Vector2(0f, 0.5f);
+            _lobbyNameLabel.rectTransform.anchoredPosition = new Vector2(88f, 16f);
+            _lobbyNameLabel.rectTransform.sizeDelta = new Vector2(236f, 28f);
 
-            _lobbyJadeLabel = CreateResourcePill(lobbySafeRt, "icons/jade", new Vector2(1420f, 1020f));
-            _lobbyShardsLabel = CreateResourcePill(lobbySafeRt, "icons/jade-shard", new Vector2(1660f, 1020f));
+            var lobbyCoinIc = CreateImage(profRt, "CoinMiniIcon");
+            lobbyCoinIc.sprite = _catalog.LoadSprite("icons/coin");
+            lobbyCoinIc.preserveAspect = true;
+            lobbyCoinIc.rectTransform.anchorMin = lobbyCoinIc.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            lobbyCoinIc.rectTransform.anchoredPosition = new Vector2(98f, -15f);
+            lobbyCoinIc.rectTransform.sizeDelta = new Vector2(24f, 24f);
 
+            _lobbyCoinsLabel = BuyuUiToolkit.CreateText(profRt, "LobbyCoins", _catalog.PrimaryFont, "", 19, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
+            _lobbyCoinsLabel.rectTransform.anchorMin = _lobbyCoinsLabel.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _lobbyCoinsLabel.rectTransform.pivot = new Vector2(0f, 0.5f);
+            _lobbyCoinsLabel.rectTransform.anchoredPosition = new Vector2(116f, -15f);
+            _lobbyCoinsLabel.rectTransform.sizeDelta = new Vector2(210f, 28f);
+
+            // Top-right Resource Capsules + Mail & Settings buttons (anchored to top-right so always visible on any aspect ratio!)
+            _lobbyJadeLabel = CreateTopRightResourcePill(lobbySafeRt, "icons/jade", "灵玉", new Vector2(-384f, -24f), 204f, () => _panels.OpenShopPanel("supplies"));
+            _lobbyShardsLabel = CreateTopRightResourcePill(lobbySafeRt, "icons/jade-shard", "碎片", new Vector2(-172f, -24f), 204f, () => _panels.OpenBagPanel());
+            CreateAnchoredIconButton(lobbySafeRt, "LobbyTopMail", "icons/mail", new Vector2(1f, 1f), new Vector2(-120f, -52f), new Vector2(54f, 54f), () => _panels.OpenMailPanel());
+            CreateAnchoredIconButton(lobbySafeRt, "LobbyTopSettings", "icons/settings", new Vector2(1f, 1f), new Vector2(-52f, -52f), new Vector2(54f, 54f), () => _panels.OpenSettingsPanel(false));
+
+            // 4 Symmetrical Sea Zone Cards matching 03-lobby.png!
             var seas = _catalog.PlayableSeas;
+            float[] cardAnchorsX = { 0.215f, 0.405f, 0.595f, 0.785f };
             for (int i = 0; i < seas.Count; i++)
             {
                 var spec = seas[i];
                 var card = CreateImage(lobbySafeRt, $"SeaCard_{spec.Zone}");
                 card.sprite = _catalog.LoadSprite("ui/panels/panel-compact");
-                card.type = Image.Type.Sliced;
+                card.type = Image.Type.Simple; // Preserves crisp top emerald diamond and corner clouds at natural ratio
                 var cardRt = card.rectTransform;
-                cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.24f + i * 0.195f, 0.54f);
-                cardRt.sizeDelta = new Vector2(315f, 360f);
+                cardRt.anchorMin = cardRt.anchorMax = new Vector2(cardAnchorsX[i % cardAnchorsX.Length], 0.55f);
+                cardRt.sizeDelta = new Vector2(332f, 386f);
+
+                // Ornate dark-jade sea title banner at top of card (matching 03-lobby.png!)
+                var titleBar = CreateImage(cardRt, "SeaTitleBar");
+                titleBar.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+                BuyuUiToolkit.ApplySlicedHeightScale(titleBar, 44f);
+                titleBar.rectTransform.anchorMin = titleBar.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+                titleBar.rectTransform.pivot = new Vector2(0.5f, 1f);
+                titleBar.rectTransform.anchoredPosition = new Vector2(0f, -22f);
+                titleBar.rectTransform.sizeDelta = new Vector2(236f, 44f);
+
+                var title = BuyuUiToolkit.CreateText(titleBar.rectTransform, "Title", _catalog.DisplayFont, spec.Title, 23, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
+                BuyuUiToolkit.AddTextShadow(title, 0.85f);
+                StretchFull(title.rectTransform);
 
                 var thumb = CreateImage(cardRt, "SeaThumbnail");
                 thumb.sprite = _catalog.LoadSprite(spec.SceneAssetId);
                 thumb.rectTransform.anchorMin = thumb.rectTransform.anchorMax = new Vector2(0.5f, 1f);
                 thumb.rectTransform.pivot = new Vector2(0.5f, 1f);
-                thumb.rectTransform.anchoredPosition = new Vector2(0f, -24f);
-                thumb.rectTransform.sizeDelta = new Vector2(266f, 150f);
+                thumb.rectTransform.anchoredPosition = new Vector2(0f, -72f);
+                thumb.rectTransform.sizeDelta = new Vector2(276f, 166f);
 
-                var title = CreateLabel(cardRt, "Title", spec.Title, 26, new Vector2(0f, -14f), new Vector2(280f, 36f));
-                title.alignment = TextAnchor.MiddleCenter;
-                title.color = BuyuUiToolkit.DarkInk;
-
-                var sub = CreateLabel(cardRt, "Sub", spec.Subtitle, 18, new Vector2(0f, -50f), new Vector2(280f, 28f));
-                sub.alignment = TextAnchor.MiddleCenter;
-                sub.color = BuyuUiToolkit.DarkInk;
+                var sub = BuyuUiToolkit.CreateText(cardRt, "Sub", _catalog.PrimaryFont, spec.Subtitle, 17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 12);
+                sub.rectTransform.anchorMin = sub.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+                sub.rectTransform.anchoredPosition = new Vector2(0f, 114f);
+                sub.rectTransform.sizeDelta = new Vector2(280f, 30f);
 
                 BuyuUiToolkit.CreateRegisteredButton(cardRt, _catalog, "primary", "联机入桌",
-                    new Vector2(0.5f, 0.15f), Vector2.zero, () => EnterSeaOnline(spec.Zone, 0), 0.78f);
+                    new Vector2(0.5f, 0.145f), Vector2.zero, () => EnterSeaOnline(spec.Zone, 0), 0.72f);
             }
 
-            BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "primary", "公平晋级大奖赛",
-                new Vector2(0.50f, 0.25f), Vector2.zero, () => _panels.OpenTournamentPanel(false), 0.80f);
             BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "secondary", "浏览多人房间",
-                new Vector2(0.28f, 0.25f), Vector2.zero, () => _panels.OpenRoomsPanel(DomainSeaZone.ShallowShores), 0.74f);
+                new Vector2(0.30f, 0.23f), Vector2.zero, () => _panels.OpenRoomsPanel(DomainSeaZone.ShallowShores), 0.72f);
+            BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "primary", "公平晋级大奖赛",
+                new Vector2(0.50f, 0.23f), Vector2.zero, () => _panels.OpenTournamentPanel(false), 0.78f);
             BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "secondary", "离线预览渔场",
-                new Vector2(0.72f, 0.25f), Vector2.zero, () => EnterSeaOffline(DomainSeaZone.ShallowShores), 0.74f);
+                new Vector2(0.70f, 0.23f), Vector2.zero, () => EnterSeaOffline(DomainSeaZone.ShallowShores), 0.72f);
 
+            // Subtle dark-jade status pill above bottom nav rail
+            var lobbyStatusPill = CreateImage(lobbySafeRt, "LobbyStatusPill");
+            lobbyStatusPill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+            BuyuUiToolkit.ApplySlicedHeightScale(lobbyStatusPill, 32f);
+            lobbyStatusPill.color = new Color(1f, 1f, 1f, 0.88f);
+            lobbyStatusPill.rectTransform.anchorMin = lobbyStatusPill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            lobbyStatusPill.rectTransform.pivot = new Vector2(0.5f, 0f);
+            lobbyStatusPill.rectTransform.anchoredPosition = new Vector2(0f, 122f);
+            lobbyStatusPill.rectTransform.sizeDelta = new Vector2(960f, 32f);
+
+            _lobbyStatusLabel = BuyuUiToolkit.CreateText(lobbyStatusPill.rectTransform, "LobbyStatus", _catalog.PrimaryFont,
+                $"运行端：{CurrentPlatformLabel} · 独立多人捕鱼战斗服已就绪",
+                16, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
+            BuyuUiToolkit.AddTextShadow(_lobbyStatusLabel, 0.80f);
+            _lobbyStatusLabel.rectTransform.anchorMin = new Vector2(0.05f, 0.08f);
+            _lobbyStatusLabel.rectTransform.anchorMax = new Vector2(0.95f, 0.92f);
+            _lobbyStatusLabel.rectTransform.offsetMin = _lobbyStatusLabel.rectTransform.offsetMax = Vector2.zero;
+
+            // Bottom Navigation Rail (9-sliced bottom-rail + dark-jade label pills matching 03-lobby.png!)
             var navRail = CreateImage(lobbySafeRt, "LobbyNavRail");
             navRail.sprite = _catalog.LoadSprite("ui/hud/bottom-rail");
-            navRail.type = Image.Type.Sliced;
+            BuyuUiToolkit.ApplySlicedHeightScale(navRail, 108f);
             var navRt = navRail.rectTransform;
             navRt.anchorMin = navRt.anchorMax = new Vector2(0.5f, 0f);
             navRt.pivot = new Vector2(0.5f, 0f);
-            navRt.anchoredPosition = new Vector2(0f, 10f);
-            navRt.sizeDelta = new Vector2(1420f, 106f);
+            navRt.anchoredPosition = new Vector2(0f, 8f);
+            navRt.sizeDelta = new Vector2(1540f, 108f);
 
             var navItems = new (string icon, string label, Action action)[]
             {
@@ -661,35 +739,48 @@ namespace BuyuClient.Fishing
                 ("icons/settings",        "设置", () => _panels.OpenSettingsPanel(false)),
             };
             for (int i = 0; i < navItems.Length; i++)
-                CreateLabeledNavIcon(navRt, navItems[i].icon, navItems[i].label, new Vector2(78f + i * 104f, 54f), navItems[i].action);
-
-            _lobbyStatusLabel = CreateLabel(lobbySafeRt, "LobbyStatus",
-                $"运行端：{CurrentPlatformLabel} · 独立多人捕鱼战斗服已就绪",
-                19, new Vector2(0f, -388f), new Vector2(1380f, 34f));
-            _lobbyStatusLabel.alignment = TextAnchor.MiddleCenter;
-            _lobbyStatusLabel.color = BuyuUiToolkit.LightCream;
+                CreateLabeledNavIcon(navRt, navItems[i].icon, navItems[i].label, new Vector2(146f + i * 104f, 60f), navItems[i].action);
 
             RefreshLobbyHud();
         }
 
-        private Text CreateResourcePill(RectTransform parent, string iconId, Vector2 bottomLeftPos)
+        private Text CreateTopRightResourcePill(RectTransform parent, string iconId, string prefix, Vector2 topRightPos, float width, Action onPlusClick = null)
         {
             var pill = CreateImage(parent, $"Pill_{iconId}");
             pill.sprite = _catalog.LoadSprite("ui/hud/resource-capsule");
-            pill.type = Image.Type.Sliced;
-            pill.rectTransform.anchorMin = pill.rectTransform.anchorMax = new Vector2(0f, 0f);
-            pill.rectTransform.anchoredPosition = bottomLeftPos;
-            pill.rectTransform.sizeDelta = new Vector2(210f, 56f);
+            BuyuUiToolkit.ApplySlicedHeightScale(pill, 52f);
+            pill.rectTransform.anchorMin = pill.rectTransform.anchorMax = new Vector2(1f, 1f);
+            pill.rectTransform.pivot = new Vector2(1f, 1f);
+            pill.rectTransform.anchoredPosition = topRightPos;
+            pill.rectTransform.sizeDelta = new Vector2(width, 52f);
 
             var ic = CreateImage(pill.rectTransform, "Icon");
             ic.sprite = _catalog.LoadSprite(iconId);
+            ic.preserveAspect = true;
             ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            ic.rectTransform.anchoredPosition = new Vector2(30f, 0f);
-            ic.rectTransform.sizeDelta = new Vector2(40f, 40f);
+            ic.rectTransform.anchoredPosition = new Vector2(36f, 0f);
+            ic.rectTransform.sizeDelta = new Vector2(34f, 34f);
 
-            var lbl = CreateLabel(pill.rectTransform, "Value", "0", 20, new Vector2(22f, 0f), new Vector2(140f, 32f));
-            lbl.alignment = TextAnchor.MiddleCenter;
-            lbl.color = BuyuUiToolkit.WarmGold;
+            var lbl = BuyuUiToolkit.CreateText(pill.rectTransform, "Value", _catalog.DisplayFont, $"{prefix} 0", 17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
+            lbl.rectTransform.anchorMin = new Vector2(0f, 0.12f);
+            lbl.rectTransform.anchorMax = new Vector2(1f, 0.88f);
+            lbl.rectTransform.offsetMin = new Vector2(58f, 0f);
+            lbl.rectTransform.offsetMax = new Vector2(onPlusClick != null ? -48f : -28f, 0f);
+
+            if (onPlusClick != null)
+            {
+                var plusGo = new GameObject("PlusBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+                plusGo.transform.SetParent(pill.rectTransform, false);
+                var pImg = plusGo.GetComponent<Image>();
+                pImg.sprite = _catalog.LoadSprite("icons/plus");
+                pImg.preserveAspect = true;
+                var pRt = pImg.rectTransform;
+                pRt.anchorMin = pRt.anchorMax = new Vector2(1f, 0.5f);
+                pRt.anchoredPosition = new Vector2(-32f, 0f);
+                pRt.sizeDelta = new Vector2(28f, 28f);
+                plusGo.GetComponent<Button>().onClick.AddListener(() => onPlusClick.Invoke());
+            }
+
             return lbl;
         }
 
@@ -702,28 +793,47 @@ namespace BuyuClient.Fishing
             img.preserveAspect = true;
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
-            rt.anchoredPosition = bottomLeftPos + new Vector2(0f, 8f);
-            rt.sizeDelta = new Vector2(60f, 60f);
+            rt.anchoredPosition = bottomLeftPos + new Vector2(0f, 10f);
+            rt.sizeDelta = new Vector2(54f, 54f);
             go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
 
-            var lbl = CreateLabel(rt, "Label", label, 16, new Vector2(0f, -40f), new Vector2(84f, 24f));
-            lbl.alignment = TextAnchor.MiddleCenter;
-            lbl.color = BuyuUiToolkit.LightCream;
+            // Dark-jade pill badge below icon (matching 03-lobby.png!) so label never washes out on cream rail
+            var pill = CreateImage(rt, "LabelPill");
+            pill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+            BuyuUiToolkit.ApplySlicedHeightScale(pill, 26f);
+            pill.rectTransform.anchorMin = pill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            pill.rectTransform.anchoredPosition = new Vector2(0f, -13f);
+            pill.rectTransform.sizeDelta = new Vector2(86f, 26f);
+
+            var lbl = BuyuUiToolkit.CreateText(pill.rectTransform, "Label", _catalog.DisplayFont, label, 14, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 10);
+            BuyuUiToolkit.AddTextShadow(lbl, 0.85f);
+            lbl.rectTransform.anchorMin = new Vector2(0.14f, 0.08f);
+            lbl.rectTransform.anchorMax = new Vector2(0.86f, 0.92f);
+            lbl.rectTransform.offsetMin = lbl.rectTransform.offsetMax = Vector2.zero;
         }
 
         private void RefreshLobbyHud()
         {
             if (_profile == null || _catalog == null) return;
-            if (_lobbyPortraitImg != null) _lobbyPortraitImg.sprite = _catalog.LoadSprite(_catalog.GetPortraitId(_profile.portrait_index));
+            string portraitId = _catalog.GetPortraitId(_profile.portrait_index);
+            string frameCos = null;
+            _profile.equipped_cosmetics?.TryGetValue("frame", out frameCos);
+            string frameAsset = _catalog.GetPortraitFrameId(frameCos);
+            bool hasFortune = string.Equals(frameAsset, BuyuArtCatalog.FrameFortuneGold, StringComparison.Ordinal);
+
+            if (_lobbyPortraitImg != null) _lobbyPortraitImg.sprite = _catalog.LoadSprite(portraitId);
             if (_lobbyPortraitFrameImg != null)
             {
-                string frameCos = null;
-                _profile.equipped_cosmetics?.TryGetValue("frame", out frameCos);
-                string frameAsset = _catalog.GetPortraitFrameId(frameCos);
                 _lobbyPortraitFrameImg.sprite = _catalog.LoadSprite(frameAsset);
-                bool hasFortune = string.Equals(frameAsset, BuyuArtCatalog.FrameFortuneGold, StringComparison.Ordinal);
-                _lobbyPortraitFrameImg.rectTransform.sizeDelta = hasFortune ? new Vector2(74f, 74f) : new Vector2(64f, 64f);
+                _lobbyPortraitFrameImg.rectTransform.sizeDelta = hasFortune ? new Vector2(74f, 74f) : new Vector2(66f, 66f);
             }
+            if (_tablePortraitImg != null) _tablePortraitImg.sprite = _catalog.LoadSprite(portraitId);
+            if (_tablePortraitFrameImg != null)
+            {
+                _tablePortraitFrameImg.sprite = _catalog.LoadSprite(frameAsset);
+                _tablePortraitFrameImg.rectTransform.sizeDelta = hasFortune ? new Vector2(64f, 64f) : new Vector2(58f, 58f);
+            }
+
             string titlePrefix = "";
             if (_profile.equipped_cosmetics != null && _profile.equipped_cosmetics.TryGetValue("title", out var titleId))
             {
@@ -731,9 +841,19 @@ namespace BuyuClient.Fishing
                 else if (titleId == "cos_title_fishing_sage") titlePrefix = "[灵海渔圣] ";
             }
             if (_lobbyNameLabel != null) _lobbyNameLabel.text = $"{titlePrefix}{_profile.display_name} (#{_profile.player_id})";
-            if (_lobbyCoinsLabel != null) _lobbyCoinsLabel.text = $"灵币：{_profile.coins:N0}";
-            if (_lobbyJadeLabel != null) _lobbyJadeLabel.text = _profile.jade.ToString("N0");
-            if (_lobbyShardsLabel != null) _lobbyShardsLabel.text = _profile.shards.ToString("N0");
+            if (_lobbyCoinsLabel != null) _lobbyCoinsLabel.text = $"灵币 {_profile.coins:N0}";
+            if (_lobbyJadeLabel != null) _lobbyJadeLabel.text = $"灵玉 {_profile.jade:N0}";
+            if (_lobbyShardsLabel != null) _lobbyShardsLabel.text = $"碎片 {_profile.shards:N0}";
+
+            if (_tablePlayerNameLabel != null) _tablePlayerNameLabel.text = $"{titlePrefix}{_profile.display_name}";
+            if (_tableHeroSubtitleLabel != null)
+            {
+                if (_catalog.TryGetClassicsHero(_profile.portrait_index, out var activeH))
+                    _tableHeroSubtitleLabel.text = $"{activeH.Name} · {activeH.BlessingName}";
+                else
+                    _tableHeroSubtitleLabel.text = $"UID {_profile.player_id} · 聚气仙缘";
+            }
+            if (_tableJadeHudLabel != null) _tableJadeHudLabel.text = $"灵玉 {_profile.jade:N0}";
 
             bool isClassicsHero = _catalog.TryGetClassicsHero(_profile.portrait_index, out var hero);
             if (_lobbyDaoGuideGo != null) _lobbyDaoGuideGo.SetActive(!isClassicsHero);
@@ -777,22 +897,25 @@ namespace BuyuClient.Fishing
             var hudSafeRt = hudSafe.GetComponent<RectTransform>();
             StretchFull(hudSafeRt);
 
-            // Multiplayer Social Visual Sharing: shared festive room theme activated when ANY teammate owns cos_room_spring_banquet
+            // Multiplayer Social Visual Sharing: shared festive room theme garland sits gracefully along top ocean edge
             _tableSharedThemeGarland = CreateImage(hudSafeRt, "SharedRoomThemeGarland");
             _tableSharedThemeGarland.sprite = _catalog.LoadSprite(BuyuArtCatalog.HarborFestiveGarland);
-            _tableSharedThemeGarland.color = new Color(1f, 1f, 1f, 0.88f);
+            _tableSharedThemeGarland.color = new Color(1f, 1f, 1f, 0.84f);
             _tableSharedThemeGarland.rectTransform.anchorMin = _tableSharedThemeGarland.rectTransform.anchorMax = new Vector2(0.5f, 1f);
             _tableSharedThemeGarland.rectTransform.pivot = new Vector2(0.5f, 1f);
-            _tableSharedThemeGarland.rectTransform.anchoredPosition = Vector2.zero;
-            _tableSharedThemeGarland.rectTransform.sizeDelta = new Vector2(1920f, 170f);
+            _tableSharedThemeGarland.rectTransform.anchoredPosition = new Vector2(0f, -34f);
+            _tableSharedThemeGarland.rectTransform.sizeDelta = new Vector2(1920f, 145f);
             _tableSharedThemeGarland.gameObject.SetActive(false);
 
-            _tableSharedThemeLabel = CreateLabel(hudSafeRt, "SharedRoomThemeLabel", "", 15, new Vector2(0f, 470f), new Vector2(560f, 26f));
-            _tableSharedThemeLabel.alignment = TextAnchor.MiddleCenter;
-            _tableSharedThemeLabel.color = BuyuUiToolkit.WarmGold;
+            _tableSharedThemeLabel = BuyuUiToolkit.CreateText(hudSafeRt, "SharedRoomThemeLabel", _catalog.DisplayFont, "", 14, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
+            BuyuUiToolkit.AddTextOutline(_tableSharedThemeLabel, 0.85f);
+            _tableSharedThemeLabel.rectTransform.anchorMin = _tableSharedThemeLabel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            _tableSharedThemeLabel.rectTransform.anchoredPosition = new Vector2(0f, -108f);
+            _tableSharedThemeLabel.rectTransform.sizeDelta = new Vector2(560f, 24f);
             _tableSharedThemeLabel.gameObject.SetActive(false);
 
-            Vector2[] seatAnchors = { new(0.28f, 0.12f), new(0.72f, 0.12f), new(0.28f, 0.88f), new(0.72f, 0.88f) };
+            // Balanced 4-Player Seat Positions — zero overlap with Top Header Bar, Bottom Control Dock, Bounty Plaque, or Emote Rail!
+            Vector2[] seatAnchors = { new(0.205f, 0.11f), new(0.795f, 0.11f), new(0.225f, 0.815f), new(0.775f, 0.815f) };
             for (uint i = 0; i < 4; i++)
             {
                 var seatGo = new GameObject($"CannonSeat_{i}", typeof(RectTransform));
@@ -807,24 +930,110 @@ namespace BuyuClient.Fishing
                 _seatRigs[i] = rig;
             }
 
-            // Item 5: Real table-bounty-plaque (641x337, display 256x135, contentRect [82,114,560,197])
+            // =========================================================================
+            // UNIFIED TOP HUD HEADER BAR (Faithfully aligned to 05-gameplay.png!)
+            //   Left: Return button + Local Player Mini-Card
+            //   Center: Ornate Jade Sea Title Plaque + Room Subtitle Pill
+            //   Right: Coins Capsule (+) + Jade Capsule (+) + Settings button
+            // =========================================================================
+            var topHeader = CreateImage(hudSafeRt, "TopHudHeaderBar");
+            topHeader.sprite = _catalog.LoadSprite("ui/hud/bottom-rail");
+            BuyuUiToolkit.ApplySlicedHeightScale(topHeader, 76f);
+            var topRt = topHeader.rectTransform;
+            topRt.anchorMin = new Vector2(0f, 1f);
+            topRt.anchorMax = new Vector2(1f, 1f);
+            topRt.pivot = new Vector2(0.5f, 1f);
+            topRt.offsetMin = new Vector2(12f, -78f);
+            topRt.offsetMax = new Vector2(-12f, -2f);
+
+            // Top-left Return Button (clear of bottom-rail left decorative cloud cap)
+            CreateMedallionIconButton(topRt, "BackHarbor", "icons/back", new Vector2(0f, 0.5f), new Vector2(90f, 0f), 54f, LeaveTableToLobby);
+
+            // Top-left Local Player Mini-Card (matching 05-gameplay.png "见习渔师"!)
+            var tableProfGo = new GameObject("TablePlayerProfile", typeof(RectTransform), typeof(Button));
+            tableProfGo.transform.SetParent(topRt, false);
+            var tpRt = tableProfGo.GetComponent<RectTransform>();
+            tpRt.anchorMin = tpRt.anchorMax = new Vector2(0f, 0.5f);
+            tpRt.pivot = new Vector2(0f, 0.5f);
+            tpRt.anchoredPosition = new Vector2(126f, 0f);
+            tpRt.sizeDelta = new Vector2(288f, 64f);
+            tableProfGo.GetComponent<Button>().onClick.AddListener(() => _panels.OpenProfilePanel());
+
+            _tablePortraitFrameImg = CreateImage(tpRt, "PortraitFrame");
+            _tablePortraitFrameImg.sprite = _catalog.LoadSprite("ui/panels/portrait-frame");
+            _tablePortraitFrameImg.preserveAspect = true;
+            _tablePortraitFrameImg.rectTransform.anchorMin = _tablePortraitFrameImg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _tablePortraitFrameImg.rectTransform.anchoredPosition = new Vector2(32f, 0f);
+            _tablePortraitFrameImg.rectTransform.sizeDelta = new Vector2(58f, 58f);
+
+            _tablePortraitImg = CreateImage(_tablePortraitFrameImg.rectTransform, "Portrait");
+            _tablePortraitImg.preserveAspect = true;
+            _tablePortraitImg.rectTransform.anchorMin = _tablePortraitImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            _tablePortraitImg.rectTransform.sizeDelta = new Vector2(48f, 48f);
+
+            _tablePlayerNameLabel = BuyuUiToolkit.CreateText(tpRt, "PlayerName", _catalog.DisplayFont, devDisplayName, 18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
+            _tablePlayerNameLabel.rectTransform.anchorMin = _tablePlayerNameLabel.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _tablePlayerNameLabel.rectTransform.pivot = new Vector2(0f, 0.5f);
+            _tablePlayerNameLabel.rectTransform.anchoredPosition = new Vector2(70f, 13f);
+            _tablePlayerNameLabel.rectTransform.sizeDelta = new Vector2(210f, 24f);
+
+            _tableHeroSubtitleLabel = BuyuUiToolkit.CreateText(tpRt, "HeroSubtitle", _catalog.PrimaryFont, "聚气仙缘", 13, BuyuUiToolkit.MutedInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 10);
+            _tableHeroSubtitleLabel.rectTransform.anchorMin = _tableHeroSubtitleLabel.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _tableHeroSubtitleLabel.rectTransform.pivot = new Vector2(0f, 0.5f);
+            _tableHeroSubtitleLabel.rectTransform.anchoredPosition = new Vector2(70f, -13f);
+            _tableHeroSubtitleLabel.rectTransform.sizeDelta = new Vector2(210f, 22f);
+
+            // Top-center Ornate Jade Sea Title Plaque + Room Subtitle Pill (matching "捕鱼 / 浅海渔场" in 05-gameplay.png!)
+            var seaPlaque = CreateImage(topRt, "SeaTitlePlaque");
+            seaPlaque.sprite = _catalog.LoadSprite("ui/panels/title-plaque");
+            seaPlaque.rectTransform.anchorMin = seaPlaque.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            seaPlaque.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+            seaPlaque.rectTransform.sizeDelta = new Vector2(304f, 86f);
+
+            _tableSeaTitleLabel = BuyuUiToolkit.CreateText(seaPlaque.rectTransform, "SeaTitleText", _catalog.DisplayFont, "青澜浅海", 26, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 16);
+            BuyuUiToolkit.AddTextShadow(_tableSeaTitleLabel, 0.85f);
+            _tableSeaTitleLabel.rectTransform.anchorMin = new Vector2(0.14f, 0.14f);
+            _tableSeaTitleLabel.rectTransform.anchorMax = new Vector2(0.86f, 0.78f);
+            _tableSeaTitleLabel.rectTransform.offsetMin = _tableSeaTitleLabel.rectTransform.offsetMax = Vector2.zero;
+
+            var roomPill = CreateImage(topRt, "RoomBadgePill");
+            roomPill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+            BuyuUiToolkit.ApplySlicedHeightScale(roomPill, 30f);
+            roomPill.rectTransform.anchorMin = roomPill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            roomPill.rectTransform.pivot = new Vector2(0.5f, 1f);
+            roomPill.rectTransform.anchoredPosition = new Vector2(0f, -2f);
+            roomPill.rectTransform.sizeDelta = new Vector2(236f, 30f);
+
+            _roomBadgeLabel = BuyuUiToolkit.CreateText(roomPill.rectTransform, "RoomIdText", _catalog.DisplayFont, "房间 #--", 15, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
+            BuyuUiToolkit.AddTextShadow(_roomBadgeLabel, 0.85f);
+            _roomBadgeLabel.rectTransform.anchorMin = new Vector2(0.12f, 0.08f);
+            _roomBadgeLabel.rectTransform.anchorMax = new Vector2(0.88f, 0.92f);
+            _roomBadgeLabel.rectTransform.offsetMin = _roomBadgeLabel.rectTransform.offsetMax = Vector2.zero;
+
+            // Top-right Resource Capsules (Coins + Jade with + buttons) + Settings medallion (clear of right cloud cap!)
+            _localCoinHudLabel = CreateInlineResourcePill(topRt, "icons/coin", "灵币 20,000", new Vector2(1f, 0.5f), new Vector2(-356f, 0f), 228f, BuyuUiToolkit.InkAmber, () => _panels.OpenBagPanel());
+            _tableJadeHudLabel = CreateInlineResourcePill(topRt, "icons/jade", "灵玉 120", new Vector2(1f, 0.5f), new Vector2(-142f, 0f), 192f, BuyuUiToolkit.DarkInk, () => _panels.OpenShopPanel("supplies"));
+            CreateMedallionIconButton(topRt, "TableHelp", "icons/settings", new Vector2(1f, 0.5f), new Vector2(-88f, 0f), 54f, () => _panels.OpenSettingsPanel(true));
+
+            // Left-Margin Tactical Dock: Bounty Plaque + Three-Realms Faction Bond Badge (zero overlap with Seat 2 or Seat 0!)
             var bountyAsset = _catalog.GetAsset(BuyuArtCatalog.TableBountyPlaque);
             var bountyCard = CreateImage(hudSafeRt, "BountyPlaque");
             bountyCard.sprite = BuyuArtLoader.LoadSprite(bountyAsset);
             var bRt = bountyCard.rectTransform;
-            bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 1f);
-            bRt.pivot = new Vector2(0f, 1f);
-            bRt.anchoredPosition = new Vector2(96f, -8f);
-            bRt.sizeDelta = new Vector2(bountyAsset.displayWidth * 1.15f, bountyAsset.displayHeight * 1.15f);
-            _bountyLabel = BuyuUiToolkit.CreateText(bRt, "BountyText", _catalog.PrimaryFont, "全桌悬赏：等待刷新...", 15, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 0.60f);
+            bRt.pivot = new Vector2(0f, 0.5f);
+            bRt.anchoredPosition = new Vector2(14f, 0f);
+            bRt.sizeDelta = new Vector2(248f, 130f);
+            _bountyLabel = BuyuUiToolkit.CreateText(bRt, "BountyText", _catalog.PrimaryFont, "全桌悬赏：等待刷新...", 14, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 10);
+            _bountyLabel.lineSpacing = 0.92f;
             _bountyLabel.rectTransform.anchorMin = new Vector2(82f / 641f, 1f - 197f / 337f);
             _bountyLabel.rectTransform.anchorMax = new Vector2(560f / 641f, 1f - 114f / 337f);
             _bountyLabel.rectTransform.offsetMin = _bountyLabel.rectTransform.offsetMax = Vector2.zero;
 
-            // Multiplayer-v3 Item 1: Persistent top-left Three-Realms Faction Bond HUD badge
-            _factionBondBadge = BuyuFactionBondBadge.Create(hudSafeRt, _catalog, new Vector2(96f, -166f));
+            // Multiplayer-v3 Item 1: Left-mid Three-Realms Faction Bond HUD badge cleanly below BountyPlaque
+            _factionBondBadge = BuyuFactionBondBadge.Create(hudSafeRt, _catalog, new Vector2(0f, 0.455f), new Vector2(14f, 0f));
 
-            // Multiplayer-v3 Item 4: Top-center 60s Fishing Race mini scorebar
+            // Multiplayer-v3 Item 4: Top-center 60s Fishing Race mini scorebar (docked cleanly under Top Header Bar)
             _fishingRaceBar = BuyuFishingRaceBar.Create(hudSafeRt, _catalog);
 
             // Tournament-v1: Top-center live Fair Multi-Round Elimination Bracket HUD
@@ -842,7 +1051,7 @@ namespace BuyuClient.Fishing
             swordBtn.spriteState = new SpriteState { pressedSprite = swordPressedSpr, highlightedSprite = swordNormalSpr, selectedSprite = swordNormalSpr };
             var swRt = swordBg.rectTransform;
             swRt.anchorMin = swRt.anchorMax = new Vector2(0.5f, 0f);
-            swRt.anchoredPosition = new Vector2(0f, 202f);
+            swRt.anchoredPosition = new Vector2(0f, 224f);
             swRt.sizeDelta = new Vector2(320f, 80f);
             var swIcon = CreateImage(swRt, "SwordIcon");
             swIcon.sprite = _catalog.LoadSprite(BuyuArtCatalog.ProjectileGuanhaiSword);
@@ -850,9 +1059,10 @@ namespace BuyuClient.Fishing
             swIcon.rectTransform.anchorMin = swIcon.rectTransform.anchorMax = new Vector2(0.24f, 0.5f);
             swIcon.rectTransform.anchoredPosition = Vector2.zero;
             swIcon.rectTransform.sizeDelta = new Vector2(44f, 44f);
-            var swLbl = CreateLabel(swRt, "SwordLabel", "发射贯海仙剑！", 19, new Vector2(28f, 0f), new Vector2(180f, 34f));
-            swLbl.alignment = TextAnchor.MiddleCenter;
-            swLbl.color = BuyuUiToolkit.DarkInk;
+            var swLbl = BuyuUiToolkit.CreateText(swRt, "SwordLabel", _catalog.DisplayFont, "发射贯海仙剑！", 19, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 13);
+            swLbl.rectTransform.anchorMin = swLbl.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            swLbl.rectTransform.anchoredPosition = new Vector2(28f, 0f);
+            swLbl.rectTransform.sizeDelta = new Vector2(180f, 34f);
             swordBtn.onClick.AddListener(FireGuanhaiSword);
             swordBtnGo.SetActive(false);
             _fireSwordBtnGo = swordBtnGo;
@@ -863,16 +1073,33 @@ namespace BuyuClient.Fishing
                 BuyuArtCatalog.RageEnergyFrame,
                 BuyuArtCatalog.RageEnergyFill,
                 BuyuArtCatalog.RageEnergyAura,
-                new Vector2(310f, 60f),
+                new Vector2(336f, 64f),
                 Rect.MinMaxRect(201f, 119f, 1049f, 163f),
                 new Vector2(1248f, 240f),
-                14);
+                15);
             var feverRt = _feverBar.GetComponent<RectTransform>();
             feverRt.anchorMin = feverRt.anchorMax = new Vector2(0.5f, 0f);
-            feverRt.anchoredPosition = new Vector2(0f, 126f);
-            _feverBar.SetProgress(0f, "仙气蓄力 0/100", false);
+            feverRt.anchoredPosition = new Vector2(0f, 134f);
+            _feverBar.SetProgress(0f, "仙气 0/100", false);
 
-            // Item 8: All 6 Tactical Emote Icon Buttons on right edge
+            // Live combat/network status toast pill tucked cleanly above the fever bar
+            var statusPill = CreateImage(hudSafeRt, "TableStatusPill");
+            statusPill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+            BuyuUiToolkit.ApplySlicedHeightScale(statusPill, 30f);
+            statusPill.color = new Color(1f, 1f, 1f, 0.84f);
+            statusPill.rectTransform.anchorMin = statusPill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            statusPill.rectTransform.anchoredPosition = new Vector2(0f, 174f);
+            statusPill.rectTransform.sizeDelta = new Vector2(680f, 30f);
+            _tableStatusPillGo = statusPill.gameObject;
+
+            _tableStatusLabel = BuyuUiToolkit.CreateText(statusPill.rectTransform, "TableStatus", _catalog.PrimaryFont, "", 14, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
+            BuyuUiToolkit.AddTextShadow(_tableStatusLabel, 0.80f);
+            _tableStatusLabel.rectTransform.anchorMin = new Vector2(0.06f, 0.08f);
+            _tableStatusLabel.rectTransform.anchorMax = new Vector2(0.94f, 0.92f);
+            _tableStatusLabel.rectTransform.offsetMin = _tableStatusLabel.rectTransform.offsetMax = Vector2.zero;
+            _tableStatusPillGo.SetActive(false);
+
+            // Item 8: All 6 Tactical Emote Icon Buttons cleanly stacked on right margin with dark-jade short labels
             var emotes = _catalog.TacticalEmotes;
             for (int i = 0; i < emotes.Count; i++)
             {
@@ -881,28 +1108,44 @@ namespace BuyuClient.Fishing
                 eGo.transform.SetParent(hudSafeRt, false);
                 var eBg = eGo.GetComponent<Image>();
                 eBg.sprite = _catalog.LoadSprite("ui/hud/slot-normal");
-                eBg.rectTransform.anchorMin = eBg.rectTransform.anchorMax = new Vector2(1f, 0.72f - i * 0.082f);
-                eBg.rectTransform.anchoredPosition = new Vector2(-50f, 0f);
-                eBg.rectTransform.sizeDelta = new Vector2(68f, 68f);
+                eBg.rectTransform.anchorMin = eBg.rectTransform.anchorMax = new Vector2(1f, 0.67f - i * 0.088f);
+                eBg.rectTransform.anchoredPosition = new Vector2(-46f, 0f);
+                eBg.rectTransform.sizeDelta = new Vector2(64f, 64f);
 
                 var ic = CreateImage(eBg.rectTransform, "Icon");
                 ic.sprite = _catalog.LoadSprite(em.IconAssetId);
-                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                ic.rectTransform.sizeDelta = new Vector2(52f, 52f);
+                ic.preserveAspect = true;
+                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.56f);
+                ic.rectTransform.sizeDelta = new Vector2(44f, 44f);
+
+                var ePill = CreateImage(eBg.rectTransform, "EmoteLabelPill");
+                ePill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+                BuyuUiToolkit.ApplySlicedHeightScale(ePill, 22f);
+                ePill.rectTransform.anchorMin = ePill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+                ePill.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+                ePill.rectTransform.sizeDelta = new Vector2(64f, 22f);
+
+                var eLbl = BuyuUiToolkit.CreateText(ePill.rectTransform, "Label", _catalog.DisplayFont, em.ShortLabel, 12, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 9);
+                BuyuUiToolkit.AddTextShadow(eLbl, 0.85f);
+                eLbl.rectTransform.anchorMin = new Vector2(0.14f, 0.06f);
+                eLbl.rectTransform.anchorMax = new Vector2(0.86f, 0.94f);
+                eLbl.rectTransform.offsetMin = eLbl.rectTransform.offsetMax = Vector2.zero;
 
                 string capturedId = em.EmoteId;
                 eGo.GetComponent<Button>().onClick.AddListener(() => SendQuickEmote(capturedId));
             }
 
-            // Bottom HUD Rail
+            // =========================================================================
+            // BOTTOM CONTROL DOCK (9-sliced bottom-rail centered cleanly between Seat 0 & Seat 1!)
+            // =========================================================================
             var rail = CreateImage(hudSafeRt, "BottomRail");
             rail.sprite = _catalog.LoadSprite("ui/hud/bottom-rail");
-            rail.type = Image.Type.Sliced;
+            BuyuUiToolkit.ApplySlicedHeightScale(rail, 96f);
             var railRt = rail.rectTransform;
             railRt.anchorMin = railRt.anchorMax = new Vector2(0.5f, 0f);
             railRt.pivot = new Vector2(0.5f, 0f);
-            railRt.anchoredPosition = new Vector2(0f, 6f);
-            railRt.sizeDelta = new Vector2(1060f, 94f);
+            railRt.anchoredPosition = new Vector2(0f, 8f);
+            railRt.sizeDelta = new Vector2(964f, 96f);
 
             var skills = _catalog.Skills;
             for (int i = 0; i < skills.Count; i++)
@@ -914,58 +1157,166 @@ namespace BuyuClient.Fishing
                 slotBg.sprite = _catalog.LoadSprite("ui/hud/slot-normal");
                 var rt = slotBg.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
-                rt.anchoredPosition = new Vector2(76f + i * 92f, 4f);
-                rt.sizeDelta = new Vector2(76f, 76f);
+                rt.anchoredPosition = new Vector2(125f + i * 74f, 0f);
+                rt.sizeDelta = new Vector2(66f, 66f);
 
                 var icon = CreateImage(rt, "Icon");
                 icon.sprite = _catalog.LoadSprite(sk.IconAssetId);
-                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                icon.rectTransform.sizeDelta = new Vector2(56f, 56f);
+                icon.preserveAspect = true;
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.56f);
+                icon.rectTransform.sizeDelta = new Vector2(46f, 46f);
 
-                var lbl = CreateLabel(rt, "Label", sk.Title, 14, new Vector2(0f, -34f), new Vector2(76f, 20f));
-                lbl.alignment = TextAnchor.MiddleCenter;
+                // Dark-jade mini pill tucked inside bottom of slot so label is 100% legible & never clipped by screen edge
+                var skPill = CreateImage(rt, "LabelPill");
+                skPill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+                BuyuUiToolkit.ApplySlicedHeightScale(skPill, 23f);
+                skPill.rectTransform.anchorMin = skPill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+                skPill.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+                skPill.rectTransform.sizeDelta = new Vector2(64f, 23f);
+
+                var lbl = BuyuUiToolkit.CreateText(skPill.rectTransform, "Label", _catalog.DisplayFont, sk.Title, 13, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 9);
+                BuyuUiToolkit.AddTextShadow(lbl, 0.85f);
+                lbl.rectTransform.anchorMin = new Vector2(0.14f, 0.06f);
+                lbl.rectTransform.anchorMax = new Vector2(0.86f, 0.94f);
+                lbl.rectTransform.offsetMin = lbl.rectTransform.offsetMax = Vector2.zero;
 
                 var capturedSkill = sk.Skill;
                 btnGo.GetComponent<Button>().onClick.AddListener(() => TriggerSkill(capturedSkill));
             }
 
-            CreateIconButton(railRt, "PrevCannon", "icons/cannon", new Vector2(670f, 48f), new Vector2(56f, 56f), CycleCannon);
-            _cannonNameLabel = CreateLabel(railRt, "CannonName", "葫芦炮", 18, new Vector2(215f, 18f), new Vector2(130f, 26f));
-            _cannonNameLabel.alignment = TextAnchor.MiddleCenter;
+            // Bet control cluster (- [1 倍 / 葫芦炮] +) with crisp DarkInk / InkAmber on cream parchment (matching 05-gameplay.png!)
+            CreateAnchoredIconButton(railRt, "BetMinus", "icons/minus", new Vector2(0f, 0.5f), new Vector2(569f, 0f), new Vector2(42f, 42f), () => AdjustBet(-1));
 
-            CreateIconButton(railRt, "BetMinus", "icons/minus", new Vector2(780f, 48f), new Vector2(46f, 46f), () => AdjustBet(-1));
-            _betValueLabel = CreateLabel(railRt, "BetValue", "1 倍", 20, new Vector2(310f, 0f), new Vector2(96f, 30f));
-            _betValueLabel.alignment = TextAnchor.MiddleCenter;
-            _betValueLabel.color = BuyuUiToolkit.WarmGold;
-            CreateIconButton(railRt, "BetPlus", "icons/plus", new Vector2(895f, 48f), new Vector2(46f, 46f), () => AdjustBet(1));
+            _betValueLabel = BuyuUiToolkit.CreateText(railRt, "BetValue", _catalog.DisplayFont, "1 倍", 21, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 14);
+            _betValueLabel.rectTransform.anchorMin = _betValueLabel.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _betValueLabel.rectTransform.anchoredPosition = new Vector2(635f, 11f);
+            _betValueLabel.rectTransform.sizeDelta = new Vector2(88f, 28f);
 
-            CreateIconButton(railRt, "AutoFire", "icons/auto", new Vector2(975f, 48f), new Vector2(56f, 56f), () =>
+            _cannonNameLabel = BuyuUiToolkit.CreateText(railRt, "CannonName", _catalog.PrimaryFont, "葫芦炮", 13, BuyuUiToolkit.InkAmber, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 10);
+            _cannonNameLabel.rectTransform.anchorMin = _cannonNameLabel.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _cannonNameLabel.rectTransform.anchoredPosition = new Vector2(635f, -15f);
+            _cannonNameLabel.rectTransform.sizeDelta = new Vector2(92f, 22f);
+
+            CreateAnchoredIconButton(railRt, "BetPlus", "icons/plus", new Vector2(0f, 0.5f), new Vector2(701f, 0f), new Vector2(42f, 42f), () => AdjustBet(1));
+
+            // Cannon Switch & Auto-Fire toggle buttons inside the right side of BottomRail
+            CreateRailActionSlot(railRt, "PrevCannon", "icons/cannon", "换炮", 765f, CycleCannon);
+            _autoFireSlotBg = CreateRailActionSlot(railRt, "AutoFire", "icons/auto", "自动", 837f, () =>
             {
                 _autoFire = !_autoFire;
+                if (_autoFireSlotBg != null)
+                    _autoFireSlotBg.sprite = _catalog.LoadSprite(_autoFire ? "ui/hud/slot-selected" : "ui/hud/slot-normal");
                 SetStatus(_autoFire ? "自动开炮：已开启" : "自动开炮：已关闭");
             });
 
-            CreateIconButton(hudSafeRt, "BackHarbor", "icons/back", new Vector2(54f, 1020f), new Vector2(62f, 62f), LeaveTableToLobby);
-            CreateIconButton(hudSafeRt, "TableHelp", "icons/settings", new Vector2(1855f, 1020f), new Vector2(56f, 56f), () => _panels.OpenSettingsPanel(true));
+            RefreshLobbyHud();
+            RefreshCannonHud();
+        }
 
-            _tableStatusLabel = CreateLabel(hudSafeRt, "TableStatus", "", 19, new Vector2(40f, 512f), new Vector2(760f, 34f));
-            _tableStatusLabel.alignment = TextAnchor.MiddleCenter;
-            _tableStatusLabel.color = BuyuUiToolkit.LightCream;
+        private Image CreateRailActionSlot(RectTransform parent, string name, string iconId, string label, float xPos, Action onClick)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var bg = go.GetComponent<Image>();
+            bg.sprite = _catalog.LoadSprite("ui/hud/slot-normal");
+            var rt = bg.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = new Vector2(xPos, 0f);
+            rt.sizeDelta = new Vector2(64f, 64f);
 
-            var roomPill = CreateImage(hudSafeRt, "RoomBadgePill");
-            roomPill.sprite = _catalog.LoadSprite("ui/hud/resource-capsule");
-            roomPill.type = Image.Type.Sliced;
-            roomPill.rectTransform.anchorMin = roomPill.rectTransform.anchorMax = new Vector2(1f, 1f);
-            roomPill.rectTransform.pivot = new Vector2(1f, 1f);
-            roomPill.rectTransform.anchoredPosition = new Vector2(-118f, -18f);
-            roomPill.rectTransform.sizeDelta = new Vector2(210f, 44f);
-            _roomBadgeLabel = CreateLabel(roomPill.rectTransform, "RoomIdText", "房间 #--", 18, Vector2.zero, new Vector2(190f, 32f));
-            _roomBadgeLabel.alignment = TextAnchor.MiddleCenter;
-            _roomBadgeLabel.color = BuyuUiToolkit.WarmGold;
+            var ic = CreateImage(rt, "Icon");
+            ic.sprite = _catalog.LoadSprite(iconId);
+            ic.preserveAspect = true;
+            ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.56f);
+            ic.rectTransform.sizeDelta = new Vector2(42f, 42f);
 
-            _localCoinHudLabel = CreateLabel(hudSafeRt, "LocalCoinHud", "", 22, new Vector2(430f, 512f), new Vector2(280f, 36f));
-            _localCoinHudLabel.alignment = TextAnchor.MiddleRight;
-            _localCoinHudLabel.color = BuyuUiToolkit.WarmGold;
+            var pill = CreateImage(rt, "LabelPill");
+            pill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+            BuyuUiToolkit.ApplySlicedHeightScale(pill, 23f);
+            pill.rectTransform.anchorMin = pill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            pill.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+            pill.rectTransform.sizeDelta = new Vector2(62f, 23f);
+
+            var lbl = BuyuUiToolkit.CreateText(pill.rectTransform, "Label", _catalog.DisplayFont, label, 13, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 9);
+            BuyuUiToolkit.AddTextShadow(lbl, 0.85f);
+            lbl.rectTransform.anchorMin = new Vector2(0.14f, 0.06f);
+            lbl.rectTransform.anchorMax = new Vector2(0.86f, 0.94f);
+            lbl.rectTransform.offsetMin = lbl.rectTransform.offsetMax = Vector2.zero;
+
+            go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
+            return bg;
+        }
+
+        private Text CreateInlineResourcePill(RectTransform parent, string iconId, string initialText, Vector2 anchor, Vector2 anchoredPos, float width, Color textColor, Action onPlusClick)
+        {
+            var pill = CreateImage(parent, $"HeaderPill_{iconId}");
+            pill.sprite = _catalog.LoadSprite("ui/hud/resource-capsule");
+            BuyuUiToolkit.ApplySlicedHeightScale(pill, 46f);
+            var rt = pill.rectTransform;
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = new Vector2(1f, 0.5f);
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = new Vector2(width, 46f);
+
+            var ic = CreateImage(rt, "Icon");
+            ic.sprite = _catalog.LoadSprite(iconId);
+            ic.preserveAspect = true;
+            ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            ic.rectTransform.anchoredPosition = new Vector2(32f, 0f);
+            ic.rectTransform.sizeDelta = new Vector2(30f, 30f);
+
+            var lbl = BuyuUiToolkit.CreateText(rt, "Value", _catalog.DisplayFont, initialText, 16, textColor, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 11);
+            lbl.rectTransform.anchorMin = new Vector2(0f, 0.12f);
+            lbl.rectTransform.anchorMax = new Vector2(1f, 0.88f);
+            lbl.rectTransform.offsetMin = new Vector2(52f, 0f);
+            lbl.rectTransform.offsetMax = new Vector2(-46f, 0f);
+
+            var plusGo = new GameObject("PlusBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+            plusGo.transform.SetParent(rt, false);
+            var pImg = plusGo.GetComponent<Image>();
+            pImg.sprite = _catalog.LoadSprite("icons/plus");
+            pImg.preserveAspect = true;
+            var pRt = pImg.rectTransform;
+            pRt.anchorMin = pRt.anchorMax = new Vector2(1f, 0.5f);
+            pRt.anchoredPosition = new Vector2(-30f, 0f);
+            pRt.sizeDelta = new Vector2(26f, 26f);
+            plusGo.GetComponent<Button>().onClick.AddListener(() => onPlusClick?.Invoke());
+            return lbl;
+        }
+
+        private void CreateMedallionIconButton(Transform parent, string name, string iconId, Vector2 anchor, Vector2 anchoredPos, float size, Action onClick)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var frame = go.GetComponent<Image>();
+            frame.sprite = _catalog.LoadSprite("ui/panels/portrait-frame");
+            frame.preserveAspect = true;
+            var rt = frame.rectTransform;
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = new Vector2(size, size);
+
+            var ic = CreateImage(rt, "Icon");
+            ic.sprite = _catalog.LoadSprite(iconId);
+            ic.preserveAspect = true;
+            ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            ic.rectTransform.sizeDelta = new Vector2(size * 0.64f, size * 0.64f);
+
+            go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
+        }
+
+        private void CreateAnchoredIconButton(Transform parent, string name, string iconId, Vector2 anchor, Vector2 anchoredPos, Vector2 size, Action onClick)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = _catalog.LoadSprite(iconId);
+            img.preserveAspect = true;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = size;
+            go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
         }
 
         private void ShowStartScreen()
@@ -1150,9 +1501,14 @@ namespace BuyuClient.Fishing
             _tableRoot.SetActive(true);
             ClearTableEntities();
             _tournamentHudBar?.Hide();
-            _seaBackdrop.sprite = _catalog.LoadSprite(_catalog.GetSeaSpec(sea).SceneAssetId);
+            var spec = _catalog.GetSeaSpec(sea);
+            _seaBackdrop.sprite = _catalog.LoadSprite(spec.SceneAssetId);
+            if (_tableSeaTitleLabel != null)
+                _tableSeaTitleLabel.text = spec.Title;
             if (_roomBadgeLabel != null)
-                _roomBadgeLabel.text = _offlineMode ? "离线试玩模式" : $"房间 #{_activeRoomId}";
+                _roomBadgeLabel.text = _offlineMode ? $"离线试玩 · {spec.MinBet}-{spec.MaxBet}倍" : $"房间 #{_activeRoomId} · {spec.MinBet}-{spec.MaxBet}倍";
+            RefreshLobbyHud();
+            RefreshCannonHud();
         }
 
         private void LeaveTableToLobby()
@@ -1445,8 +1801,11 @@ namespace BuyuClient.Fishing
                 // Seamless sea-zone escalation into Round 2 / Round 3 Final!
                 var nextSea = (DomainSeaZone)Math.Max(1u, (uint)st.SeaZone);
                 _currentSea = nextSea;
+                var nextSpec = _catalog.GetSeaSpec(nextSea);
                 if (_seaBackdrop != null)
-                    _seaBackdrop.sprite = _catalog.LoadSprite(_catalog.GetSeaSpec(nextSea).SceneAssetId);
+                    _seaBackdrop.sprite = _catalog.LoadSprite(nextSpec.SceneAssetId);
+                if (_tableSeaTitleLabel != null)
+                    _tableSeaTitleLabel.text = nextSpec.Title;
                 ClearTableEntities();
                 _audio?.PlayJackpot();
                 BuyuTournamentResultOverlay.ShowRoundAdvance(_popupLayer, _catalog, st);
@@ -2500,14 +2859,16 @@ namespace BuyuClient.Fishing
             var cannon = _catalog.GetCannonByIndex(_localCannonId);
             if (_cannonNameLabel != null) _cannonNameLabel.text = cannon.name;
             if (_betValueLabel != null) _betValueLabel.text = $"{_localBet} 倍";
-            if (_localCoinHudLabel != null) _localCoinHudLabel.text = $"灵币：{_localCoins:N0}";
+            if (_localCoinHudLabel != null) _localCoinHudLabel.text = $"灵币 {_localCoins:N0}";
         }
 
         private void SpawnPopup(Vector2 pos, string text, Color color, int fontSize)
         {
             var lbl = CreateLabel(_popupLayer, "Popup", text, fontSize, pos, new Vector2(640f, 54f));
+            lbl.font = _catalog.DisplayFont;
             lbl.alignment = TextAnchor.MiddleCenter;
             lbl.color = color;
+            BuyuUiToolkit.AddTextOutline(lbl, 0.88f);
             _popups.Add(new FloatingPopup { Label = lbl, Remaining = 1.4f });
         }
 
@@ -2557,19 +2918,7 @@ namespace BuyuClient.Fishing
         {
             if (_lobbyStatusLabel != null) _lobbyStatusLabel.text = msg;
             if (_tableStatusLabel != null) _tableStatusLabel.text = msg;
-        }
-
-        private void CreateIconButton(Transform parent, string name, string iconId, Vector2 bottomLeftPos, Vector2 size, Action onClick)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            go.transform.SetParent(parent, false);
-            var img = go.GetComponent<Image>();
-            img.sprite = _catalog.LoadSprite(iconId);
-            var rt = img.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
-            rt.anchoredPosition = bottomLeftPos;
-            rt.sizeDelta = size;
-            go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
+            if (_tableStatusPillGo != null) _tableStatusPillGo.SetActive(!string.IsNullOrWhiteSpace(msg));
         }
 
         private Image CreateImage(Transform parent, string name)
@@ -2591,6 +2940,7 @@ namespace BuyuClient.Fishing
             lbl.text = text;
             lbl.color = Color.white;
             lbl.raycastTarget = false;
+            lbl.verticalOverflow = VerticalWrapMode.Overflow;
             var rt = lbl.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = pos;
@@ -2613,5 +2963,64 @@ namespace BuyuClient.Fishing
             rt.anchorMax = Vector2.one;
             rt.offsetMin = rt.offsetMax = Vector2.zero;
         }
+
+#if UNITY_EDITOR
+        /// <summary>Editor-only visual audit helper to inspect Start, Lobby, Table (populated multiplayer HUD), and Modal screens.</summary>
+        public bool IsVisualAuditReady => _ready;
+        public void VisualAuditShowStart() => ShowStartScreen();
+        public void VisualAuditShowLobby() => ShowLobby();
+        public void VisualAuditOpenShopModal() => _panels?.OpenShopPanel("cosmetics");
+        public void VisualAuditCloseModals() => _panels?.CloseAll();
+
+        public void VisualAuditShowPopulatedTable()
+        {
+            _offlineMode = true;
+            _activeRoomId = 1001;
+            _currentSea = DomainSeaZone.ShallowShores;
+            _localSeatIndex = 0;
+            _localCannonId = 1;
+            _localBet = 2;
+            _localCoins = 23850;
+            _localSpiritEnergy = 98;
+            OpenTableBackdrop(DomainSeaZone.ShallowShores);
+
+            for (int i = 0; i < 4; i++) _seatRigs[i].SetVacant();
+            _seatRigs[0].ApplySeatState(devPlayerId, "青云渔仙", 0, 1, 2, 23850, 72f, true, true, 0);
+            _seatRigs[1].ApplySeatState(20002, "天蓬招财君", 13, 2, 2, 18640, 122f, false, true, 0);
+            _seatRigs[2].ApplySeatState(20003, "风火小哪吒", 14, 5, 1, 14920, -52f, false, true, 0);
+
+            UpdateBountyBanner(new TableBountyInfo { TargetName = "海马", RewardShards = 3, RewardShells = 5 });
+            ApplyFactionBond(new FactionBondInfo
+            {
+                BondType = FactionBondType.FactionBondJourneyWest,
+                Title = "齐天闹海",
+                MemberCount = 2,
+                BonusDesc = "连锁/灵爆收益 +15% · 灵贝掉落 +1",
+            }, false);
+
+            var race = new FishingRaceState
+            {
+                Active = true,
+                EndsAtMs = NowServerMs + 52000UL,
+                LeaderSeatIndex = 0,
+            };
+            race.Scores.Add(26580);
+            race.Scores.Add(18060);
+            race.Scores.Add(9300);
+            race.Scores.Add(0);
+            ApplyRaceState(race, false);
+
+            SpawnOfflineWave(7);
+            SpawnFishFromProto(new FishEntityInfo
+            {
+                FishId = ++_offlineNextId, SpeciesIndex = 34, ActorId = "34-jinlongli",
+                SpawnTimeMs = NowServerMs - 6000UL, DurationMs = 16000,
+                Multiplier = 100, IsBoss = true, MaxHp = 1200, CurHp = 1128,
+                StartX = -400f, StartY = -30f, CtrlX = 0f, CtrlY = 10f, EndX = 400f, EndY = -20f,
+            });
+            RefreshCannonHud();
+            SetStatus("房间 #1001 · 青澜浅海 · 【青云渔仙 · 聚气仙缘】捕鱼仙气蓄力 +20%");
+        }
+#endif
     }
 }

@@ -751,7 +751,7 @@ namespace BuyuClient.UI
                     bool allOwned = bundle.cosmetic_ids != null && bundle.cosmetic_ids.Count > 0 && ownedCount >= bundle.cosmetic_ids.Count;
                     string curLabel = bundle.currency == "shells" ? "灵贝" : "灵玉";
 
-                    var bRow = BuyuUiToolkit.CreateListRow(list, _catalog, 110f);
+                    var bRow = BuyuUiToolkit.CreateListRow(list, _catalog, 126f);
                     var bIcon = BuyuUiToolkit.CreateImage(bRow, "BundleIcon", _catalog.LoadSprite(bundle.icon_id));
                     bIcon.preserveAspect = true;
                     bIcon.rectTransform.anchorMin = bIcon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
@@ -760,11 +760,11 @@ namespace BuyuClient.UI
 
                     var bTxt = BuyuUiToolkit.CreateText(bRow, "BundleInfo", _catalog.PrimaryFont,
                         $"【组合包 {10 - bundle.discount_pct / 10} 折】{bundle.title}   ·   原价 {bundle.original_price} → 折后 {bundle.bundle_price} {curLabel}   ·   战力加成: {bundle.combat_bonus}\n{bundle.description}",
-                        18, BuyuUiToolkit.DarkInk);
+                        17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
                     bTxt.rectTransform.anchorMin = Vector2.zero;
                     bTxt.rectTransform.anchorMax = new Vector2(0.74f, 1f);
-                    bTxt.rectTransform.offsetMin = new Vector2(120f, 6f);
-                    bTxt.rectTransform.offsetMax = new Vector2(-10f, -6f);
+                    bTxt.rectTransform.offsetMin = new Vector2(120f, 14f);
+                    bTxt.rectTransform.offsetMax = new Vector2(-10f, -14f);
 
                     var capBundle = bundle;
                     var bBtn = BuyuUiToolkit.CreateRegisteredButton(bRow, _catalog, allOwned ? "secondary" : "primary",
@@ -791,7 +791,7 @@ namespace BuyuClient.UI
                 prof.equipped_cosmetics?.TryGetValue(cos.slot, out eqId);
                 bool equipped = owned && string.Equals(eqId, cos.id, StringComparison.Ordinal);
 
-                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 106f);
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 116f);
                 var icon = BuyuUiToolkit.CreateImage(row, "CosIcon", _catalog.LoadSprite(cos.icon_id));
                 icon.preserveAspect = true;
                 icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
@@ -802,11 +802,11 @@ namespace BuyuClient.UI
                 string shareTag = cos.shared_for_table ? "【全桌共享】" : "";
                 var txt = BuyuUiToolkit.CreateText(row, "Info", _catalog.PrimaryFont,
                     $"{cos.title} {shareTag}   ·   明码直购：{cos.price:N0} {curLabel}   ·   战力+{cos.combat_bonus}（{cos.stat_bonus}）\n{cos.description}",
-                    18, BuyuUiToolkit.DarkInk);
+                    17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
                 txt.rectTransform.anchorMin = Vector2.zero;
                 txt.rectTransform.anchorMax = new Vector2(0.66f, 1f);
-                txt.rectTransform.offsetMin = new Vector2(120f, 6f);
-                txt.rectTransform.offsetMax = new Vector2(-10f, -6f);
+                txt.rectTransform.offsetMin = new Vector2(120f, 14f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -14f);
 
                 var captured = cos;
                 // Social Fission: Gift pure cosmetic to a friend
@@ -1359,7 +1359,9 @@ namespace BuyuClient.UI
                 var cardGo = new GameObject($"HeroCard_{h.Name}", typeof(RectTransform), typeof(Image), typeof(Button));
                 cardGo.transform.SetParent(body, false);
                 var frame = cardGo.GetComponent<Image>();
-                frame.sprite = _catalog.LoadSprite(prof.portrait_index == pidx ? "ui/hud/slot-selected" : "ui/hud/slot-normal");
+                frame.sprite = _catalog.LoadSprite("ui/panels/list-row");
+                BuyuUiToolkit.ApplySlicedHeightScale(frame, 88f);
+                frame.color = prof.portrait_index == pidx ? new Color(1f, 0.96f, 0.80f, 1f) : Color.white;
                 var rt = frame.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0.665f, 0.37f - i * 0.145f);
                 rt.sizeDelta = new Vector2(690f, 88f);

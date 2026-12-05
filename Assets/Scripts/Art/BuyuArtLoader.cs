@@ -19,6 +19,7 @@ namespace Buyu
     public static class BuyuArtLoader
     {
         public const string DefaultFontFile = "assets/fonts/NotoSansCJKsc-Regular.otf";
+        public const string DefaultDisplayFontFile = "assets/fonts/NotoSerifCJKsc-Regular.otf";
         private const string DatabaseResource = "Buyu/art-database";
         private const string ArtPrefix = "assets/";
         private const string UiPrefix = "designs/ui/";

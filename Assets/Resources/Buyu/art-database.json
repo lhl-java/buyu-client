@@ -17407,7 +17407,13 @@
       "id": "ui/hud/resource-capsule",
       "name": "resource-capsule",
       "category": "ui",
-      "status": "accepted_first_release_art"
+      "status": "accepted_first_release_art",
+      "nineSlice": [
+        96.0,
+        26.0,
+        96.0,
+        26.0
+      ]
     },
     {
       "file": "assets/ui/hud/bottom-rail.png",
@@ -17422,7 +17428,13 @@
       "id": "ui/hud/bottom-rail",
       "name": "bottom-rail",
       "category": "ui",
-      "status": "accepted_first_release_art"
+      "status": "accepted_first_release_art",
+      "nineSlice": [
+        112.0,
+        32.0,
+        112.0,
+        32.0
+      ]
     },
     {
       "file": "assets/ui/hud/progress-track.png",
@@ -17851,7 +17863,13 @@
       "displayWidth": 120.0,
       "displayHeight": 32.0,
       "durationMs": 0.0,
-      "sha256": "d12eb2359bf5bcc10a32e225c9e59110a883dfc3f6e7ca3280ffd80a26edba97"
+      "sha256": "d12eb2359bf5bcc10a32e225c9e59110a883dfc3f6e7ca3280ffd80a26edba97",
+      "nineSlice": [
+        116.0,
+        36.0,
+        116.0,
+        36.0
+      ]
     },
     {
       "id": "ui/multiplayer-v1/jackpot-dial-ring",

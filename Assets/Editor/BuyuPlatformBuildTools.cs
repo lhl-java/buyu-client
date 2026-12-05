@@ -150,13 +150,16 @@ namespace BuyuClient.Editor
             var pkg = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.lhl.buyu.art/package.json");
             if (pkg == null || string.IsNullOrEmpty(pkg.resolvedPath)) return;
 
-            if (!string.IsNullOrEmpty(db.fontFile) && db.fontFile.StartsWith("assets/", StringComparison.Ordinal))
+            string fontDstDir = Path.Combine(Application.dataPath, "Resources", "Buyu", "Fonts");
+            Directory.CreateDirectory(fontDstDir);
+            string[] fontFiles = { db.fontFile, BuyuArtLoader.DefaultDisplayFontFile };
+            foreach (var f in fontFiles)
             {
-                string fontRel = db.fontFile.Substring("assets/".Length);
+                if (string.IsNullOrEmpty(f) || !f.StartsWith("assets/", StringComparison.Ordinal)) continue;
+                string fontRel = f.Substring("assets/".Length);
                 string fontSrc = Path.Combine(pkg.resolvedPath, fontRel.Replace('/', Path.DirectorySeparatorChar));
-                string fontDstDir = Path.Combine(Application.dataPath, "Resources", "Buyu", "Fonts");
-                Directory.CreateDirectory(fontDstDir);
-                File.Copy(fontSrc, Path.Combine(fontDstDir, Path.GetFileName(fontSrc)), overwrite: true);
+                if (File.Exists(fontSrc))
+                    File.Copy(fontSrc, Path.Combine(fontDstDir, Path.GetFileName(fontSrc)), overwrite: true);
             }
         }
     }
