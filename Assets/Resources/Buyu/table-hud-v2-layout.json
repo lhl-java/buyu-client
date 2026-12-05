@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "designResolution": [
+    1920,
+    1080
+  ],
+  "topHeaderBar": {
+    "assetId": "ui/table-hud-v2/top-header-bar",
+    "size": [
+      1548,
+      178
+    ],
+    "backSocket": [
+      48,
+      38,
+      85,
+      86
+    ],
+    "avatarSocket": [
+      166,
+      36,
+      89,
+      89
+    ],
+    "playerNameRect": [
+      271,
+      44,
+      216,
+      30
+    ],
+    "playerSubtitleRect": [
+      271,
+      74,
+      216,
+      23
+    ],
+    "progressTrackRect": [
+      279,
+      101,
+      189,
+      12
+    ],
+    "seaTitleRect": [
+      626,
+      44,
+      294,
+      59
+    ],
+    "roomSubtitleRect": [
+      669,
+      130,
+      208,
+      31
+    ],
+    "coinCapsuleRect": [
+      1015,
+      54,
+      116,
+      48
+    ],
+    "coinPlusRect": [
+      1131,
+      54,
+      49,
+      49
+    ],
+    "jadeCapsuleRect": [
+      1209,
+      54,
+      113,
+      48
+    ],
+    "jadePlusRect": [
+      1322,
+      54,
+      49,
+      49
+    ],
+    "settingsSocket": [
+      1415,
+      38,
+      85,
+      86
+    ]
+  },
+  "bottomControlDock": {
+    "assetId": "ui/table-hud-v2/bottom-control-dock",
+    "size": [
+      980,
+      170
+    ],
+    "skillTrayRect": [
+      80,
+      62,
+      353,
+      61
+    ],
+    "betMinusSocket": [
+      467,
+      70,
+      50,
+      50
+    ],
+    "betReadoutRect": [
+      523,
+      66,
+      106,
+      58
+    ],
+    "betPlusSocket": [
+      637,
+      70,
+      50,
+      50
+    ],
+    "actionTrayRect": [
+      715,
+      62,
+      184,
+      61
+    ]
+  },
+  "modalWindowShell": {
+    "assetId": "ui/table-hud-v2/modal-window-shell-1680x944",
+    "size": [
+      1680,
+      944
+    ],
+    "titlePlaqueRect": [
+      616,
+      60,
+      452,
+      68
+    ],
+    "closeHitboxRect": [
+      1510,
+      50,
+      104,
+      104
+    ],
+    "contentAreaRect": [
+      240,
+      246,
+      1228,
+      628
+    ]
+  },
+  "lobbySeaCardShell": {
+    "assetId": "ui/table-hud-v2/lobby-sea-card-shell",
+    "size": [
+      332,
+      464
+    ],
+    "titlePlaqueRect": [
+      42,
+      33,
+      248,
+      46
+    ],
+    "portalRect": [
+      23,
+      92,
+      285,
+      230
+    ],
+    "footerApronRect": [
+      21,
+      327,
+      289,
+      113
+    ],
+    "subtitleRect": [
+      26,
+      333,
+      279,
+      32
+    ],
+    "ctaCenter": [
+      166,
+      402
+    ]
+  }
+}

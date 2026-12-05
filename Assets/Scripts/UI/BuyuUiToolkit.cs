@@ -7,13 +7,96 @@ using UnityEngine.UI;
 
 namespace BuyuClient.UI
 {
+    [Serializable]
+    public sealed class BuyuTableHudV2Layout
+    {
+        public TopHeaderBarLayout topHeaderBar;
+        public BottomControlDockLayout bottomControlDock;
+        public ModalWindowShellLayout modalWindowShell;
+        public LobbySeaCardShellLayout lobbySeaCardShell;
+
+        [Serializable]
+        public sealed class TopHeaderBarLayout
+        {
+            public int[] size = { 1548, 178 };
+            public int[] backSocket = { 48, 38, 85, 86 };
+            public int[] avatarSocket = { 166, 36, 89, 89 };
+            public int[] playerNameRect = { 271, 44, 216, 30 };
+            public int[] playerSubtitleRect = { 271, 74, 216, 23 };
+            public int[] progressTrackRect = { 279, 101, 189, 12 };
+            public int[] seaTitleRect = { 626, 44, 294, 59 };
+            public int[] roomSubtitleRect = { 669, 130, 208, 31 };
+            public int[] coinCapsuleRect = { 1015, 54, 116, 48 };
+            public int[] coinPlusRect = { 1131, 54, 49, 49 };
+            public int[] jadeCapsuleRect = { 1209, 54, 113, 48 };
+            public int[] jadePlusRect = { 1322, 54, 49, 49 };
+            public int[] settingsSocket = { 1415, 38, 85, 86 };
+        }
+
+        [Serializable]
+        public sealed class BottomControlDockLayout
+        {
+            public int[] size = { 980, 170 };
+            public int[] skillTrayRect = { 80, 62, 353, 61 };
+            public int[] betMinusSocket = { 467, 70, 50, 50 };
+            public int[] betReadoutRect = { 523, 66, 106, 58 };
+            public int[] betPlusSocket = { 637, 70, 50, 50 };
+            public int[] actionTrayRect = { 715, 62, 184, 61 };
+        }
+
+        [Serializable]
+        public sealed class ModalWindowShellLayout
+        {
+            public int[] size = { 1680, 944 };
+            public int[] titlePlaqueRect = { 616, 60, 452, 68 };
+            public int[] closeHitboxRect = { 1510, 50, 104, 104 };
+            public int[] contentAreaRect = { 240, 246, 1228, 628 };
+        }
+
+        [Serializable]
+        public sealed class LobbySeaCardShellLayout
+        {
+            public int[] size = { 332, 464 };
+            public int[] titlePlaqueRect = { 42, 33, 248, 46 };
+            public int[] portalRect = { 23, 92, 285, 230 };
+            public int[] footerApronRect = { 21, 327, 289, 113 };
+            public int[] subtitleRect = { 26, 333, 279, 32 };
+            public int[] ctaCenter = { 166, 402 };
+        }
+
+        private static BuyuTableHudV2Layout _cached;
+
+        public static BuyuTableHudV2Layout Load()
+        {
+            if (_cached != null) return _cached;
+            var ta = Resources.Load<TextAsset>("Buyu/table-hud-v2-layout");
+            if (ta != null && !string.IsNullOrWhiteSpace(ta.text))
+                _cached = JsonUtility.FromJson<BuyuTableHudV2Layout>(ta.text);
+            _cached ??= new BuyuTableHudV2Layout();
+            _cached.topHeaderBar ??= new TopHeaderBarLayout();
+            _cached.bottomControlDock ??= new BottomControlDockLayout();
+            _cached.modalWindowShell ??= new ModalWindowShellLayout();
+            _cached.lobbySeaCardShell ??= new LobbySeaCardShellLayout();
+            return _cached;
+        }
+    }
+
     /// <summary>
     /// Shared production UI builder backed strictly by buyu-image's accepted
-    /// nine-slice panels, registered 8-family controls, icons, and Noto CJK font.
+    /// 1:1 commercial shells, nine-slice panels, registered 8-family controls, icons,
+    /// and Daoist calligraphic + Noto CJK fonts.
     /// Implements shared dialogs (27-rewards, 29-dialogs, 30-empty-states).
     /// </summary>
     public static class BuyuUiToolkit
     {
+        public static void PlaceTopLeftRect(RectTransform rt, int[] rectPx)
+        {
+            if (rt == null || rectPx == null || rectPx.Length < 4) return;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(rectPx[0], -rectPx[1]);
+            rt.sizeDelta = new Vector2(rectPx[2], rectPx[3]);
+        }
         // High-contrast ink palette for LIGHT cream / parchment surfaces (resource-capsule, bottom-rail, panels, list-row, bounty, race score cells)
         public static readonly Color DarkInk = new(0.11f, 0.24f, 0.20f, 1f);
         public static readonly Color InkAmber = new(0.62f, 0.34f, 0.04f, 1f);
@@ -78,12 +161,49 @@ namespace BuyuClient.UI
             var winGo = new GameObject("WindowPanel", typeof(RectTransform), typeof(Image));
             winGo.transform.SetParent(dimGo.transform, false);
             var winImg = winGo.GetComponent<Image>();
-            // Use the dedicated 9-sliced runtime modal frame (panel-runtime) so corners never stretch or double-stack title plaques
+            var winRt = winImg.rectTransform;
+            winRt.anchorMin = winRt.anchorMax = new Vector2(0.5f, 0.5f);
+
+            if (large && catalog.HasAsset(BuyuArtCatalog.ModalWindowShell1680))
+            {
+                // 1:1 integer-pixel commercial Daoist Q-style modal shell (scale = 1.000) with integrated close X & jade title plaque
+                var ml = BuyuTableHudV2Layout.Load().modalWindowShell;
+                winImg.sprite = catalog.LoadSprite(BuyuArtCatalog.ModalWindowShell1680);
+                winImg.type = Image.Type.Simple;
+                winImg.preserveAspect = false;
+                winRt.sizeDelta = new Vector2(ml.size[0], ml.size[1]);
+
+                var titleLbl = CreateText(winRt, "TitleText", catalog.DisplayFont, title, 25, LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 16);
+                // Keep title centered inside the 68px emerald plaque; 25px fits up to 16 CJK chars on one crisp line
+                PlaceTopLeftRect(titleLbl.rectTransform, new[]
+                {
+                    ml.titlePlaqueRect[0] + 10,
+                    ml.titlePlaqueRect[1] + 8,
+                    ml.titlePlaqueRect[2] - 20,
+                    ml.titlePlaqueRect[3] - 16,
+                });
+                AddTextShadow(titleLbl, 0.88f);
+
+                // Invisible transparent hit button directly over the baked crimson-gold X medallion (no duplicate X icon!)
+                var closeHitGo = new GameObject("ModalCloseHitbox", typeof(RectTransform), typeof(Image), typeof(Button));
+                closeHitGo.transform.SetParent(winRt, false);
+                var closeHitImg = closeHitGo.GetComponent<Image>();
+                closeHitImg.color = Color.clear;
+                closeHitImg.raycastTarget = true;
+                PlaceTopLeftRect(closeHitImg.rectTransform, ml.closeHitboxRect);
+                closeHitGo.GetComponent<Button>().onClick.AddListener(() => onClose?.Invoke());
+
+                var bodyGo = new GameObject("ContentArea", typeof(RectTransform));
+                bodyGo.transform.SetParent(winRt, false);
+                contentArea = bodyGo.GetComponent<RectTransform>();
+                PlaceTopLeftRect(contentArea, ml.contentAreaRect);
+                return dimImg.rectTransform;
+            }
+
+            // Compact dialogs use the dedicated 9-sliced runtime modal frame (panel-runtime)
             winImg.sprite = catalog.LoadSprite("ui/runtime-panel/panel-runtime");
             winImg.type = Image.Type.Sliced;
             winImg.pixelsPerUnitMultiplier = large ? 1.15f : 1.45f;
-            var winRt = winImg.rectTransform;
-            winRt.anchorMin = winRt.anchorMax = new Vector2(0.5f, 0.5f);
             winRt.sizeDelta = large ? new Vector2(1260f, 780f) : new Vector2(780f, 520f);
 
             // Ornate Daoist jade title plaque at natural 520:150 aspect ratio
@@ -92,18 +212,18 @@ namespace BuyuClient.UI
             plaque.rectTransform.anchoredPosition = new Vector2(0f, -6f);
             plaque.rectTransform.sizeDelta = large ? new Vector2(520f, 134f) : new Vector2(400f, 110f);
 
-            var titleLbl = CreateText(plaque.rectTransform, "TitleText", catalog.DisplayFont, title, 25, LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
-            titleLbl.rectTransform.anchorMin = new Vector2(0.16f, 0.16f);
-            titleLbl.rectTransform.anchorMax = new Vector2(0.84f, 0.66f);
-            titleLbl.rectTransform.offsetMin = titleLbl.rectTransform.offsetMax = Vector2.zero;
-            AddTextShadow(titleLbl, 0.85f);
+            var compactTitle = CreateText(plaque.rectTransform, "TitleText", catalog.DisplayFont, title, 25, LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
+            compactTitle.rectTransform.anchorMin = new Vector2(0.16f, 0.16f);
+            compactTitle.rectTransform.anchorMax = new Vector2(0.84f, 0.66f);
+            compactTitle.rectTransform.offsetMin = compactTitle.rectTransform.offsetMax = Vector2.zero;
+            AddTextShadow(compactTitle, 0.85f);
 
             // Registered close button
             CreateRegisteredButton(winRt, catalog, "close", string.Empty, new Vector2(1f, 1f), new Vector2(-28f, -28f), onClose);
 
-            var bodyGo = new GameObject("ContentArea", typeof(RectTransform));
-            bodyGo.transform.SetParent(winRt, false);
-            contentArea = bodyGo.GetComponent<RectTransform>();
+            var compactBodyGo = new GameObject("ContentArea", typeof(RectTransform));
+            compactBodyGo.transform.SetParent(winRt, false);
+            contentArea = compactBodyGo.GetComponent<RectTransform>();
             contentArea.anchorMin = Vector2.zero;
             contentArea.anchorMax = Vector2.one;
             contentArea.offsetMin = new Vector2(54f, 44f);

@@ -184,6 +184,12 @@ namespace BuyuClient.Art
         public const string BadgeTournamentAdvance  = "ui/tournament-v1/advance-seal-badge";
         public const string CrestChampionPodium     = "ui/tournament-v1/champion-podium-crest";
 
+        // Table-hud-v2 1:1 commercial Daoist Q-style flagship shells (4 PNGs via gpt-image-2.6-sunburst / max)
+        public const string TableTopHeaderBar       = "ui/table-hud-v2/top-header-bar";
+        public const string TableBottomControlDock  = "ui/table-hud-v2/bottom-control-dock";
+        public const string ModalWindowShell1680    = "ui/table-hud-v2/modal-window-shell-1680x944";
+        public const string LobbySeaCardShell       = "ui/table-hud-v2/lobby-sea-card-shell";
+
         public const string ClipMuzzleFlash         = "fx-muzzle-flash";
         public const string ClipCoinFlight          = "fx-coin-flight";
         public const string ClipNetLow              = "fx-net";

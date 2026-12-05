@@ -198,6 +198,12 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.IconTournamentCup,
                     BuyuArtCatalog.BadgeTournamentAdvance,
                     BuyuArtCatalog.CrestChampionPodium,
+
+                    // All 4 table-hud-v2 1:1 commercial Daoist Q-style flagship shells (gpt-image-2.6-sunburst / max)
+                    BuyuArtCatalog.TableTopHeaderBar,
+                    BuyuArtCatalog.TableBottomControlDock,
+                    BuyuArtCatalog.ModalWindowShell1680,
+                    BuyuArtCatalog.LobbySeaCardShell,
                 };
                 foreach (var id in requiredIds)
                 {
@@ -323,6 +329,10 @@ namespace BuyuClient.Editor
                     throw new InvalidDataException($"Expected 36 fish swim clips, got {catalog.FishSwimClips.Count}");
                 if (catalog.PrimaryFont == null)
                     throw new InvalidDataException("Missing bundled Noto CJK font");
+                if (catalog.DisplayFont == null || catalog.DisplayFont == catalog.PrimaryFont)
+                    throw new InvalidDataException("Missing bundled Daoist display font (LXGWWenKaiLite-Medium.ttf)");
+                if (Resources.Load<TextAsset>("Buyu/table-hud-v2-layout") == null)
+                    throw new InvalidDataException("Missing Resources/Buyu/table-hud-v2-layout.json");
 
                 string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "BuyuOnlineValidation.txt");
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));

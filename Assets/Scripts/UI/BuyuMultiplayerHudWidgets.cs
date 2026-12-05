@@ -935,9 +935,9 @@ namespace BuyuClient.UI
             var rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            // Dock cleanly below the unified Top Header Bar + Sea Subtitle Pill
-            rt.anchoredPosition = new Vector2(0f, -110f);
-            rt.sizeDelta = new Vector2(720f, 90f);
+            // Dock cleanly below the 1:1 Top Header Bar + hanging Room Subtitle Plaque (178px)
+            rt.anchoredPosition = new Vector2(0f, -180f);
+            rt.sizeDelta = new Vector2(640f, 80f);
 
             var comp = go.AddComponent<BuyuFishingRaceBar>();
             for (int i = 0; i < 4; i++)
@@ -1021,8 +1021,8 @@ namespace BuyuClient.UI
             var rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -110f);
-            rt.sizeDelta = new Vector2(880f, 86f);
+            rt.anchoredPosition = new Vector2(0f, -180f);
+            rt.sizeDelta = new Vector2(820f, 82f);
 
             var cupIcon = BuyuUiToolkit.CreateImage(rt, "CupEmblem", catalog.LoadSprite(BuyuArtCatalog.IconTournamentCup));
             cupIcon.preserveAspect = true;
