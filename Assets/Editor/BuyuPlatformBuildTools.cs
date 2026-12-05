@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Buyu;
 using UnityEditor;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 namespace BuyuClient.Editor
@@ -57,6 +58,51 @@ namespace BuyuClient.Editor
 
             AssetDatabase.Refresh();
             Debug.Log($"[Buyu] Exported {copied} runtime art PNGs ({totalBytes / (1024f * 1024f):0.00} MiB) to StreamingAssets/BuyuArt and bundled font to Resources/Buyu/Fonts for PC/Android/iOS builds.");
+        }
+
+        [MenuItem("Buyu/Build/Build Windows 64-bit Standalone Client (Multi-Window Ready)")]
+        public static void BuildWindows64Player()
+        {
+            try
+            {
+                BuyuOnlineSceneBuilder.CreateOrOpenMainScene();
+                ExportRuntimeArtForBuilds();
+
+                PlayerSettings.runInBackground = true;
+                PlayerSettings.resizableWindow = true;
+                PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+                PlayerSettings.defaultScreenWidth = 1280;
+                PlayerSettings.defaultScreenHeight = 720;
+                PlayerSettings.allowFullscreenSwitch = true;
+                PlayerSettings.forceSingleInstance = false;
+
+                string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+                string repoRoot = Directory.GetParent(projectRoot).FullName;
+                string outDir = Path.Combine(repoRoot, "dist", "win64");
+                Directory.CreateDirectory(outDir);
+                string exePath = Path.Combine(outDir, "BuyuClient.exe");
+
+                var buildOptions = new BuildPlayerOptions
+                {
+                    scenes = new[] { BuyuOnlineSceneBuilder.MainScenePath },
+                    locationPathName = exePath,
+                    target = BuildTarget.StandaloneWindows64,
+                    options = BuildOptions.None
+                };
+
+                BuildReport report = BuildPipeline.BuildPlayer(buildOptions);
+                if (report.summary.result != BuildResult.Succeeded)
+                    throw new InvalidOperationException($"Windows 64-bit build failed: {report.summary.result} ({report.summary.totalErrors} errors)");
+
+                Debug.Log($"[Buyu] Windows 64-bit standalone build SUCCEEDED: {exePath} ({report.summary.totalSize / (1024f * 1024f):0.00} MiB, {report.summary.totalTime.TotalSeconds:0.0}s)");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                if (Application.isBatchMode)
+                    EditorApplication.Exit(1);
+                throw;
+            }
         }
 
         private static int CopyRuntimeAssetsFromArtDatabase(string outAssetsRoot, out long totalBytes)

@@ -169,15 +169,67 @@ namespace BuyuClient.Fishing
 
         public static string CurrentPlatformLabel => PlatformServiceRegistry.Active.DisplayName;
 
+        private bool ApplyCommandLineOverrides()
+        {
+            bool muteAudio = false;
+#if !UNITY_WEBGL
+            try
+            {
+                string[] args = Environment.GetCommandLineArgs();
+                for (int i = 0; i < args.Length; i++)
+                {
+                    string arg = args[i];
+                    if (string.Equals(arg, "-buyu-mute", StringComparison.OrdinalIgnoreCase))
+                    {
+                        muteAudio = true;
+                        continue;
+                    }
+                    if (i + 1 >= args.Length) continue;
+                    string val = args[i + 1];
+                    if (string.Equals(arg, "-buyu-uid", StringComparison.OrdinalIgnoreCase) && ulong.TryParse(val, out ulong parsedUid) && parsedUid > 0)
+                    {
+                        devPlayerId = parsedUid;
+                        i++;
+                    }
+                    else if (string.Equals(arg, "-buyu-name", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(val))
+                    {
+                        devDisplayName = val.Trim();
+                        i++;
+                    }
+                    else if (string.Equals(arg, "-buyu-portrait", StringComparison.OrdinalIgnoreCase) && uint.TryParse(val, out uint parsedPortrait))
+                    {
+                        devPortraitIndex = parsedPortrait;
+                        i++;
+                    }
+                    else if (string.Equals(arg, "-buyu-server", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(val))
+                    {
+                        serverHttpBaseUrl = val.Trim().TrimEnd('/');
+                        i++;
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore CLI parsing failures on restricted runtimes
+            }
+#endif
+            return muteAudio;
+        }
+
         private IEnumerator Start()
         {
+            Application.runInBackground = true;
+            bool muteAudioFromCli = ApplyCommandLineOverrides();
             if (devPlayerId == 0)
                 devPlayerId = (ulong)UnityEngine.Random.Range(10000, 99999);
             if (!string.IsNullOrWhiteSpace(runtimeArtCdnBaseUrl))
                 BuyuArtLoader.RuntimeArtBaseUrl = runtimeArtCdnBaseUrl;
 
             _session = GetComponent<BuyuSessionCoordinator>();
+            _session.SetGatewayBaseUrl(serverHttpBaseUrl);
             _audio = GetComponent<BuyuAudioEngine>() ?? gameObject.AddComponent<BuyuAudioEngine>();
+            if (muteAudioFromCli)
+                AudioListener.volume = 0f;
             _metaApi = new BuyuMetaApiClient(serverHttpBaseUrl);
             _profile = BuyuMetaApiClient.CreateOfflineFallbackProfile(devPlayerId, devDisplayName, devPortraitIndex);
 
@@ -442,6 +494,11 @@ namespace BuyuClient.Fishing
 
             BuyuUiToolkit.CreateRegisteredButton(safeRt, _catalog, "primary", "踏入灵海仙港",
                 new Vector2(0.5f, 0.24f), Vector2.zero, ShowLobby, 1.0f);
+
+            var acctTag = CreateLabel(safeRt, "StartAccountBadge", $"当前账号：{devDisplayName} (UID {devPlayerId})",
+                22, new Vector2(0f, -365f), new Vector2(860f, 36f));
+            acctTag.alignment = TextAnchor.MiddleCenter;
+            acctTag.color = BuyuUiToolkit.WarmGold;
 
             var tag = CreateLabel(safeRt, "Tagline", $"游四海，战龙王，逍遥做渔仙 · {CurrentPlatformLabel}",
                 22, new Vector2(0f, -430f), new Vector2(960f, 36f));

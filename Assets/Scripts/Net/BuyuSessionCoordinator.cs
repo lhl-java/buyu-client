@@ -40,6 +40,13 @@ namespace BuyuClient.Net
                 assignment => _ticketReissueHandler?.Invoke(assignment));
         }
 
+        public void SetGatewayBaseUrl(string baseUrl)
+        {
+            if (string.IsNullOrWhiteSpace(baseUrl)) return;
+            gatewayHttpBaseUrl = baseUrl.TrimEnd('/');
+            Gateway = new GatewayHttpClient(gatewayHttpBaseUrl);
+        }
+
         public void SetTicketReissueHandler(Action<FishingTicketAssignment> handler)
         {
             _ticketReissueHandler = handler;
