@@ -48,6 +48,7 @@ namespace BuyuClient.Net
         public uint portrait_index;
         public uint sea_zone;
         public ulong preferred_room_id;
+        public uint rotation_mode;
     }
 
     [Serializable]

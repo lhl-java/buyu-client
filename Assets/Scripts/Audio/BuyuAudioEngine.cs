@@ -74,6 +74,12 @@ namespace BuyuClient.Audio
         private AudioClip _bossAttackClip;
         private AudioClip _guardCounterClip;
         private AudioClip _clickClip;
+        private AudioClip _exposeBreakClip;
+        private AudioClip _fireworkClip;
+        private AudioClip _guzhengCoinClip;
+
+        /// <summary>Cosmetic 0-stat audio pack switch (enabled when player equips/trials cos_sfx_guzheng_gold).</summary>
+        public bool UseFestiveGuzhengSfx { get; set; }
 
         private void Awake()
         {
@@ -99,9 +105,29 @@ namespace BuyuClient.Audio
 
         public void PlayUiClick()       => PlaySfx(_clickClip, 0.35f);
         public void PlayShoot()         => PlaySfx(_shootClip, 0.28f);
-        public void PlayCoin()          => PlaySfx(_coinClip, 0.42f);
+        public void PlayCoin(int combo = 0)
+        {
+            if (!_sfxOn || _sfxSource == null) return;
+            var clip = UseFestiveGuzhengSfx && _guzhengCoinClip != null ? _guzhengCoinClip : _coinClip;
+            if (clip == null) return;
+            float prevPitch = _sfxSource.pitch;
+            // Subtle pentatonic pitch escalation on catch streaks for crisp hit-feel
+            _sfxSource.pitch = Mathf.Clamp(1f + Mathf.Min(combo, 10) * 0.035f, 1f, 1.38f);
+            _sfxSource.PlayOneShot(clip, 0.44f);
+            _sfxSource.pitch = prevPitch;
+        }
         public void PlayFreeze()        => PlaySfx(_freezeClip, 0.50f);
         public void PlayGuardCounter()  => PlaySfx(_guardCounterClip, 0.65f);
+        public void PlayExposeBreak()
+        {
+            PlaySfx(_exposeBreakClip, 0.68f);
+            TriggerHaptic();
+        }
+        public void PlayCelebrationFireworks()
+        {
+            PlaySfx(_fireworkClip, 0.72f);
+            TriggerHaptic();
+        }
 
         public void PlayJackpot()
         {
@@ -151,6 +177,9 @@ namespace BuyuClient.Audio
             _thunderClip      = CreateToneSweep("Thunder", 920f, 140f, 0.28f, 0.55f, true);
             _shockwaveClip    = CreateToneSweep("Shockwave", 260f, 68f, 0.34f, 0.62f, true);
             _bossAttackClip   = CreateToneSweep("BossAttack", 190f, 55f, 0.42f, 0.68f, true);
+            _exposeBreakClip  = CreateArpeggio("ExposeBreak", new[] { 739.99f, 1174.66f, 1479.98f, 1760f }, 0.055f, 0.62f);
+            _fireworkClip     = CreateArpeggio("Fireworks", new[] { 587.33f, 880f, 1174.66f, 1479.98f, 1760f, 1174.66f }, 0.068f, 0.64f);
+            _guzhengCoinClip  = CreateArpeggio("GuzhengGold", new[] { 739.99f, 987.77f, 1479.98f }, 0.055f, 0.50f);
             _bgmClip          = CreatePentatonicAmbientLoop();
         }
 

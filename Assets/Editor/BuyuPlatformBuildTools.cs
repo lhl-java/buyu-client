@@ -105,6 +105,53 @@ namespace BuyuClient.Editor
             }
         }
 
+        [MenuItem("Buyu/Build/Build WebGL Client (Local Test & Mini-Game Preview)")]
+        public static void BuildWebGLPlayer()
+        {
+            try
+            {
+                BuyuOnlineSceneBuilder.CreateOrOpenMainScene();
+                ExportRemoteCdnArtForWebGLAndWeChat();
+
+                PlayerSettings.runInBackground = true;
+                PlayerSettings.defaultWebScreenWidth = 1280;
+                PlayerSettings.defaultWebScreenHeight = 720;
+                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+                PlayerSettings.WebGL.decompressionFallback = true;
+                PlayerSettings.WebGL.dataCaching = true;
+                PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+                PlayerSettings.WebGL.maximumMemorySize = 2048;
+
+                string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+                string repoRoot = Directory.GetParent(projectRoot).FullName;
+                string outDir = Path.Combine(repoRoot, "dist", "webgl");
+                if (Directory.Exists(outDir))
+                    Directory.Delete(outDir, recursive: true);
+                Directory.CreateDirectory(outDir);
+
+                var buildOptions = new BuildPlayerOptions
+                {
+                    scenes = new[] { BuyuOnlineSceneBuilder.MainScenePath },
+                    locationPathName = outDir,
+                    target = BuildTarget.WebGL,
+                    options = BuildOptions.None
+                };
+
+                BuildReport report = BuildPipeline.BuildPlayer(buildOptions);
+                if (report.summary.result != BuildResult.Succeeded)
+                    throw new InvalidOperationException($"WebGL build failed: {report.summary.result} ({report.summary.totalErrors} errors)");
+
+                Debug.Log($"[Buyu] WebGL build SUCCEEDED: {outDir} ({report.summary.totalSize / (1024f * 1024f):0.00} MiB, {report.summary.totalTime.TotalSeconds:0.0}s)");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                if (Application.isBatchMode)
+                    EditorApplication.Exit(1);
+                throw;
+            }
+        }
+
         private static int CopyRuntimeAssetsFromArtDatabase(string outAssetsRoot, out long totalBytes)
         {
             var db = BuyuArtLoader.LoadDatabase();

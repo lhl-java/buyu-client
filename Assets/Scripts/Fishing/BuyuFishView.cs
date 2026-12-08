@@ -43,7 +43,9 @@ namespace BuyuClient.Fishing
         private uint _curHp;
         private bool _enraged;
         private bool _locked;
+        private bool _exposed;
         private float _hitFlashTimer;
+        private float _hitPunchTimer;
 
         public void Initialize(
             BuyuArtCatalog catalog,
@@ -177,7 +179,13 @@ namespace BuyuClient.Fishing
             }
         }
 
-        public void TriggerHitFlash() => _hitFlashTimer = 0.14f;
+        public void TriggerHitFlash()
+        {
+            _hitFlashTimer = 0.14f;
+            _hitPunchTimer = 0.12f;
+        }
+
+        public void SetExposed(bool exposed) => _exposed = exposed;
 
         /// <summary>Plays Boss dedicated 8-frame attack animation during tidal counter-attack, then returns to enrage-coop/swim.</summary>
         public void PlayBossAttack()
@@ -246,10 +254,13 @@ namespace BuyuClient.Fishing
             if (Mathf.Abs(dir.x) > 0.01f)
             {
                 float sx = dir.x < 0f ? -1f : 1f;
-                _rect.localScale = new Vector3(sx, 1f, 1f);
+                float punch = _hitPunchTimer > 0f ? 1f + 0.12f * (_hitPunchTimer / 0.12f) : 1f;
+                _rect.localScale = new Vector3(sx * punch, punch, 1f);
                 if (_bossHpBar != null)
-                    _bossHpBar.transform.localScale = new Vector3(sx, 1f, 1f);
+                    _bossHpBar.transform.localScale = new Vector3(sx / punch, 1f / punch, 1f);
             }
+            if (_hitPunchTimer > 0f)
+                _hitPunchTimer = Mathf.Max(0f, _hitPunchTimer - deltaTime);
 
             if (_specialHalo != null)
             {
@@ -260,7 +271,12 @@ namespace BuyuClient.Fishing
             if (_hitFlashTimer > 0f)
             {
                 _hitFlashTimer -= deltaTime;
-                _image.color = new Color(1f, 0.72f, 0.72f, 1f);
+                _image.color = new Color(1f, 0.88f, 0.72f, 1f);
+            }
+            else if (IsBoss && _exposed)
+            {
+                float exPulse = 0.76f + 0.24f * Mathf.Sin(Time.unscaledTime * 11f);
+                _image.color = new Color(1f, 0.86f * exPulse + 0.14f, 0.42f, 1f);
             }
             else if (frozen)
             {

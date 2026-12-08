@@ -106,6 +106,7 @@ namespace BuyuClient.Net
         public long score;
     }
 
+    [Serializable]
     public sealed class EthicalPolicyDto
     {
         public bool pay_to_win;
@@ -114,6 +115,15 @@ namespace BuyuClient.Net
         public bool stamina_lock;
         public bool season_wipe_pass;
         public string summary;
+    }
+
+    [Serializable]
+    public sealed class ChannelComplianceDto
+    {
+        public string channel_mode = "standard";
+        public bool allow_iap = true;
+        public bool allow_gifting = true;
+        public bool allow_voluntary_ad = true;
     }
 
     [Serializable]
@@ -144,6 +154,7 @@ namespace BuyuClient.Net
         public string stat_bonus;
         public bool shared_for_table;
         public string badge_text;
+        public bool trial_supported;
     }
 
     [Serializable]
@@ -161,6 +172,7 @@ namespace BuyuClient.Net
         public List<string> cosmetic_ids = new();
     }
 
+    [Serializable]
     public sealed class TravelPassTierDto
     {
         public int tier;
@@ -178,6 +190,146 @@ namespace BuyuClient.Net
     }
 
     [Serializable]
+    public sealed class TravelPassBookDto
+    {
+        public string id;
+        public int volume_number;
+        public string title;
+        public string subtitle;
+        public string icon_id;
+        public long deluxe_price_jade;
+        public string price_display;
+        public uint max_xp;
+        public int combat_bonus;
+        public bool never_expires;
+        public string legacy_entitlement;
+        public List<TravelPassTierDto> tiers = new();
+    }
+
+    [Serializable]
+    public sealed class TravelPassBookStateDto
+    {
+        public string book_id;
+        public uint xp;
+        public uint max_xp;
+        public bool deluxe_owned;
+        public bool is_active;
+        public List<int> free_claimed = new();
+        public List<int> deluxe_claimed = new();
+    }
+
+    [Serializable]
+    public sealed class ActiveCosmeticTrialDto
+    {
+        public string cosmetic_id;
+        public string slot;
+        public long expires_at_ms;
+    }
+
+    [Serializable]
+    public sealed class LightCardPlanDto
+    {
+        public string id;
+        public string title;
+        public string description;
+        public int duration_days;
+        public long price_jade;
+        public string price_display;
+        public long instant_bonus_jade;
+        public string instant_cosmetic_id;
+        public int weekly_free_trials;
+        public int combat_bonus;
+        public bool zero_daily_check_in;
+        public string icon_id;
+    }
+
+    [Serializable]
+    public sealed class SeasonalChoiceBoxDto
+    {
+        public string id;
+        public string title;
+        public string description;
+        public string icon_id;
+        public string currency;
+        public long original_price;
+        public long price;
+        public int limit_count;
+        public long start_time_ms;
+        public long end_time_ms;
+        public int combat_bonus;
+        public List<string> choice_ids = new();
+    }
+
+    [Serializable]
+    public sealed class TableCelebrationItemDto
+    {
+        public string id;
+        public string title;
+        public string description;
+        public string icon_id;
+        public long price_jade;
+        public long teammate_packet_coins;
+        public string banner_text;
+        public int combat_bonus;
+    }
+
+    [Serializable]
+    public sealed class VoluntaryAdPlacementSpecDto
+    {
+        public string placement_id;
+        public string title;
+        public string description;
+        public string reward_text;
+        public bool needs_target;
+    }
+
+    [Serializable]
+    public sealed class WeeklyTideSpecDto
+    {
+        public uint affix_id;
+        public string element;
+        public string title;
+        public string positive_desc;
+        public string challenge_desc;
+        public string build_hint;
+    }
+
+    [Serializable]
+    public sealed class SeaSealSpecDto
+    {
+        public uint seal_id;
+        public string title;
+        public string tag;
+        public string description;
+        public string resonance_desc;
+        public string icon_id;
+    }
+
+    [Serializable]
+    public sealed class RotationModeSpecDto
+    {
+        public uint mode_id;
+        public uint week_slot;
+        public string title;
+        public string subtitle;
+        public string description;
+        public string icon_id;
+        public bool is_featured;
+    }
+
+    [Serializable]
+    public sealed class GameplayRotationCatalogDto
+    {
+        public uint active_tide_affix_id;
+        public uint active_rotation_mode;
+        public ulong next_weekly_switch_ms;
+        public string fair_rule_note;
+        public List<WeeklyTideSpecDto> weekly_tides = new();
+        public List<SeaSealSpecDto> sea_seals = new();
+        public List<RotationModeSpecDto> rotation_modes = new();
+    }
+
+    [Serializable]
     public sealed class EntitlementOfferDto
     {
         public string id;
@@ -191,17 +343,27 @@ namespace BuyuClient.Net
         public List<string> grant_cosmetics = new();
         public long grant_bonus_jade;
         public bool skips_rewarded_ad;
+        public bool shares_for_table;
     }
 
     [Serializable]
     public sealed class MonetizationCatalogDto
     {
         public EthicalPolicyDto policy;
+        public ChannelComplianceDto compliance = new();
+        public long server_time_ms;
         public List<CosmeticItemDto> cosmetics = new();
         public List<CosmeticBundleDto> bundles = new();
         public List<TravelPassTierDto> travel_pass = new();
+        public List<TravelPassBookDto> travel_pass_books = new();
+        public List<LightCardPlanDto> light_cards = new();
+        public List<SeasonalChoiceBoxDto> choice_boxes = new();
+        public List<TableCelebrationItemDto> table_celebrations = new();
+        public List<VoluntaryAdPlacementSpecDto> voluntary_ad_placements = new();
         public List<EntitlementOfferDto> entitlements = new();
         public int voluntary_ad_daily_cap = 5;
+        public int voluntary_ad_weekly_cap = 35;
+        public long celebration_weekly_recv_cap = 12000;
     }
 
     public sealed class MonetizationCatalogResponse
@@ -310,6 +472,21 @@ namespace BuyuClient.Net
         public List<int> travel_pass_free_claimed = new();
         public List<int> travel_pass_deluxe_claimed = new();
         public int voluntary_ad_claims_today;
+        public int voluntary_ad_claims_this_week;
+        public string active_travel_pass_id = "pass_spring_fortune";
+        public Dictionary<string, uint> travel_pass_book_xp = new();
+        public Dictionary<string, List<int>> travel_pass_book_free_claimed = new();
+        public Dictionary<string, List<int>> travel_pass_book_deluxe_claimed = new();
+        public Dictionary<string, bool> travel_pass_book_deluxe_owned = new();
+        public List<TravelPassBookStateDto> travel_pass_book_list = new();
+        public List<string> cosmetic_trial_used = new();
+        public Dictionary<string, long> active_cosmetic_trials = new();
+        public List<ActiveCosmeticTrialDto> active_trial_list = new();
+        public long light_card_expires_at_ms;
+        public int light_card_trial_used;
+        public Dictionary<string, int> choice_box_bought = new();
+        public long celebration_recv_coins_week;
+        public uint equipped_sea_seal = 1;
         public uint tournament_points;
         public int tournament_tier;
         public string tournament_tier_name = "灵海新秀";
@@ -326,10 +503,15 @@ namespace BuyuClient.Net
         public bool ad_skipped;
         public long granted_coins;
         public int remaining_today;
+        public int remaining_this_week;
+        public long expires_at_ms;
+        public string gift_id;
+        public ulong red_packet_id;
         public PlayerProfileDto profile;
         public List<ShopItemDto> shop;
         public MonetizationCatalogDto monetization;
         public TournamentCatalogDto tournament;
+        public GameplayRotationCatalogDto rotation;
     }
 
     public sealed class FriendsListResponse
@@ -423,14 +605,41 @@ namespace BuyuClient.Net
         public IEnumerator EquipCosmetic(ulong playerId, string slot, string cosmeticId, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/equip-cosmetic", new { player_id = playerId, slot, cosmetic_id = cosmeticId }, onOk, onError);
 
+        public IEnumerator StartCosmeticTrial(ulong playerId, string cosmeticId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/start-trial", new { player_id = playerId, cosmetic_id = cosmeticId }, onOk, onError);
+
+        public IEnumerator SelectActiveTravelPass(ulong playerId, string bookId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/select-pass", new { player_id = playerId, book_id = bookId }, onOk, onError);
+
+        public IEnumerator UnlockTravelPassBook(ulong playerId, string bookId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/unlock-pass-book", new { player_id = playerId, book_id = bookId }, onOk, onError);
+
         public IEnumerator ClaimTravelPass(ulong playerId, int tier, bool deluxe, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/claim-pass", new { player_id = playerId, tier, deluxe }, onOk, onError);
+
+        public IEnumerator ClaimTravelPassBook(ulong playerId, string bookId, int tier, bool deluxe, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/claim-pass", new { player_id = playerId, book_id = bookId, tier, deluxe }, onOk, onError);
+
+        public IEnumerator BuyLightCard(ulong playerId, string planId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/buy-light-card", new { player_id = playerId, plan_id = planId }, onOk, onError);
+
+        public IEnumerator BuyChoiceBox(ulong playerId, string boxId, int chosenIndex, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/buy-choice-box", new { player_id = playerId, box_id = boxId, chosen_index = chosenIndex }, onOk, onError);
+
+        public IEnumerator TriggerTableCelebration(ulong playerId, ulong roomId, string celebrationId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/table-celebrate", new { player_id = playerId, room_id = roomId, celebration_id = celebrationId }, onOk, onError);
 
         public IEnumerator ClaimVoluntaryAdReward(ulong playerId, string placement, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/voluntary-ad-reward", new { player_id = playerId, placement = placement ?? "harbor_bonus" }, onOk, onError);
 
+        public IEnumerator ClaimVoluntaryAdPlacement(ulong playerId, string placement, string targetId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/voluntary-ad-reward", new { player_id = playerId, placement = placement ?? "harbor_bonus", target_id = targetId ?? string.Empty }, onOk, onError);
+
         public IEnumerator UnlockEntitlement(ulong playerId, string entitlementId, string platformChannel, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/unlock-entitlement", new { player_id = playerId, entitlement_id = entitlementId, platform_channel = platformChannel }, onOk, onError);
+
+        public IEnumerator EquipSeaSeal(ulong playerId, uint sealId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/player/sea-seal", new { player_id = playerId, seal_id = sealId }, onOk, onError);
 
         public IEnumerator GetTournamentCatalog(Action<TournamentCatalogResponse> onOk, Action<string> onError)
             => Get("/api/tournament/catalog", onOk, onError);
@@ -534,16 +743,25 @@ namespace BuyuClient.Net
                 },
                 cosmetics = new List<CosmeticItemDto>
                 {
-                    new() { id = "cos_frame_fortune_gold", slot = "frame", title = "招财金元宝头像框", description = "道家 Q 版新春招财祥云元宝头像框，大厅与渔桌同步展示", icon_id = "ui/monetization-v1/fortune-portrait-frame", currency = "jade", price = 60, stat_bonus = "0 数值加成（纯外观）" },
-                    new() { id = "cos_room_spring_banquet", slot = "room_theme", title = "新春聚宝海宴 · 同桌共享主题", description = "一人拥有进入任意 4 人渔桌，全桌道友共享新春招财氛围！", icon_id = "ui/spring-festival-v1/harbor-festive-garland", currency = "jade", price = 120, stat_bonus = "0 数值加成（全桌共享视觉）", shared_for_table = true },
-                    new() { id = "cos_bubble_spring_lantern", slot = "chat_bubble", title = "新春花灯聊天气泡", description = "渔桌快捷战术表情与同桌喊话自带福灯招财装饰", icon_id = "icons/multiplayer-v3/table-red-packet", currency = "shells", price = 25, stat_bonus = "0 数值加成（纯外观）" },
-                    new() { id = "cos_title_fortune_master", slot = "title", title = "限定称号 · 八方来财", description = "仙港名片与渔桌名牌旁展示「八方来财」祥瑞称号", icon_id = "icons/multiplayer-v3/fishing-race-crown", currency = "shells", price = 30, stat_bonus = "0 数值加成（纯外观）", badge_text = "八方来财" },
-                    new() { id = "cos_trail_gold_jade", slot = "cannon_aura", title = "玉金流光炮台光环", description = "炮台底座流转青玉暖金瑞气，不影响任何捕获数值", icon_id = "icons/cannon-skin", currency = "jade", price = 90, combat_bonus = 0, stat_bonus = "0 数值加成（纯外观）" },
+                    new() { id = "cos_frame_fortune_gold", slot = "frame", title = "招财金元宝头像框", description = "道家 Q 版新春招财祥云元宝头像框，大厅与渔桌同步展示", icon_id = "ui/monetization-v1/fortune-portrait-frame", currency = "jade", price = 60, stat_bonus = "0 数值加成（纯外观）", trial_supported = true },
+                    new() { id = "cos_room_spring_banquet", slot = "room_theme", title = "新春聚宝海宴 · 同桌共享主题", description = "一人拥有进入任意 4 人渔桌，全桌道友共享新春招财氛围！", icon_id = "ui/spring-festival-v1/harbor-festive-garland", currency = "jade", price = 120, stat_bonus = "0 数值加成（全桌共享视觉）", shared_for_table = true, trial_supported = true },
+                    new() { id = "cos_bubble_spring_lantern", slot = "chat_bubble", title = "新春花灯聊天气泡", description = "渔桌快捷战术表情与同桌喊话自带福灯招财装饰", icon_id = "icons/multiplayer-v3/table-red-packet", currency = "shells", price = 25, stat_bonus = "0 数值加成（纯外观）", trial_supported = true },
+                    new() { id = "cos_title_fortune_master", slot = "title", title = "限定称号 · 八方来财", description = "仙港名片与渔桌名牌旁展示「八方来财」祥瑞称号", icon_id = "icons/multiplayer-v3/fishing-race-crown", currency = "shells", price = 30, stat_bonus = "0 数值加成（纯外观）", badge_text = "八方来财", trial_supported = true },
+                    new() { id = "cos_trail_gold_jade", slot = "cannon_aura", title = "玉金流光炮台光环", description = "炮台底座流转青玉暖金瑞气，不影响任何捕获数值", icon_id = "icons/cannon-skin", currency = "jade", price = 90, combat_bonus = 0, stat_bonus = "0 数值加成（纯外观）", trial_supported = true },
+                    new() { id = "cos_sword_ruyi_staff", slot = "sword_skin", title = "大招换肤 · 齐天金箍棒", description = "释放免费贯海仙剑时化作金焰金箍棒满屏弹射，全桌可见（0 数值）", icon_id = "characters/classics-v1/sun-wukong-portrait", currency = "jade", price = 120, stat_bonus = "0 数值加成（全桌可见大招皮肤）", trial_supported = true },
+                    new() { id = "cos_sword_fire_spear", slot = "sword_skin", title = "大招换肤 · 哪吒火尖枪", description = "释放贯海仙剑时化作赤红火尖枪穿海爆燃，全桌可见（0 数值）", icon_id = "characters/classics-v2/ne-zha-portrait", currency = "jade", price = 120, stat_bonus = "0 数值加成（全桌可见大招皮肤）", trial_supported = true },
+                    new() { id = "cos_sword_green_dragon", slot = "sword_skin", title = "大招换肤 · 青龙偃月刀", description = "释放贯海仙剑时化作青玉偃月刀破浪斩海，全桌可见（0 数值）", icon_id = "characters/classics-v1/guan-yu-portrait", currency = "jade", price = 120, stat_bonus = "0 数值加成（全桌可见大招皮肤）", trial_supported = true },
+                    new() { id = "cos_fx_gold_ingot_rain", slot = "bullet_fx", title = "招财元宝雨 · 弹道与爆金套件", description = "暖金拖尾与满屏元宝雨爆金视觉反馈（0 数值）", icon_id = "icons/multiplayer-v3/table-red-packet", currency = "jade", price = 90, stat_bonus = "0 数值加成（弹道与爆金特效）", trial_supported = true },
+                    new() { id = "cos_mvp_dragon_slayer", slot = "mvp_banner", title = "斩龙荣耀 · 全桌结算横幅", description = "斩龙或夺冠时全桌展示专属金龙横幅与战报框（0 数值）", icon_id = "ui/spring-festival-v1/celebration-banner", currency = "jade", price = 80, stat_bonus = "0 数值加成（全桌播报排面）", trial_supported = true },
+                    new() { id = "cos_voice_spring_festive", slot = "voice_pack", title = "名著拜年整活表情语音包", description = "渔桌快捷喊话升级为名著招财金句（0 数值）", icon_id = "icons/multiplayer-v3/fishing-race-crown", currency = "shells", price = 40, stat_bonus = "0 数值加成（同桌社交整活）", trial_supported = true },
+                    new() { id = "cos_sfx_guzheng_gold", slot = "sfx_pack", title = "脆玉古筝 · 招财爆金音效包", description = "清脆玉佩古筝＋喜庆锣鼓爆金韵律（0 数值）", icon_id = "icons/pearl", currency = "jade", price = 60, stat_bonus = "0 数值加成（爽感打击音效）", trial_supported = true },
+                    new() { id = "cos_room_dragon_palace_feast", slot = "room_theme", title = "东海龙宫盛宴 · 全桌共享主题", description = "一人拥有带全桌免费好友共享龙宫华灯氛围（0 数值）", icon_id = "scenes/scene-palace", currency = "jade", price = 150, stat_bonus = "0 数值加成（全桌共享视觉）", shared_for_table = true, trial_supported = true },
                 },
                 bundles = new List<CosmeticBundleDto>
                 {
                     new() { id = "bundle_spring_fortune_set", title = "新春招财全套外观组合包（8折）", description = "招财头像框 + 全桌共享「新春聚宝海宴」主题 + 玉金光环；已拥有单品自动折减，0 数值加成！", icon_id = "ui/spring-festival-v1/harbor-festive-garland", currency = "jade", original_price = 270, bundle_price = 216, discount_pct = 20, combat_bonus = 0, cosmetic_ids = new List<string> { "cos_frame_fortune_gold", "cos_room_spring_banquet", "cos_trail_gold_jade" } },
                     new() { id = "bundle_social_joy_pack", title = "同桌欢聚祥瑞装饰包（8折）", description = "新春花灯聊天气泡 + 限定称号「八方来财」；已拥有单品自动扣减，0 数值加成！", icon_id = "icons/multiplayer-v3/table-red-packet", currency = "shells", original_price = 55, bundle_price = 44, discount_pct = 20, combat_bonus = 0, cosmetic_ids = new List<string> { "cos_bubble_spring_lantern", "cos_title_fortune_master" } },
+                    new() { id = "bundle_sword_master_pack", title = "三界神兵大招换肤组合包（8折）", description = "一次集齐金箍棒 + 火尖枪 + 青龙偃月刀三款大招换肤；已拥有自动折减，0 数值！", icon_id = "characters/classics-v1/sun-wukong-portrait", currency = "jade", original_price = 360, bundle_price = 288, discount_pct = 20, combat_bonus = 0, cosmetic_ids = new List<string> { "cos_sword_ruyi_staff", "cos_sword_fire_spear", "cos_sword_green_dragon" } },
                 },
                 travel_pass = new List<TravelPassTierDto>
                 {
@@ -554,14 +772,63 @@ namespace BuyuClient.Net
                     new() { tier = 5, required_xp = 800, free_title = "仙海宝箱×2 + 灵币 +8,000", free_coins = 8000, deluxe_title = "纯外观：玉金流光炮台光环", deluxe_cosmetic_id = "cos_trail_gold_jade" },
                     new() { tier = 6, required_xp = 1200, free_title = "免费纯外观称号：八方来财 + 灵币 +12,000", free_coins = 12000, free_cosmetic_id = "cos_title_fortune_master", deluxe_title = "全桌共享主题：新春聚宝海宴", deluxe_cosmetic_id = "cos_room_spring_banquet" },
                 },
+                light_cards = new List<LightCardPlanDto>
+                {
+                    new() { id = "light_card_monthly", title = "仙渔轻享月卡 · 30 天（零每日打卡）", description = "开卡一次直赠 60 灵玉 + 每周 3 次全衣柜 1 小时随心试穿 + 开黑房主自选主题（0 数值）", duration_days = 30, price_jade = 150, price_display = "150 灵玉 / ¥15", instant_bonus_jade = 60, weekly_free_trials = 3, zero_daily_check_in = true, icon_id = "icons/monetization-v1/ad-free-card" },
+                    new() { id = "light_card_quarterly", title = "仙渔轻享季卡 · 90 天（省 70 灵玉）", description = "开卡一次直赠 180 灵玉 + 每周 3 次随心试穿 + 永久称号（叠加至 180 天，0 数值）", duration_days = 90, price_jade = 380, price_display = "380 灵玉 / ¥38", instant_bonus_jade = 180, weekly_free_trials = 3, zero_daily_check_in = true, icon_id = "icons/monetization-v1/travel-pass-emblem" },
+                },
+                choice_boxes = new List<SeasonalChoiceBoxDto>
+                {
+                    new() { id = "choice_spring_four_select", title = "新春纯外观四选一自选匣（7.3折）", description = "任选 1 款高曝光纯外观直接入库（金箍棒/火尖枪/元宝雨/斩龙横幅，0 数值）", icon_id = "icons/multiplayer-v3/table-red-packet", currency = "jade", original_price = 120, price = 88, limit_count = 2, choice_ids = new List<string> { "cos_sword_ruyi_staff", "cos_sword_fire_spear", "cos_fx_gold_ingot_rain", "cos_mvp_dragon_slayer" } },
+                },
+                table_celebrations = new List<TableCelebrationItemDto>
+                {
+                    new() { id = "cel_sky_lantern", title = "天海祈福灵灯（全桌特效+红包）", description = "全桌放飞祈福天灯，同桌各领 +300 绑定灵币喜气红包", icon_id = "icons/multiplayer-v3/table-red-packet", price_jade = 20, teammate_packet_coins = 300, banner_text = "放飞【天海祈福灵灯】，邀全桌道友共沾福气！" },
+                    new() { id = "cel_fortune_fireworks", title = "财神元宝烟花（全桌特效+红包）", description = "全桌绽放新春财神烟花，同桌各领 +800 绑定灵币喜气红包", icon_id = "ui/spring-festival-v1/celebration-banner", price_jade = 50, teammate_packet_coins = 800, banner_text = "燃放【新春财神烟花】，请全桌道友抢招财红包！" },
+                    new() { id = "cel_immortal_tea", title = "仙港请茶席（全桌豪礼+红包）", description = "请全桌喝爆金仙茶，同桌各领 +1,000 绑定灵币喜气红包", icon_id = "icons/pearl", price_jade = 60, teammate_packet_coins = 1000, banner_text = "摆开【仙港招财茶席】，请全桌道友共饮爆金茶！" },
+                },
                 entitlements = new List<EntitlementOfferDto>
                 {
-                    new() { id = "ad_free_forever", tier_scope = "minigame_web", title = "永久免广告特权卡", description = "小游戏/网页端一次性买断：永久跳过全部自愿激励视频广告，直接秒领福礼（永无强制插屏）！", price_display = "¥18 一次性永久", icon_id = "icons/monetization-v1/ad-free-card", never_expires = true, grant_bonus_jade = 60, skips_rewarded_ad = true },
-                    new() { id = "travel_pass_deluxe", tier_scope = "all_platform", title = "永不过期 · 游历通行证典藏轨", description = "一次解锁永久有效、绝不赛季清零逼肝！随时上线打几把即可逐步领满外观。", price_display = "¥12 永不过期", icon_id = "icons/monetization-v1/travel-pass-emblem", never_expires = true },
-                    new() { id = "dlc_spring_palace_pack", tier_scope = "pc_console_dlc", title = "新春招财海宴扩展包 (PC/主机 DLC)", description = "买断端内容 DLC：立即解锁全桌共享春节主题 + 招财头像框 + 180 灵玉（0 数值加成）。", price_display = "¥15 内容 DLC", icon_id = "ui/spring-festival-v1/harbor-festive-garland", never_expires = true, grant_bonus_jade = 180 },
-                    new() { id = "dlc_classics_wardrobe", tier_scope = "pc_console_dlc", title = "三界名将祥瑞外观礼盒 (PC/主机 DLC)", description = "买断端纯外观礼盒：解锁花灯气泡 + 八方来财称号 + 玉金光环（0 数值加成）。", price_display = "¥12 内容 DLC", icon_id = "ui/monetization-v1/fortune-portrait-frame", never_expires = true, grant_bonus_jade = 80 },
+                    new() { id = "ad_free_forever", tier_scope = "minigame_web", title = "永久免广告特权卡", description = "小游戏/网页端一次性买断：永久跳过全部 3 类自愿激励视频广告，直接秒领福礼与试穿（永无强制插屏）！", price_display = "¥18 一次性永久", icon_id = "icons/monetization-v1/ad-free-card", never_expires = true, grant_bonus_jade = 60, skips_rewarded_ad = true },
+                    new() { id = "travel_pass_deluxe", tier_scope = "all_platform", title = "永不过期 · 游历手记第 1 卷典藏轨", description = "一次解锁永久有效、绝不赛季清零逼肝！随时上线打几把即可逐步领满外观。", price_display = "¥12 永不过期", icon_id = "icons/monetization-v1/travel-pass-emblem", never_expires = true },
+                    new() { id = "dlc_spring_palace_pack", tier_scope = "pc_console_dlc", title = "新春招财海宴扩展包 (PC/主机 DLC)", description = "买断端内容 DLC：立即解锁全桌共享春节主题 + 招财头像框 + 180 灵玉（0 数值加成）。", price_display = "¥15 内容 DLC", icon_id = "ui/spring-festival-v1/harbor-festive-garland", never_expires = true, grant_bonus_jade = 180, shares_for_table = true },
+                    new() { id = "dlc_host_party_pack", tier_scope = "pc_console_dlc", title = "东海开黑支持者典藏包 · 一人买断全桌同游 (Steam/PC DLC)", description = "房主拥有即可带 3 位免费好友共享「东海龙宫盛宴」主题，并赠金箍棒大招皮肤 + 斩龙横幅 + 240 灵玉（0 数值）。", price_display = "¥28 支持者 DLC", icon_id = "scenes/scene-palace", never_expires = true, grant_bonus_jade = 240, shares_for_table = true },
                 },
                 voluntary_ad_daily_cap = 5,
+                voluntary_ad_weekly_cap = 35,
+                celebration_weekly_recv_cap = 12000,
+            };
+        }
+
+        public static GameplayRotationCatalogDto CreateOfflineRotationCatalog()
+        {
+            return new GameplayRotationCatalogDto
+            {
+                active_tide_affix_id = 1,
+                active_rotation_mode = 1,
+                fair_rule_note = "全免费单槽海印 4 选 1 随时切换（0 氪 0 洗练 0 升星）；每周一 05:00 自动轮换五行潮汐与奇趣玩法。",
+                weekly_tides = new List<WeeklyTideSpecDto>
+                {
+                    new() { affix_id = 1, element = "金", title = "金潮 · 锋芒周", positive_desc = "攻击破绽 Boss 与金鱼王收益 +20%，Boss 伤害 +15%", challenge_desc = "Boss 开局附带 12% 金甲护盾", build_hint = "推荐：破甲海印 + 关羽" },
+                    new() { affix_id = 2, element = "木", title = "木潮 · 聚宝周", positive_desc = "全桌悬赏与阵营羁绊收益 +25%，聚鱼/护持返还 30% 灵币", challenge_desc = "Boss 狂暴召唤精英护航", build_hint = "推荐：聚气/招财海印" },
+                    new() { affix_id = 3, element = "水", title = "水潮 · 玄冰周", positive_desc = "冰封/激流强化 +25%，全仙法灵币耗费 -20%", challenge_desc = "鱼群游速小幅提升", build_hint = "推荐：连锁海印 + 诸葛亮" },
+                    new() { affix_id = 4, element = "火", title = "火潮 · 狂暴周", positive_desc = "仙气蓄力 +30%，紫电连锁与灵爆收益 +20%", challenge_desc = "Boss 60% 血提前狂暴", build_hint = "推荐：聚气海印 + 哪吒/悟空" },
+                    new() { affix_id = 5, element = "土", title = "土潮 · 反震周", positive_desc = "护持反震彩金翻倍（×200%）并额外 +20 仙气", challenge_desc = "Boss 反击更频密", build_hint = "推荐：聚气海印 + 鲁智深/武松" },
+                },
+                sea_seals = new List<SeaSealSpecDto>
+                {
+                    new() { seal_id = 1, title = "破甲海印", tag = "斩王爆发", description = "对海域 Boss 基础伤害 +12%（免费切换）", resonance_desc = "追踪锁定或贯海仙剑命中 Boss 额外 +15%", icon_id = "icons/cannon" },
+                    new() { seal_id = 2, title = "聚气海印", tag = "反震狂暴", description = "护持或挡下 Boss 反击返还 35% 费用并 +18 仙气", resonance_desc = "一键护持反震极速点燃狂暴并打出破绽", icon_id = "icons/skill" },
+                    new() { seal_id = 3, title = "连锁海印", tag = "冰雷连携", description = "雷网与紫电连锁收益 +15%", resonance_desc = "冰封期间释放雷网自动延长冰封 1.5 秒", icon_id = "icons/thunder" },
+                    new() { seal_id = 4, title = "招财海印", tag = "省弹聚宝", description = "命中悬赏鱼或 ≥20 倍鱼返还 20% 当发炮弹费", resonance_desc = "持久高倍拉满不心疼", icon_id = "icons/coin-pouch" },
+                },
+                rotation_modes = new List<RotationModeSpecDto>
+                {
+                    new() { mode_id = 1, week_slot = 1, title = "万炮同源 · 克隆狂欢", subtitle = "10 秒暗投选炮+急律仙法", description = "全桌统一镜像炮台，胜出仙法耗费减半，保留全部纯外观！", icon_id = "icons/cannon-skin", is_featured = true },
+                    new() { mode_id = 2, week_slot = 2, title = "阴阳潮汐 · 倍率易势", subtitle = "每 30 秒阳潮小鱼 2× / 阴潮 Boss 2×", description = "节奏紧凑爽快，随时切目标吃满双倍！", icon_id = "icons/shell" },
+                    new() { mode_id = 3, week_slot = 3, title = "灵鲤护航 · 协作守卫", subtitle = "4 人纯合作护送金鲤", description = "用冰封与一键护持保护招财金鲤顶住 3 波反击，全桌发分红！", icon_id = "icons/pearl" },
+                    new() { mode_id = 4, week_slot = 4, title = "三界灵脉 · 阵营争锋", subtitle = "三国 / 水浒 / 西游实时占领灵脉", description = "按护法名将自动归队，捕鱼共赢全服灵脉荣誉！", icon_id = "icons/rank" },
+                },
             };
         }
 
