@@ -44,6 +44,8 @@ namespace BuyuClient.UI
 
         public Func<GameplayRotationCatalogDto> GetRotationCatalog { get; set; }
         public Action<uint> EnterRotationModeOnline { get; set; }
+        public Action<DomainSeaZone, bool> CreatePrivateRoomOnline { get; set; }
+        public Action<string> ApplyOfflineTableTheme { get; set; }
         public Func<ulong> GetActiveRoomId { get; set; }
         public Action<string> TriggerOfflineCelebration { get; set; }
 
@@ -135,10 +137,10 @@ namespace BuyuClient.UI
             var spec = _catalog.GetSeaSpec(initialSea);
             var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.16f), new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
 
-            var roomInput = BuyuUiToolkit.CreateInputField(body, _catalog, "输入好友房间号 (如 1001)", "",
-                new Vector2(0.24f, 0.06f), Vector2.zero, new Vector2(320f, 52f), InputField.ContentType.IntegerNumber);
+            var roomInput = BuyuUiToolkit.CreateInputField(body, _catalog, "好友房号 (如 1001)", "",
+                new Vector2(0.16f, 0.06f), Vector2.zero, new Vector2(240f, 52f), InputField.ContentType.IntegerNumber);
             BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", "按房号入桌",
-                new Vector2(0.49f, 0.06f), Vector2.zero, () =>
+                new Vector2(0.37f, 0.06f), Vector2.zero, () =>
                 {
                     if (ulong.TryParse(roomInput.text.Trim(), out ulong rid) && rid > 0)
                     {
@@ -149,9 +151,11 @@ namespace BuyuClient.UI
                     {
                         _toast("请输入有效房间号（例如 1001）");
                     }
-                }, 0.72f);
+                }, 0.66f);
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", "开好友私密桌",
+                new Vector2(0.59f, 0.06f), Vector2.zero, () => OpenCreatePrivateRoomModal(initialSea), 0.68f);
             BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", $"快速入桌 · {spec.Title}",
-                new Vector2(0.78f, 0.06f), Vector2.zero, () => { CloseAll(); _enterSeaOnline(initialSea, 0); }, 0.78f);
+                new Vector2(0.83f, 0.06f), Vector2.zero, () => { CloseAll(); _enterSeaOnline(initialSea, 0); }, 0.70f);
 
             var loading = BuyuUiToolkit.CreateText(list, "Loading", _catalog.PrimaryFont, "正在刷新实时在线房间...", 22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
             loading.gameObject.AddComponent<LayoutElement>().preferredHeight = 60f;
@@ -192,6 +196,34 @@ namespace BuyuClient.UI
             {
                 if (loading != null) loading.text = $"离线或未连接战斗服 ({err})，点击下方可直接尝试联机";
             }));
+        }
+
+        private void OpenCreatePrivateRoomModal(DomainSeaZone sea)
+        {
+            CloseSubModal();
+            var spec = _catalog.GetSeaSpec(sea);
+            _activeSubModal = BuyuUiToolkit.CreateModalWindow(_overlayRoot, _catalog, $"创建好友私密桌 · {spec.Title}", false, CloseSubModal, out var body);
+            var desc = BuyuUiToolkit.CreateText(body, "PrivDesc", _catalog.PrimaryFont,
+                "好友私密桌不会出现在公共大厅，也不会自动拼进路人。\n开桌后把房间号或一键邀请链接发给好友即可直达同桌；\n若持有轻享卡/支持者 DLC，可在桌内一键切换全桌共享主题！",
+                20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            desc.rectTransform.anchorMin = new Vector2(0.06f, 0.44f);
+            desc.rectTransform.anchorMax = new Vector2(0.94f, 0.88f);
+            desc.rectTransform.offsetMin = desc.rectTransform.offsetMax = Vector2.zero;
+
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "开私密桌（等友时 AI 灵伴陪玩）",
+                new Vector2(0.5f, 0.30f), Vector2.zero, () =>
+                {
+                    CloseAll();
+                    if (CreatePrivateRoomOnline != null) CreatePrivateRoomOnline(sea, true);
+                    else _enterSeaOnline(sea, 0);
+                }, 0.80f);
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", "开纯好友私密桌（不补 AI）",
+                new Vector2(0.5f, 0.12f), Vector2.zero, () =>
+                {
+                    CloseAll();
+                    if (CreatePrivateRoomOnline != null) CreatePrivateRoomOnline(sea, false);
+                    else _enterSeaOnline(sea, 0);
+                }, 0.78f);
         }
 
         // ==================== 06-cannons + 07-upgrade ====================
@@ -295,7 +327,38 @@ namespace BuyuClient.UI
         {
             OpenWindow("三十六鱼图鉴", true, out var body);
             var prof = _getProfile();
-            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var mon = _getMonetization?.Invoke() ?? BuyuMetaApiClient.CreateOfflineMonetizationCatalog();
+            int discoveredCount = prof.encyclopedia != null ? prof.encyclopedia.Values.Count(e => e != null && e.caught_count > 0) : 0;
+
+            var mHdr = BuyuUiToolkit.CreateText(body, "CodexMilestoneHdr", _catalog.DisplayFont,
+                $"图鉴收集免费外观里程碑（0 氪 · 0 数值）：已发现 {discoveredCount}/36 种灵鱼",
+                18, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            mHdr.rectTransform.anchorMin = new Vector2(0.04f, 0.90f);
+            mHdr.rectTransform.anchorMax = new Vector2(0.96f, 0.98f);
+            mHdr.rectTransform.offsetMin = mHdr.rectTransform.offsetMax = Vector2.zero;
+
+            var milestones = mon.codex_milestones != null && mon.codex_milestones.Count > 0
+                ? mon.codex_milestones
+                : BuyuMetaApiClient.CreateOfflineMonetizationCatalog().codex_milestones;
+            for (int m = 0; m < Math.Min(3, milestones.Count); m++)
+            {
+                var ms = milestones[m];
+                bool claimed = prof.codex_milestones_claimed != null && prof.codex_milestones_claimed.Contains(ms.target_species);
+                bool ready = !claimed && discoveredCount >= ms.target_species;
+                string btnLabel = claimed ? $"{ms.target_species}种 · 已领" : (ready ? $"领 {ms.target_species}种免费外观" : $"{ms.target_species}种 ({discoveredCount}/{ms.target_species})");
+                int capTarget = ms.target_species;
+                var mBtn = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, ready ? "primary" : "secondary", btnLabel,
+                    new Vector2(0.18f + m * 0.32f, 0.84f), Vector2.zero, () =>
+                    {
+                        _host.StartCoroutine(_metaApi.ClaimCodexMilestone(prof.player_id, capTarget, r =>
+                        {
+                            HandleProfileReply(r, r?.message ?? $"达成 {capTarget} 种图鉴里程碑，免费纯外观已入库！", OpenEncyclopediaPanel);
+                        }, e => _toast(e)));
+                    }, 0.62f);
+                mBtn.Interactable = ready;
+            }
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.77f), Vector2.zero, Vector2.zero);
 
             var swims = _catalog.FishSwimClips;
             for (int i = 0; i < swims.Count; i++)
@@ -440,8 +503,8 @@ namespace BuyuClient.UI
         // ==================== 13-tasks + 14-achievements ====================
         public void OpenTasksPanel(bool achievementsTab = false)
         {
-            OpenWindow(achievementsTab ? "仙渔生涯成就" : "轻松游历目标（不逼打卡）", true, out var body);
-            var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "轻松游历",
+            OpenWindow(achievementsTab ? "仙渔生涯成就" : "本周轻松目标（每周一 05:00 刷新，不逼每日打卡）", true, out var body);
+            var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "本周目标",
                 new Vector2(0.32f, 0.93f), Vector2.zero, () => OpenTasksPanel(false), 0.80f);
             t1.Selected = !achievementsTab;
             var t2 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "生涯成就",
@@ -1266,6 +1329,77 @@ namespace BuyuClient.UI
             }
         }
 
+        // ==================== Live 4-Player Shared Room Theme Switcher ====================
+        public void OpenTableThemeSwitcherModal(ulong activeRoomId)
+        {
+            OpenWindow("同桌共享主题 · 局内一键切换", false, out var body);
+            var prof = _getProfile();
+            long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            bool hasLightCard = prof.light_card_expires_at_ms > nowMs;
+            bool hasHostDlc = (prof.entitlement_list != null && (prof.entitlement_list.Contains("dlc_host_party_pack") || prof.entitlement_list.Contains("dlc_spring_palace_pack")))
+                              || (prof.entitlements != null && ((prof.entitlements.TryGetValue("dlc_host_party_pack", out var d1) && d1) || (prof.entitlements.TryGetValue("dlc_spring_palace_pack", out var d2) && d2)));
+
+            var hdr = BuyuUiToolkit.CreateText(body, "ThemeHdr", _catalog.PrimaryFont,
+                $"一人开启全桌 4 位好友即时共享氛围（0 数值加成）。\n权限来源：已拥有主题 / 1 小时试穿中 / 仙渔轻享卡{(hasLightCard ? "【已激活】" : "")} / 支持者 DLC{(hasHostDlc ? "【已拥有】" : "")}",
+                17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            hdr.rectTransform.anchorMin = new Vector2(0.05f, 0.74f);
+            hdr.rectTransform.anchorMax = new Vector2(0.95f, 0.96f);
+            hdr.rectTransform.offsetMin = hdr.rectTransform.offsetMax = Vector2.zero;
+
+            var options = new (string themeId, string title, string desc, string iconId)[]
+            {
+                ("cos_room_spring_banquet", "新春聚宝海宴", "暖金招财祥云福灯，红火喜庆同桌贺岁", "ui/spring-festival-v1/harbor-festive-garland"),
+                ("cos_room_dragon_palace_feast", "东海龙宫盛宴", "碧玉龙宫华灯氛围，一人拥有全桌同游", "scenes/scene-palace"),
+                ("", "还原默认海景", "恢复当前海域原生清爽水景界面", "icons/shell"),
+            };
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.16f), new Vector2(1f, 0.72f), Vector2.zero, Vector2.zero);
+            foreach (var opt in options)
+            {
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 96f);
+                var icon = BuyuUiToolkit.CreateImage(row, "ThemeIc", _catalog.LoadSprite(opt.iconId));
+                icon.preserveAspect = true;
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(58f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(64f, 52f);
+
+                var txt = BuyuUiToolkit.CreateText(row, "ThemeTxt", _catalog.PrimaryFont, $"{opt.title}\n{opt.desc}", 17, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(0.73f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(106f, 8f);
+                txt.rectTransform.offsetMax = new Vector2(-8f, -8f);
+
+                string capTheme = opt.themeId;
+                string capTitle = opt.title;
+                BuyuUiToolkit.CreateRegisteredButton(row, _catalog, string.IsNullOrEmpty(capTheme) ? "secondary" : "primary", "全桌切换",
+                    new Vector2(0.87f, 0.5f), Vector2.zero, () =>
+                    {
+                        if (activeRoomId == 0)
+                        {
+                            ApplyOfflineTableTheme?.Invoke(capTheme);
+                            CloseAll();
+                            _toast($"离线预览已切换主题为【{capTitle}】！");
+                            return;
+                        }
+                        _host.StartCoroutine(_metaApi.SetRoomSharedTheme(prof.player_id, activeRoomId, capTheme, r =>
+                        {
+                            if (r == null || r.code != 0) { _toast(r?.error ?? "切换主题失败"); return; }
+                            CloseAll();
+                            _toast(r.message ?? $"已为全桌切换主题【{capTitle}】！");
+                        }, e => _toast(e)));
+                    }, 0.56f);
+            }
+
+            if (activeRoomId > 0)
+            {
+                BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", $"复制房间 #{activeRoomId} 一键邀友链接",
+                    new Vector2(0.5f, 0.07f), Vector2.zero, () =>
+                    {
+                        PlatformServiceRegistry.Active.TriggerFriendInvite(activeRoomId, "好友开黑桌", _toast);
+                    }, 0.74f);
+            }
+        }
+
         // ==================== Weekly WuXing Tide, Free 4-Choose-1 Sea Seal & Rotation Modes ====================
         public void OpenRotationAndSealPanel()
         {
@@ -1412,9 +1546,9 @@ namespace BuyuClient.UI
             // Real Friend ID input + quick dev friend suggestion
             ulong suggestedId = prof.player_id == 10001 ? 10002UL : 10001UL;
             var idInput = BuyuUiToolkit.CreateInputField(body, _catalog, $"输入道友 ID (如 {suggestedId})", suggestedId.ToString(),
-                new Vector2(0.32f, 0.93f), Vector2.zero, new Vector2(360f, 52f), InputField.ContentType.IntegerNumber);
+                new Vector2(0.24f, 0.93f), Vector2.zero, new Vector2(300f, 52f), InputField.ContentType.IntegerNumber);
             BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "添加道友",
-                new Vector2(0.68f, 0.93f), Vector2.zero, () =>
+                new Vector2(0.56f, 0.93f), Vector2.zero, () =>
                 {
                     if (!ulong.TryParse(idInput.text.Trim(), out ulong fid) || fid == 0 || fid == prof.player_id)
                     {
@@ -1426,7 +1560,9 @@ namespace BuyuClient.UI
                         _toast($"已添加道友 #{fid}！");
                         OpenFriendsPanel();
                     }, e => _toast(e)));
-                }, 0.72f);
+                }, 0.68f);
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", "开好友私密桌",
+                new Vector2(0.82f, 0.93f), Vector2.zero, () => OpenCreatePrivateRoomModal(DomainSeaZone.ShallowShores), 0.68f);
 
             var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
             _host.StartCoroutine(_metaApi.ListFriends(prof.player_id, resp =>

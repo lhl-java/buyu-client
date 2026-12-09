@@ -347,6 +347,19 @@ namespace BuyuClient.Net
     }
 
     [Serializable]
+    public sealed class CodexMilestoneSpecDto
+    {
+        public int target_species;
+        public string title;
+        public string description;
+        public string cosmetic_id;
+        public string icon_id;
+        public long reward_coins;
+        public uint reward_shells;
+        public int combat_bonus; // Hard constraint: ALWAYS 0
+    }
+
+    [Serializable]
     public sealed class MonetizationCatalogDto
     {
         public EthicalPolicyDto policy;
@@ -361,6 +374,7 @@ namespace BuyuClient.Net
         public List<TableCelebrationItemDto> table_celebrations = new();
         public List<VoluntaryAdPlacementSpecDto> voluntary_ad_placements = new();
         public List<EntitlementOfferDto> entitlements = new();
+        public List<CodexMilestoneSpecDto> codex_milestones = new();
         public int voluntary_ad_daily_cap = 5;
         public int voluntary_ad_weekly_cap = 35;
         public long celebration_weekly_recv_cap = 12000;
@@ -452,6 +466,8 @@ namespace BuyuClient.Net
         public long biggest_catch;
         public int signin_days_done;
         public int relief_claims_today;
+        public int relief_claims_this_week;
+        public List<int> codex_milestones_claimed = new();
         public List<CannonStateDto> cannons = new();
         public Dictionary<string, uint> bag = new();
         public List<BagItemEntryDto> bag_list = new();
@@ -612,7 +628,7 @@ namespace BuyuClient.Net
             => Post("/api/monetization/select-pass", new { player_id = playerId, book_id = bookId }, onOk, onError);
 
         public IEnumerator UnlockTravelPassBook(ulong playerId, string bookId, Action<MetaProfileResponse> onOk, Action<string> onError)
-            => Post("/api/monetization/unlock-pass-book", new { player_id = playerId, book_id = bookId }, onOk, onError);
+            => Post("/api/monetization/unlock-pass-book", new { player_id = playerId, book_id = bookId, client_request_id = NewClientRequestId("pass", playerId, bookId) }, onOk, onError);
 
         public IEnumerator ClaimTravelPass(ulong playerId, int tier, bool deluxe, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/claim-pass", new { player_id = playerId, tier, deluxe }, onOk, onError);
@@ -621,13 +637,19 @@ namespace BuyuClient.Net
             => Post("/api/monetization/claim-pass", new { player_id = playerId, book_id = bookId, tier, deluxe }, onOk, onError);
 
         public IEnumerator BuyLightCard(ulong playerId, string planId, Action<MetaProfileResponse> onOk, Action<string> onError)
-            => Post("/api/monetization/buy-light-card", new { player_id = playerId, plan_id = planId }, onOk, onError);
+            => Post("/api/monetization/buy-light-card", new { player_id = playerId, plan_id = planId, client_request_id = NewClientRequestId("lc", playerId, planId) }, onOk, onError);
 
         public IEnumerator BuyChoiceBox(ulong playerId, string boxId, int chosenIndex, Action<MetaProfileResponse> onOk, Action<string> onError)
-            => Post("/api/monetization/buy-choice-box", new { player_id = playerId, box_id = boxId, chosen_index = chosenIndex }, onOk, onError);
+            => Post("/api/monetization/buy-choice-box", new { player_id = playerId, box_id = boxId, chosen_index = chosenIndex, client_request_id = NewClientRequestId("cb", playerId, $"{boxId}_{chosenIndex}") }, onOk, onError);
 
         public IEnumerator TriggerTableCelebration(ulong playerId, ulong roomId, string celebrationId, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/table-celebrate", new { player_id = playerId, room_id = roomId, celebration_id = celebrationId }, onOk, onError);
+
+        public IEnumerator SetRoomSharedTheme(ulong playerId, ulong roomId, string themeId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/fishing/room-theme", new { player_id = playerId, room_id = roomId, theme_id = themeId ?? string.Empty }, onOk, onError);
+
+        public IEnumerator ClaimCodexMilestone(ulong playerId, int targetSpecies, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/encyclopedia/milestone", new { player_id = playerId, target_species = targetSpecies }, onOk, onError);
 
         public IEnumerator ClaimVoluntaryAdReward(ulong playerId, string placement, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/voluntary-ad-reward", new { player_id = playerId, placement = placement ?? "harbor_bonus" }, onOk, onError);
@@ -636,7 +658,10 @@ namespace BuyuClient.Net
             => Post("/api/monetization/voluntary-ad-reward", new { player_id = playerId, placement = placement ?? "harbor_bonus", target_id = targetId ?? string.Empty }, onOk, onError);
 
         public IEnumerator UnlockEntitlement(ulong playerId, string entitlementId, string platformChannel, Action<MetaProfileResponse> onOk, Action<string> onError)
-            => Post("/api/monetization/unlock-entitlement", new { player_id = playerId, entitlement_id = entitlementId, platform_channel = platformChannel }, onOk, onError);
+            => Post("/api/monetization/unlock-entitlement", new { player_id = playerId, entitlement_id = entitlementId, platform_channel = platformChannel, client_request_id = NewClientRequestId("ent", playerId, entitlementId) }, onOk, onError);
+
+        private static string NewClientRequestId(string prefix, ulong playerId, string target)
+            => $"{prefix}_{playerId}_{target}_{Guid.NewGuid():N}";
 
         public IEnumerator EquipSeaSeal(ulong playerId, uint sealId, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/player/sea-seal", new { player_id = playerId, seal_id = sealId }, onOk, onError);
@@ -793,6 +818,12 @@ namespace BuyuClient.Net
                     new() { id = "travel_pass_deluxe", tier_scope = "all_platform", title = "永不过期 · 游历手记第 1 卷典藏轨", description = "一次解锁永久有效、绝不赛季清零逼肝！随时上线打几把即可逐步领满外观。", price_display = "¥12 永不过期", icon_id = "icons/monetization-v1/travel-pass-emblem", never_expires = true },
                     new() { id = "dlc_spring_palace_pack", tier_scope = "pc_console_dlc", title = "新春招财海宴扩展包 (PC/主机 DLC)", description = "买断端内容 DLC：立即解锁全桌共享春节主题 + 招财头像框 + 180 灵玉（0 数值加成）。", price_display = "¥15 内容 DLC", icon_id = "ui/spring-festival-v1/harbor-festive-garland", never_expires = true, grant_bonus_jade = 180, shares_for_table = true },
                     new() { id = "dlc_host_party_pack", tier_scope = "pc_console_dlc", title = "东海开黑支持者典藏包 · 一人买断全桌同游 (Steam/PC DLC)", description = "房主拥有即可带 3 位免费好友共享「东海龙宫盛宴」主题，并赠金箍棒大招皮肤 + 斩龙横幅 + 240 灵玉（0 数值）。", price_display = "¥28 支持者 DLC", icon_id = "scenes/scene-palace", never_expires = true, grant_bonus_jade = 240, shares_for_table = true },
+                },
+                codex_milestones = new List<CodexMilestoneSpecDto>
+                {
+                    new() { target_species = 12, title = "图鉴 12 种 · 灵海博物客", description = "发现 12 种灵鱼免费领永久称号「灵海博物客」（0 数值）", cosmetic_id = "cos_title_fish_scholar", icon_id = "icons/book", reward_coins = 6000, reward_shells = 15 },
+                    new() { target_species = 24, title = "图鉴 24 种 · 珊瑚御海框", description = "发现 24 种灵鱼免费领永久头像框「珊瑚御海框」（0 数值）", cosmetic_id = "cos_frame_coral_collector", icon_id = "icons/pearl", reward_coins = 15000, reward_shells = 30 },
+                    new() { target_species = 36, title = "全图鉴 36 种 · 四海图鉴宗师", description = "集齐 36 种灵鱼免费领永久称号「四海图鉴宗师」（0 数值）", cosmetic_id = "cos_title_sea_encyclopedia", icon_id = "icons/achievement", reward_coins = 36000, reward_shells = 60 },
                 },
                 voluntary_ad_daily_cap = 5,
                 voluntary_ad_weekly_cap = 35,

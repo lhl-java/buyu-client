@@ -35,11 +35,54 @@ mergeInto(LibraryManager.library, {
         host.shareAppMessage({ title: title, query: query });
         return 1;
       }
+      var shareText = title;
+      if (query && typeof location !== "undefined" && location.origin && location.pathname) {
+        shareText = title + " " + location.origin + location.pathname + "?" + query;
+      }
       if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(title);
+        navigator.clipboard.writeText(shareText);
       }
     } catch (e) {}
     return 0;
+  },
+
+  BuyuPlatform_GetLaunchRoomId: function () {
+    var rid = "";
+    try {
+      var g = (typeof globalThis !== "undefined") ? globalThis : window;
+      if (g && g.__BUYU_PENDING_ROOM_ID) {
+        rid = String(g.__BUYU_PENDING_ROOM_ID);
+        g.__BUYU_PENDING_ROOM_ID = "";
+      }
+      if (!rid) {
+        var mini = (typeof wx !== "undefined" && wx.getLaunchOptionsSync) ? wx :
+                   (typeof tt !== "undefined" && tt.getLaunchOptionsSync) ? tt :
+                   (typeof ks !== "undefined" && ks.getLaunchOptionsSync) ? ks :
+                   (typeof qq !== "undefined" && qq.getLaunchOptionsSync) ? qq : null;
+        if (mini) {
+          var opt = mini.getLaunchOptionsSync();
+          if (opt && opt.query) {
+            rid = String(opt.query.room_id || opt.query.room || "");
+          }
+          if (mini.onShow && g && !g.__BUYU_ONSHOW_BOUND) {
+            g.__BUYU_ONSHOW_BOUND = true;
+            mini.onShow(function (res) {
+              if (res && res.query && (res.query.room_id || res.query.room)) {
+                g.__BUYU_PENDING_ROOM_ID = String(res.query.room_id || res.query.room);
+              }
+            });
+          }
+        }
+      }
+      if (!rid && typeof location !== "undefined" && location.search) {
+        var params = new URLSearchParams(location.search);
+        rid = params.get("room_id") || params.get("room") || "";
+      }
+    } catch (e) {}
+    var len = lengthBytesUTF8(rid) + 1;
+    var buf = _malloc(len);
+    stringToUTF8(rid, buf, len);
+    return buf;
   },
 
   BuyuPlatform_Vibrate: function (strong) {

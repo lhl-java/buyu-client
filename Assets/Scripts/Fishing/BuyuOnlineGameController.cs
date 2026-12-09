@@ -113,6 +113,12 @@ namespace BuyuClient.Fishing
         private BuyuFactionBondBadge _factionBondBadge;
         private BuyuFishingRaceBar _fishingRaceBar;
         private BuyuTournamentHudBar _tournamentHudBar;
+        private BuyuRotationHudBar _rotationHudBar;
+        private BuyuCloneVoteModal _cloneVoteModal;
+        private FishingRotationState _activeRotationState;
+        private ulong _cloneVotePromptedRoomId;
+        private ulong _cloneVotedRoomId;
+        private bool _inPrivateRoom;
         private GameObject _fireSwordBtnGo;
         private GameObject _onboardRibbonGo;
         private Text _onboardRibbonLabel;
@@ -293,6 +299,8 @@ namespace BuyuClient.Fishing
             {
                 GetRotationCatalog = () => _rotationCatalog,
                 EnterRotationModeOnline = rotMode => EnterSeaOnline(_currentSea, 0, rotMode),
+                CreatePrivateRoomOnline = (sea, allowBots) => EnterSeaOnline(sea, 0, 0, privateRoom: true, allowBots: allowBots),
+                ApplyOfflineTableTheme = themeId => ApplySharedRoomTheme(themeId, devDisplayName),
                 GetActiveRoomId = () => _activeRoomId,
                 TriggerOfflineCelebration = PlayOfflineCelebrationSpectacle,
             };
@@ -313,7 +321,22 @@ namespace BuyuClient.Fishing
                     if (resp.rotation != null) _rotationCatalog = resp.rotation;
                     ApplyProfileDto(resp.profile);
                 }
-            }, _ => { }));
+                TryJoinPendingInviteRoom();
+            }, _ => TryJoinPendingInviteRoom()));
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (hasFocus && _ready && !_inTable)
+                TryJoinPendingInviteRoom();
+        }
+
+        private void TryJoinPendingInviteRoom()
+        {
+            ulong inviteRoomId = PlatformServiceRegistry.Active.ConsumePendingInviteRoomId();
+            if (inviteRoomId == 0) return;
+            SetStatus($"检测到好友开黑邀请 · 正在一键直达房间 #{inviteRoomId} ...");
+            EnterSeaOnline(DomainSeaZone.ShallowShores, inviteRoomId);
         }
 
         private void ApplyProfileDto(PlayerProfileDto p)
@@ -1090,6 +1113,9 @@ namespace BuyuClient.Fishing
             // Tournament-v1: Top-center live Fair Multi-Round Elimination Bracket HUD
             _tournamentHudBar = BuyuTournamentHudBar.Create(hudSafeRt, _catalog);
 
+            // Rotation-v4: Top-center live Weekly Rotation HUD strip (Clone Frenzy / Polarity Tide / Koi Escort / Faction Leyline)
+            _rotationHudBar = BuyuRotationHudBar.Create(hudSafeRt, _catalog, OpenCloneVoteModal);
+
             // Spring-festival-v1 + Multiplayer-v3: Dedicated normal/pressed Guanhai Xianjian launch button!
             var swordBtnGo = new GameObject("FireGuanhaiSwordBtn", typeof(RectTransform), typeof(Image), typeof(Button));
             swordBtnGo.transform.SetParent(hudSafeRt, false);
@@ -1149,6 +1175,30 @@ namespace BuyuClient.Fishing
             _tableStatusLabel.rectTransform.anchorMax = new Vector2(0.94f, 0.92f);
             _tableStatusLabel.rectTransform.offsetMin = _tableStatusLabel.rectTransform.offsetMax = Vector2.zero;
             _tableStatusPillGo.SetActive(false);
+
+            // Right-margin Live Shared Theme Switcher button (for Theme / Light Card / Steam DLC hosts)
+            var thmGo = new GameObject("TableThemeSwitchBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+            thmGo.transform.SetParent(hudSafeRt, false);
+            var thmBg = thmGo.GetComponent<Image>();
+            thmBg.sprite = _catalog.LoadSprite("ui/hud/slot-normal");
+            thmBg.rectTransform.anchorMin = thmBg.rectTransform.anchorMax = new Vector2(1f, 0.855f);
+            thmBg.rectTransform.anchoredPosition = new Vector2(-46f, 0f);
+            thmBg.rectTransform.sizeDelta = new Vector2(68f, 68f);
+            var thmIc = CreateImage(thmBg.rectTransform, "Icon");
+            thmIc.sprite = _catalog.LoadSprite("icons/cannon-skin");
+            thmIc.preserveAspect = true;
+            thmIc.rectTransform.anchorMin = thmIc.rectTransform.anchorMax = new Vector2(0.5f, 0.58f);
+            thmIc.rectTransform.sizeDelta = new Vector2(44f, 44f);
+            var thmPill = CreateImage(thmBg.rectTransform, "LabelPill");
+            thmPill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+            BuyuUiToolkit.ApplySlicedHeightScale(thmPill, 22f);
+            thmPill.rectTransform.anchorMin = thmPill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            thmPill.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+            thmPill.rectTransform.sizeDelta = new Vector2(68f, 22f);
+            var thmLbl = BuyuUiToolkit.CreateText(thmPill.rectTransform, "Label", _catalog.DisplayFont, "换主题", 12, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 9);
+            BuyuUiToolkit.AddTextShadow(thmLbl, 0.85f);
+            BuyuUiToolkit.StretchFull(thmLbl.rectTransform);
+            thmGo.GetComponent<Button>().onClick.AddListener(() => _panels.OpenTableThemeSwitcherModal(_offlineMode ? 0UL : _activeRoomId));
 
             // Right-margin Social Celebration ("放烟花请客") button tucked cleanly above the Emote Rail
             var celGo = new GameObject("TableCelebrateBtn", typeof(RectTransform), typeof(Image), typeof(Button));
@@ -1452,9 +1502,9 @@ namespace BuyuClient.Fishing
             }, _ => { }));
         }
 
-        public void EnterSeaOnline(DomainSeaZone sea, ulong preferredRoomId = 0, uint rotationMode = 0)
+        public void EnterSeaOnline(DomainSeaZone sea, ulong preferredRoomId = 0, uint rotationMode = 0, bool privateRoom = false, bool allowBots = true)
         {
-            StartCoroutine(EnsureSeaArtPreloaded(() => EnterSeaOnlineCore(sea, preferredRoomId, rotationMode)));
+            StartCoroutine(EnsureSeaArtPreloaded(() => EnterSeaOnlineCore(sea, preferredRoomId, rotationMode, privateRoom, allowBots)));
         }
 
         public void EnterTournamentOnline(string cupId)
@@ -1518,12 +1568,15 @@ namespace BuyuClient.Fishing
             }));
         }
 
-        private void EnterSeaOnlineCore(DomainSeaZone sea, ulong preferredRoomId, uint rotationMode = 0)
+        private void EnterSeaOnlineCore(DomainSeaZone sea, ulong preferredRoomId, uint rotationMode = 0, bool privateRoom = false, bool allowBots = true)
         {
             _inTournament = false;
+            _inPrivateRoom = privateRoom;
             _currentSea = sea;
             _offlineMode = false;
-            SetStatus($"正在向独立捕鱼战斗服申请进入 {_catalog.GetSeaSpec(sea).Title} ...");
+            SetStatus(privateRoom
+                ? $"正在创建好友私密桌（{_catalog.GetSeaSpec(sea).Title}）..."
+                : $"正在向独立捕鱼战斗服申请进入 {_catalog.GetSeaSpec(sea).Title} ...");
 
             var req = new JoinSeaHttpRequest
             {
@@ -1533,6 +1586,8 @@ namespace BuyuClient.Fishing
                 sea_zone = (uint)sea,
                 preferred_room_id = preferredRoomId,
                 rotation_mode = rotationMode,
+                private_room = privateRoom,
+                allow_bots = allowBots,
             };
 
             StartCoroutine(_session.Gateway.JoinSea(req, resp =>
@@ -1543,6 +1598,9 @@ namespace BuyuClient.Fishing
                     return;
                 }
 
+                var resolvedSea = (DomainSeaZone)Math.Max(1u, resp.sea_zone);
+                _currentSea = resolvedSea;
+                _inPrivateRoom = resp.is_private;
                 var kind = GetActiveTransportKind();
                 int port = (int)(kind == TransportKind.WebSocket ? resp.battle_ws_port : resp.battle_tcp_port);
                 var endpoint = new TransportEndpoint(kind, resp.battle_host, port, "/ws", resp.battle_ws_tls);
@@ -1566,8 +1624,10 @@ namespace BuyuClient.Fishing
 
                 _activeRoomId = resp.room_id;
                 _localSeatIndex = resp.seat_index;
-                OpenTableBackdrop(sea);
-                SetStatus($"已分配房间 #{resp.room_id} 座位 {resp.seat_index + 1}，正在直连 {endpoint} ...");
+                OpenTableBackdrop(resolvedSea);
+                SetStatus(resp.is_private
+                    ? $"已创建好友私密桌 #{resp.room_id}（座位 {resp.seat_index + 1}）· 点空位或右侧「换主题」可复制一键直达链接邀好友！"
+                    : $"已分配房间 #{resp.room_id} 座位 {resp.seat_index + 1}，正在直连 {endpoint} ...");
                 _session.FishingLink.ConnectToRoom(assignment, verifyReq.ToByteArray());
             },
             err => SetStatus($"连接捕鱼战斗服失败 ({err})；请先启动 buyu-fishing-server，或点击“离线预览渔场”")));
@@ -1616,7 +1676,9 @@ namespace BuyuClient.Fishing
             if (_tableSeaTitleLabel != null)
                 _tableSeaTitleLabel.text = spec.Title;
             if (_roomBadgeLabel != null)
-                _roomBadgeLabel.text = _offlineMode ? $"离线试玩 · {spec.MinBet}-{spec.MaxBet}倍" : $"房间 #{_activeRoomId} · {spec.MinBet}-{spec.MaxBet}倍";
+                _roomBadgeLabel.text = _offlineMode
+                    ? $"离线试玩 · {spec.MinBet}-{spec.MaxBet}倍"
+                    : (_inPrivateRoom ? $"私密桌 #{_activeRoomId} · {spec.MinBet}-{spec.MaxBet}倍" : $"房间 #{_activeRoomId} · {spec.MinBet}-{spec.MaxBet}倍");
             RefreshLobbyHud();
             RefreshCannonHud();
         }
@@ -1725,6 +1787,14 @@ namespace BuyuClient.Fishing
                         PlayCelebrationVisuals(em.DisplayName, em.Text);
                         break;
                     }
+                    if (!string.IsNullOrEmpty(em.EmoteId) && em.EmoteId.StartsWith("theme:", StringComparison.Ordinal))
+                    {
+                        string themeId = em.EmoteId.Substring("theme:".Length);
+                        ApplySharedRoomTheme(themeId, em.DisplayName);
+                        string label = themeId == "cos_room_dragon_palace_feast" ? "东海龙宫盛宴" : (themeId == "cos_room_spring_banquet" ? "新春聚宝海宴" : "默认海景");
+                        SetStatus($"★ {em.DisplayName} 已为全桌切换共享主题：【{label}】！");
+                        break;
+                    }
                     Vector2 pos = em.SeatIndex < 4
                         ? _seatRigs[em.SeatIndex].GetTurretStagePosition(_stageRect) + new Vector2(0f, em.SeatIndex >= 2 ? -115f : 115f)
                         : Vector2.zero;
@@ -1738,8 +1808,7 @@ namespace BuyuClient.Fishing
                 case "FishingRotationBroadcast":
                 {
                     var rotBc = FishingRotationBroadcast.Parser.ParseFrom(frame.Payload);
-                    if (rotBc.Rotation != null && !string.IsNullOrEmpty(rotBc.Rotation.SummaryText))
-                        SetStatus($"【本周奇趣】{rotBc.Rotation.SummaryText}");
+                    ApplyRotationState(rotBc.Rotation, isSnapshot: false);
                     break;
                 }
                 case "fishing.FishingBountyNotify":
@@ -1901,8 +1970,7 @@ namespace BuyuClient.Fishing
             UpdateBountyBanner(snap.ActiveBounty);
             ApplyFactionBond(snap.ActiveBond, newlyActivated: false);
             ApplySharedRoomTheme(snap.SharedRoomThemeId, snap.SharedRoomThemeOwner);
-            if (snap.ActiveRotation != null && !string.IsNullOrEmpty(snap.ActiveRotation.SummaryText))
-                SetStatus($"【{snap.ActiveRotation.TideTitle}】{snap.ActiveRotation.SummaryText}");
+            ApplyRotationState(snap.ActiveRotation, isSnapshot: true);
             InitFirst60sOnboardingIfNeeded();
             if (snap.ActiveRace != null && snap.ActiveRace.Active)
                 ApplyRaceState(snap.ActiveRace, finished: false);
@@ -2339,6 +2407,8 @@ namespace BuyuClient.Fishing
             for (int i = 0; i < 4; i++) _seatRigs[i].TickVisual(nowMs);
             _fishingRaceBar?.TickCountdown(nowMs);
             _tournamentHudBar?.TickCountdown(nowMs);
+            _rotationHudBar?.TickCountdown(nowMs);
+            _cloneVoteModal?.TickCountdown(nowMs);
 
             if (_bossShareBtnTimer > 0f)
             {
@@ -2694,6 +2764,7 @@ namespace BuyuClient.Fishing
             if (race == null || finished || !race.Active)
             {
                 _fishingRaceBar?.ApplyRaceState(null, NowServerMs);
+                _rotationHudBar?.SetDockedBelowOtherBar(false);
                 for (int i = 0; i < 4; i++) _seatRigs[i].SetRaceLeader(false);
                 if (finished && race != null && race.WinnerPlayerId != 0)
                 {
@@ -2707,6 +2778,7 @@ namespace BuyuClient.Fishing
             }
 
             _fishingRaceBar?.ApplyRaceState(race, NowServerMs);
+            _rotationHudBar?.SetDockedBelowOtherBar(true);
             for (int i = 0; i < 4; i++)
             {
                 bool isLeader = race.LeaderSeatIndex == i && i < race.Scores.Count && race.Scores[i] > 0;
@@ -3115,6 +3187,13 @@ namespace BuyuClient.Fishing
             if (_fireSwordBtnGo != null) _fireSwordBtnGo.SetActive(false);
             _factionBondBadge?.ApplyBond(null);
             _fishingRaceBar?.ApplyRaceState(null, 0);
+            _rotationHudBar?.Hide();
+            _activeRotationState = null;
+            if (_cloneVoteModal != null)
+            {
+                Destroy(_cloneVoteModal.gameObject);
+                _cloneVoteModal = null;
+            }
             for (int i = 0; i < 4; i++)
             {
                 if (_seatRigs[i] != null)
@@ -3262,6 +3341,77 @@ namespace BuyuClient.Fishing
             string s3 = _onboardCatchDone ? "[✓]爆金斩鱼" : "[3]捕鱼爆金/拾贯海仙剑清屏";
             _onboardRibbonLabel.text = $"新手60秒破冰（0氪公平·绝无逼充）：{s1}  →  {s2}  →  {s3}";
             _onboardRibbonGo.SetActive(true);
+        }
+
+        private void ApplyRotationState(FishingRotationState rot, bool isSnapshot)
+        {
+            bool wasVoting = _activeRotationState != null && _activeRotationState.CloneVoting;
+            _activeRotationState = rot;
+            if (rot == null)
+            {
+                _rotationHudBar?.Hide();
+                return;
+            }
+            _rotationHudBar?.ApplyState(rot, NowServerMs);
+
+            if (!string.IsNullOrEmpty(rot.SummaryText))
+            {
+                string prefix = rot.Mode != RotationMode.None ? $"【{rot.ModeTitle}】" : $"【{rot.TideTitle}】";
+                SetStatus($"{prefix}{rot.SummaryText}");
+            }
+
+            if (rot.Mode == RotationMode.CloneFrenzy && rot.CloneVoting)
+            {
+                if (_activeRoomId > 0 && _cloneVotePromptedRoomId != _activeRoomId && _cloneVotedRoomId != _activeRoomId)
+                {
+                    _cloneVotePromptedRoomId = _activeRoomId;
+                    OpenCloneVoteModal();
+                }
+            }
+            else if (wasVoting && !rot.CloneVoting)
+            {
+                if (_cloneVoteModal != null)
+                {
+                    Destroy(_cloneVoteModal.gameObject);
+                    _cloneVoteModal = null;
+                }
+                _audio?.PlayJackpot();
+                SpawnPopup(new Vector2(0f, 120f), $"★ {rot.SummaryText} ★", BuyuUiToolkit.WarmGold, 26);
+            }
+            else if (!isSnapshot && rot.Mode == RotationMode.PolarityTide)
+            {
+                SpawnPopup(new Vector2(0f, 110f), rot.ActivePolarity == 2 ? "☽ 阴潮开启：大鱼/Boss 2×！" : "☀ 阳潮开启：小鱼群 2×！", BuyuUiToolkit.WarmGold, 25);
+            }
+        }
+
+        private void OpenCloneVoteModal()
+        {
+            if (_activeRotationState == null || _activeRotationState.Mode != RotationMode.CloneFrenzy || !_activeRotationState.CloneVoting)
+            {
+                SetStatus("当前不在万炮同源 10 秒暗投阶段");
+                return;
+            }
+            if (_cloneVoteModal != null)
+            {
+                Destroy(_cloneVoteModal.gameObject);
+                _cloneVoteModal = null;
+            }
+            _cloneVoteModal = BuyuCloneVoteModal.Show(
+                _overlayRoot, _catalog,
+                _activeRotationState.CloneVoteEndsMs > 0 ? _activeRotationState.CloneVoteEndsMs : NowServerMs + 10000UL,
+                _localCannonId,
+                onSubmitVote: (cannonId, skill) =>
+                {
+                    _cloneVoteModal = null;
+                    _cloneVotedRoomId = _activeRoomId;
+                    if (_session.FishingLink.State == FishingLinkState.Verified)
+                    {
+                        var req = new FishingCloneVoteRequest { CannonId = cannonId, Skill = skill };
+                        _session.FishingLink.SendRoomMessage(FishingCloneVoteRequest.Descriptor.FullName, req.ToByteArray());
+                        SetStatus("已提交万炮同源暗投！等待同桌道友或倒计时结束即刻全桌镜像生效...");
+                    }
+                },
+                onDismiss: () => _cloneVoteModal = null);
         }
 
 #if UNITY_EDITOR

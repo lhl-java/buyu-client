@@ -49,6 +49,8 @@ namespace BuyuClient.Net
         public uint sea_zone;
         public ulong preferred_room_id;
         public uint rotation_mode;
+        public bool private_room;
+        public bool allow_bots = true;
     }
 
     [Serializable]
@@ -59,6 +61,9 @@ namespace BuyuClient.Net
         public ulong room_id;
         public uint sea_zone;
         public uint seat_index;
+        public bool is_private;
+        public bool is_host;
+        public bool allow_bots;
         public string battle_host;
         public uint battle_tcp_port;
         public uint battle_ws_port;

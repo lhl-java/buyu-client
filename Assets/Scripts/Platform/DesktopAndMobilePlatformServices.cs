@@ -66,6 +66,16 @@ namespace BuyuClient.Platform
                 : "已复制联机邀请口令到剪贴板！");
         }
 
+        private bool _consumedLaunchInvite;
+        public ulong ConsumePendingInviteRoomId()
+        {
+            if (_consumedLaunchInvite) return 0UL;
+            _consumedLaunchInvite = true;
+            ulong fromUrl = PlatformInviteQueryParser.ParseRoomIdFromUrl(Application.absoluteURL);
+            if (fromUrl > 0) return fromUrl;
+            return PlatformInviteQueryParser.ParseRoomIdFromCommandLine();
+        }
+
         public void ReportAchievement(string achievementId)
         {
             if (string.IsNullOrEmpty(achievementId)) return;
@@ -164,6 +174,14 @@ namespace BuyuClient.Platform
                 : "已复制好友邀请口令！");
         }
 
+        private bool _consumedLaunchInvite;
+        public ulong ConsumePendingInviteRoomId()
+        {
+            if (_consumedLaunchInvite) return 0UL;
+            _consumedLaunchInvite = true;
+            return PlatformInviteQueryParser.ParseRoomIdFromUrl(Application.absoluteURL);
+        }
+
         public void ReportAchievement(string achievementId)
         {
             if (string.IsNullOrEmpty(achievementId)) return;
@@ -248,6 +266,8 @@ namespace BuyuClient.Platform
         public void TriggerFriendInvite(ulong roomId, string seaTitle, Action<string> onFeedback)
             => onFeedback?.Invoke(roomId > 0 ? $"主机好友同桌房间号：#{roomId}" : "主机联机大厅就绪");
 
+        public ulong ConsumePendingInviteRoomId() => 0UL;
+
         public void ReportAchievement(string achievementId) { }
         public void SaveCloudPayload(string key, string json) { }
         public string LoadCloudPayload(string key) => string.Empty;
@@ -262,6 +282,54 @@ namespace BuyuClient.Platform
         public void RequestEntitlementPurchase(string entitlementId, Action<bool, string> onCompleted)
         {
             onCompleted?.Invoke(true, $"主机商店已核验 DLC 权益「{entitlementId}」");
+        }
+    }
+
+    internal static class PlatformInviteQueryParser
+    {
+        public static ulong ParseRoomIdFromUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return 0UL;
+            int q = url.IndexOf('?');
+            if (q < 0 || q + 1 >= url.Length) return 0UL;
+            string query = url.Substring(q + 1);
+            int hash = query.IndexOf('#');
+            if (hash >= 0) query = query.Substring(0, hash);
+            foreach (string part in query.Split('&'))
+            {
+                int eq = part.IndexOf('=');
+                if (eq <= 0) continue;
+                string key = part.Substring(0, eq).Trim().ToLowerInvariant();
+                if (key == "room" || key == "room_id")
+                {
+                    string val = Uri.UnescapeDataString(part.Substring(eq + 1).Trim());
+                    if (ulong.TryParse(val, out ulong rid) && rid > 0) return rid;
+                }
+            }
+            return 0UL;
+        }
+
+        public static ulong ParseRoomIdFromCommandLine()
+        {
+            try
+            {
+                string[] args = Environment.GetCommandLineArgs();
+                for (int i = 0; i < args.Length; i++)
+                {
+                    string a = args[i] ?? string.Empty;
+                    if ((a == "-room" || a == "--room" || a == "-room_id") && i + 1 < args.Length)
+                    {
+                        if (ulong.TryParse(args[i + 1].Trim(), out ulong rid) && rid > 0) return rid;
+                    }
+                    else if (a.StartsWith("-room=", StringComparison.OrdinalIgnoreCase) || a.StartsWith("--room=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string val = a.Substring(a.IndexOf('=') + 1).Trim();
+                        if (ulong.TryParse(val, out ulong rid) && rid > 0) return rid;
+                    }
+                }
+            }
+            catch { }
+            return 0UL;
         }
     }
 }

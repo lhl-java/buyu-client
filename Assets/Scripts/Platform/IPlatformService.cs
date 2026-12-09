@@ -120,6 +120,7 @@ namespace BuyuClient.Platform
         void Initialize();
         PlatformAccountHint GetAccountHint(ulong fallbackPlayerId, string fallbackName);
         void TriggerFriendInvite(ulong roomId, string seaTitle, Action<string> onFeedback);
+        ulong ConsumePendingInviteRoomId();
         void ReportAchievement(string achievementId);
         void SaveCloudPayload(string key, string json);
         string LoadCloudPayload(string key);

@@ -17,6 +17,7 @@ namespace BuyuClient.Platform
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern string BuyuPlatform_DetectChannel();
         [DllImport("__Internal")] private static extern int BuyuPlatform_ShareRoom(string title, string query);
+        [DllImport("__Internal")] private static extern string BuyuPlatform_GetLaunchRoomId();
         [DllImport("__Internal")] private static extern void BuyuPlatform_Vibrate(int strong);
         [DllImport("__Internal")] private static extern int BuyuPlatform_ShowVoluntaryRewardedAd(string placement);
 #endif
@@ -97,7 +98,23 @@ namespace BuyuClient.Platform
                 return;
             }
 #endif
-            onFeedback?.Invoke(title);
+            onFeedback?.Invoke(roomId > 0
+                ? $"已复制房间 #{roomId} 一键直达邀请链接（?room_id={roomId}），好友点击即可直接同桌！"
+                : title);
+        }
+
+        public ulong ConsumePendingInviteRoomId()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try
+            {
+                string raw = BuyuPlatform_GetLaunchRoomId();
+                if (!string.IsNullOrWhiteSpace(raw) && ulong.TryParse(raw.Trim(), out ulong rid) && rid > 0)
+                    return rid;
+            }
+            catch { }
+#endif
+            return PlatformInviteQueryParser.ParseRoomIdFromUrl(Application.absoluteURL);
         }
 
         public void ReportAchievement(string achievementId) { }

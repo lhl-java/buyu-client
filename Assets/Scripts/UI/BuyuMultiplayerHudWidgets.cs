@@ -1224,4 +1224,349 @@ namespace BuyuClient.UI
                 }, 0.78f);
         }
     }
+
+    /// <summary>
+    /// Rotation-v4: Live top-center HUD strip visualizing all 4 Weekly Rotation modes:
+    ///   - Clone Frenzy (10s secret vote countdown + open vote picker button / winning cannon+skill banner)
+    ///   - Polarity Tide (30s Yang/Yin 2x multiplier flip countdown + progress fill)
+    ///   - Koi Escort (live Gold Koi HP bar + 1..3 wave tracker + next wave countdown)
+    ///   - Faction Leyline (Three Kingdoms / Liangshan / Journey West tug-of-war scores + bar)
+    /// </summary>
+    public sealed class BuyuRotationHudBar : MonoBehaviour
+    {
+        private RectTransform _rootRt;
+        private Image _iconImg;
+        private Text _modeTitleLabel;
+        private Text _detailLabel;
+        private Text _timerLabel;
+        private Image _progressBg;
+        private Image _progressFill;
+        private GameObject _voteBtnGo;
+        private BuyuArtCatalog _catalog;
+
+        private BuyuClient.Proto.Fishing.RotationMode _mode;
+        private bool _cloneVoting;
+        private uint _activePolarity;
+        private ulong _nextPhaseAtMs;
+        private bool _active;
+
+        public static BuyuRotationHudBar Create(Transform parent, BuyuArtCatalog catalog, Action onOpenCloneVote)
+        {
+            var go = new GameObject("RotationV4HudBar", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var bg = go.GetComponent<Image>();
+            bg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
+            BuyuUiToolkit.ApplySlicedHeightScale(bg, 74f);
+            bg.raycastTarget = false;
+            var rt = bg.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -180f);
+            rt.sizeDelta = new Vector2(820f, 74f);
+
+            var ic = BuyuUiToolkit.CreateImage(rt, "ModeIcon", catalog.LoadSprite("icons/cannon-skin"));
+            ic.preserveAspect = true;
+            ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            ic.rectTransform.anchoredPosition = new Vector2(56f, 0f);
+            ic.rectTransform.sizeDelta = new Vector2(46f, 46f);
+
+            var titleLbl = BuyuUiToolkit.CreateText(rt, "ModeTitle", catalog.DisplayFont, "周轮换奇趣", 17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
+            titleLbl.rectTransform.anchorMin = new Vector2(0f, 0.52f);
+            titleLbl.rectTransform.anchorMax = new Vector2(0.76f, 0.92f);
+            titleLbl.rectTransform.offsetMin = new Vector2(92f, 0f);
+            titleLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var detailLbl = BuyuUiToolkit.CreateText(rt, "ModeDetail", catalog.PrimaryFont, "", 14, BuyuUiToolkit.MutedInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 10);
+            detailLbl.rectTransform.anchorMin = new Vector2(0f, 0.24f);
+            detailLbl.rectTransform.anchorMax = new Vector2(0.76f, 0.54f);
+            detailLbl.rectTransform.offsetMin = new Vector2(92f, 0f);
+            detailLbl.rectTransform.offsetMax = Vector2.zero;
+
+            // Slim bottom progress strip (for Koi Escort HP, Polarity countdown, Faction leader ratio)
+            var pBgGo = new GameObject("ProgressTrack", typeof(RectTransform), typeof(Image));
+            pBgGo.transform.SetParent(rt, false);
+            var pBg = pBgGo.GetComponent<Image>();
+            pBg.color = new Color(0.14f, 0.20f, 0.20f, 0.24f);
+            pBg.raycastTarget = false;
+            pBg.rectTransform.anchorMin = new Vector2(0.115f, 0.09f);
+            pBg.rectTransform.anchorMax = new Vector2(0.76f, 0.20f);
+            pBg.rectTransform.offsetMin = pBg.rectTransform.offsetMax = Vector2.zero;
+
+            var pFillGo = new GameObject("ProgressFill", typeof(RectTransform), typeof(Image));
+            pFillGo.transform.SetParent(pBg.rectTransform, false);
+            var pFill = pFillGo.GetComponent<Image>();
+            pFill.sprite = catalog.LoadSprite("ui/hud/progress-fill");
+            pFill.type = Image.Type.Filled;
+            pFill.fillMethod = Image.FillMethod.Horizontal;
+            pFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            pFill.fillAmount = 1f;
+            pFill.raycastTarget = false;
+            BuyuUiToolkit.StretchFull(pFill.rectTransform);
+
+            var timerLbl = BuyuUiToolkit.CreateText(rt, "Timer", catalog.DisplayFont, "", 19, BuyuUiToolkit.InkAmber, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 12);
+            timerLbl.rectTransform.anchorMin = new Vector2(0.78f, 0.14f);
+            timerLbl.rectTransform.anchorMax = new Vector2(0.95f, 0.86f);
+            timerLbl.rectTransform.offsetMin = timerLbl.rectTransform.offsetMax = Vector2.zero;
+
+            var voteBtn = BuyuUiToolkit.CreateRegisteredButton(rt, catalog, "primary", "暗投选炮",
+                new Vector2(0.865f, 0.5f), Vector2.zero, () => onOpenCloneVote?.Invoke(), 0.48f);
+            voteBtn.gameObject.SetActive(false);
+
+            var comp = go.AddComponent<BuyuRotationHudBar>();
+            comp._rootRt = rt;
+            comp._catalog = catalog;
+            comp._iconImg = ic;
+            comp._modeTitleLabel = titleLbl;
+            comp._detailLabel = detailLbl;
+            comp._timerLabel = timerLbl;
+            comp._progressBg = pBg;
+            comp._progressFill = pFill;
+            comp._voteBtnGo = voteBtn.gameObject;
+
+            go.SetActive(false);
+            return comp;
+        }
+
+        public void SetDockedBelowOtherBar(bool belowOtherBar)
+        {
+            if (_rootRt != null)
+                _rootRt.anchoredPosition = new Vector2(0f, belowOtherBar ? -264f : -180f);
+        }
+
+        public void ApplyState(BuyuClient.Proto.Fishing.FishingRotationState rot, ulong serverNowMs)
+        {
+            if (rot == null || rot.Mode == BuyuClient.Proto.Fishing.RotationMode.None)
+            {
+                _active = false;
+                gameObject.SetActive(false);
+                return;
+            }
+            _active = true;
+            _mode = rot.Mode;
+            _cloneVoting = rot.CloneVoting;
+            _activePolarity = rot.ActivePolarity;
+            _nextPhaseAtMs = rot.NextPhaseAtMs > 0 ? rot.NextPhaseAtMs : rot.CloneVoteEndsMs;
+            gameObject.SetActive(true);
+
+            string iconId = rot.Mode switch
+            {
+                BuyuClient.Proto.Fishing.RotationMode.CloneFrenzy    => "icons/cannon-skin",
+                BuyuClient.Proto.Fishing.RotationMode.PolarityTide   => "icons/shell",
+                BuyuClient.Proto.Fishing.RotationMode.KoiEscort      => "icons/pearl",
+                BuyuClient.Proto.Fishing.RotationMode.FactionLeyline => "icons/rank",
+                _ => "icons/cannon-skin",
+            };
+            if (_iconImg != null && _catalog != null)
+                _iconImg.sprite = _catalog.LoadSprite(iconId);
+
+            bool showVoteBtn = rot.Mode == BuyuClient.Proto.Fishing.RotationMode.CloneFrenzy && rot.CloneVoting;
+            if (_voteBtnGo != null) _voteBtnGo.SetActive(showVoteBtn);
+            if (_timerLabel != null) _timerLabel.gameObject.SetActive(!showVoteBtn);
+
+            switch (rot.Mode)
+            {
+                case BuyuClient.Proto.Fishing.RotationMode.CloneFrenzy:
+                    _modeTitleLabel.text = rot.CloneVoting
+                        ? $"万炮同源 · 暗投中（已投 {rot.CloneVoteCount} 票）"
+                        : "万炮同源 · 全桌镜像已生效";
+                    _modeTitleLabel.color = rot.CloneVoting ? BuyuUiToolkit.InkAmber : BuyuUiToolkit.JadeHighlight;
+                    _detailLabel.text = rot.SummaryText;
+                    _progressBg.gameObject.SetActive(rot.CloneVoting);
+                    _progressFill.color = new Color(0.95f, 0.72f, 0.20f, 1f);
+                    break;
+
+                case BuyuClient.Proto.Fishing.RotationMode.PolarityTide:
+                    bool isYin = rot.ActivePolarity == 2;
+                    _modeTitleLabel.text = isYin
+                        ? "☽ 阴潮易势 · 大鱼 / Boss 收益 2× + 穿甲 25%"
+                        : "☀ 阳潮易势 · 小鱼群捕获与收益 2×";
+                    _modeTitleLabel.color = isYin ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.InkAmber;
+                    _detailLabel.text = $"本周词缀：{rot.TideTitle} · 每 30 秒阴阳翻盘";
+                    _progressBg.gameObject.SetActive(true);
+                    _progressFill.color = isYin ? new Color(0.24f, 0.68f, 0.72f, 1f) : new Color(0.95f, 0.72f, 0.22f, 1f);
+                    break;
+
+                case BuyuClient.Proto.Fishing.RotationMode.KoiEscort:
+                    float hpRatio = rot.EscortMaxHp > 0 ? Mathf.Clamp01(rot.EscortHp / (float)rot.EscortMaxHp) : 1f;
+                    _modeTitleLabel.text = $"招财金鲤护航 · 第 {rot.EscortWave}/3 波   气血 {rot.EscortHp}/{rot.EscortMaxHp}";
+                    _modeTitleLabel.color = hpRatio < 0.35f ? BuyuUiToolkit.CrimsonInk : BuyuUiToolkit.JadeHighlight;
+                    _detailLabel.text = "全桌协作冰封/护持挡海妖反击，护航成功全员分红！";
+                    _progressBg.gameObject.SetActive(true);
+                    _progressFill.fillAmount = hpRatio;
+                    _progressFill.color = hpRatio < 0.35f ? new Color(0.86f, 0.28f, 0.22f, 1f) : new Color(0.24f, 0.76f, 0.42f, 1f);
+                    break;
+
+                case BuyuClient.Proto.Fishing.RotationMode.FactionLeyline:
+                    uint s0 = rot.FactionLeylineScores.Count > 0 ? rot.FactionLeylineScores[0] : 0u;
+                    uint s1 = rot.FactionLeylineScores.Count > 1 ? rot.FactionLeylineScores[1] : 0u;
+                    uint s2 = rot.FactionLeylineScores.Count > 2 ? rot.FactionLeylineScores[2] : 0u;
+                    uint maxS = Math.Max(s0, Math.Max(s1, s2));
+                    uint total = Math.Max(1u, s0 + s1 + s2);
+                    string lead = maxS == 0 ? "势均力敌" : (maxS == s0 ? "三国领先" : (maxS == s1 ? "水浒领先" : "西游领先"));
+                    _modeTitleLabel.text = $"三界灵脉争锋 · {lead}";
+                    _modeTitleLabel.color = BuyuUiToolkit.DarkInk;
+                    _detailLabel.text = $"{(s0 == maxS && maxS > 0 ? "★" : "")}三国 {s0}   |   {(s1 == maxS && maxS > 0 ? "★" : "")}水浒 {s1}   |   {(s2 == maxS && maxS > 0 ? "★" : "")}西游 {s2}";
+                    _progressBg.gameObject.SetActive(true);
+                    _progressFill.fillAmount = Mathf.Clamp01(maxS / (float)total);
+                    _progressFill.color = new Color(0.86f, 0.62f, 0.18f, 1f);
+                    _timerLabel.text = "灵脉战";
+                    _timerLabel.color = BuyuUiToolkit.JadeHighlight;
+                    break;
+            }
+
+            TickCountdown(serverNowMs);
+        }
+
+        public void TickCountdown(ulong serverNowMs)
+        {
+            if (!_active) return;
+            if (_mode == BuyuClient.Proto.Fishing.RotationMode.FactionLeyline) return;
+            if (_mode == BuyuClient.Proto.Fishing.RotationMode.CloneFrenzy && !_cloneVoting)
+            {
+                if (_timerLabel != null)
+                {
+                    _timerLabel.text = "已同源";
+                    _timerLabel.color = BuyuUiToolkit.JadeHighlight;
+                }
+                return;
+            }
+            ulong remMs = _nextPhaseAtMs > serverNowMs ? (_nextPhaseAtMs - serverNowMs) : 0UL;
+            int sec = Mathf.CeilToInt(remMs / 1000f);
+
+            if (_mode == BuyuClient.Proto.Fishing.RotationMode.CloneFrenzy && _cloneVoting)
+            {
+                _progressFill.fillAmount = Mathf.Clamp01(remMs / 10000f);
+                _modeTitleLabel.text = $"万炮同源 · 暗投倒计时 {sec}s";
+            }
+            else if (_mode == BuyuClient.Proto.Fishing.RotationMode.PolarityTide)
+            {
+                _progressFill.fillAmount = Mathf.Clamp01(remMs / 30000f);
+                _timerLabel.text = _activePolarity == 2 ? $"{sec}s→阳" : $"{sec}s→阴";
+                _timerLabel.color = sec <= 5 ? BuyuUiToolkit.CrimsonInk : BuyuUiToolkit.InkAmber;
+            }
+            else if (_mode == BuyuClient.Proto.Fishing.RotationMode.KoiEscort)
+            {
+                _timerLabel.text = $"波次 {sec}s";
+                _timerLabel.color = sec <= 6 ? BuyuUiToolkit.CrimsonInk : BuyuUiToolkit.InkAmber;
+            }
+        }
+
+        public void Hide()
+        {
+            _active = false;
+            gameObject.SetActive(false);
+        }
+    }
+
+    /// <summary>
+    /// Rotation-v4: 10-second secret ballot picker for Clone Frenzy (万炮同源)
+    /// allowing each seated player to vote for the table's unified cannon (1..6) and half-cost skill (1..6).
+    /// </summary>
+    public sealed class BuyuCloneVoteModal : MonoBehaviour
+    {
+        private static readonly string[] CannonLabels = { "葫芦炮", "云纹炮", "莲华炮", "雷霆炮", "玄冰炮", "龙吟炮" };
+        private static readonly string[] SkillLabels = { "冰封", "雷网", "聚鱼", "追踪", "护持", "激流" };
+
+        private Text _countdownLabel;
+        private ulong _voteEndsMs;
+        private uint _selectedCannon = 5;
+        private BuyuClient.Proto.Fishing.FishingSkillType _selectedSkill = BuyuClient.Proto.Fishing.FishingSkillType.SkillIce;
+        private readonly BuyuRegisteredControl[] _cannonBtns = new BuyuRegisteredControl[6];
+        private readonly BuyuRegisteredControl[] _skillBtns = new BuyuRegisteredControl[6];
+
+        public static BuyuCloneVoteModal Show(
+            Transform overlayRoot,
+            BuyuArtCatalog catalog,
+            ulong voteEndsMs,
+            uint defaultCannonId,
+            Action<uint, BuyuClient.Proto.Fishing.FishingSkillType> onSubmitVote,
+            Action onDismiss)
+        {
+            RectTransform modal = null;
+            modal = BuyuUiToolkit.CreateModalWindow(overlayRoot, catalog, "万炮同源 · 10 秒暗投选炮与急律仙法", true, () =>
+            {
+                onDismiss?.Invoke();
+                if (modal != null) UnityEngine.Object.Destroy(modal.gameObject);
+            }, out var body);
+
+            var comp = modal.gameObject.AddComponent<BuyuCloneVoteModal>();
+            comp._voteEndsMs = voteEndsMs;
+            comp._selectedCannon = defaultCannonId >= 1 && defaultCannonId <= 6 ? defaultCannonId : 5u;
+            comp._selectedSkill = BuyuClient.Proto.Fishing.FishingSkillType.SkillIce;
+
+            var cd = BuyuUiToolkit.CreateText(body, "VoteCountdown", catalog.DisplayFont,
+                "暗投倒计时：10 秒（全桌票选统一仙炮 + 半价仙法，保留个人纯外观）", 21, BuyuUiToolkit.CrimsonInk, TextAnchor.MiddleCenter);
+            cd.rectTransform.anchorMin = new Vector2(0.04f, 0.85f);
+            cd.rectTransform.anchorMax = new Vector2(0.96f, 0.96f);
+            cd.rectTransform.offsetMin = cd.rectTransform.offsetMax = Vector2.zero;
+            comp._countdownLabel = cd;
+
+            var cHdr = BuyuUiToolkit.CreateText(body, "CannonHdr", catalog.DisplayFont, "① 选择本桌统一镜像仙炮（0 氪全解锁试打）：", 20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft);
+            cHdr.rectTransform.anchorMin = new Vector2(0.06f, 0.74f);
+            cHdr.rectTransform.anchorMax = new Vector2(0.94f, 0.83f);
+            cHdr.rectTransform.offsetMin = cHdr.rectTransform.offsetMax = Vector2.zero;
+
+            for (int i = 0; i < 6; i++)
+            {
+                uint cid = (uint)(i + 1);
+                int col = i % 3;
+                int row = i / 3;
+                var btn = BuyuUiToolkit.CreateRegisteredButton(body, catalog, "tab", $"{cid}. {CannonLabels[i]}",
+                    new Vector2(0.22f + col * 0.28f, 0.65f - row * 0.11f), Vector2.zero, () =>
+                    {
+                        comp._selectedCannon = cid;
+                        comp.RefreshSelection();
+                    }, 0.74f);
+                comp._cannonBtns[i] = btn;
+            }
+
+            var sHdr = BuyuUiToolkit.CreateText(body, "SkillHdr", catalog.DisplayFont, "② 选择本桌「急律仙法」（胜出技能本场灵币耗费减半）：", 20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft);
+            sHdr.rectTransform.anchorMin = new Vector2(0.06f, 0.41f);
+            sHdr.rectTransform.anchorMax = new Vector2(0.94f, 0.50f);
+            sHdr.rectTransform.offsetMin = sHdr.rectTransform.offsetMax = Vector2.zero;
+
+            for (int i = 0; i < 6; i++)
+            {
+                var sk = (BuyuClient.Proto.Fishing.FishingSkillType)(i + 1);
+                int col = i % 3;
+                int row = i / 3;
+                var btn = BuyuUiToolkit.CreateRegisteredButton(body, catalog, "tab", SkillLabels[i],
+                    new Vector2(0.22f + col * 0.28f, 0.32f - row * 0.11f), Vector2.zero, () =>
+                    {
+                        comp._selectedSkill = sk;
+                        comp.RefreshSelection();
+                    }, 0.74f);
+                comp._skillBtns[i] = btn;
+            }
+
+            BuyuUiToolkit.CreateRegisteredButton(body, catalog, "primary", "确认暗投（全桌生效）",
+                new Vector2(0.5f, 0.08f), Vector2.zero, () =>
+                {
+                    onSubmitVote?.Invoke(comp._selectedCannon, comp._selectedSkill);
+                    if (modal != null) UnityEngine.Object.Destroy(modal.gameObject);
+                }, 0.84f);
+
+            comp.RefreshSelection();
+            return comp;
+        }
+
+        private void RefreshSelection()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                if (_cannonBtns[i] != null) _cannonBtns[i].Selected = (uint)(i + 1) == _selectedCannon;
+                if (_skillBtns[i] != null) _skillBtns[i].Selected = (int)_selectedSkill == (i + 1);
+            }
+        }
+
+        public void TickCountdown(ulong serverNowMs)
+        {
+            if (_countdownLabel == null) return;
+            ulong remMs = _voteEndsMs > serverNowMs ? (_voteEndsMs - serverNowMs) : 0UL;
+            int sec = Mathf.CeilToInt(remMs / 1000f);
+            _countdownLabel.text = sec > 0
+                ? $"暗投倒计时：{sec} 秒 · 选定本桌统一仙炮与急律仙法（全员保留纯外观）"
+                : "暗投结算中...";
+        }
+    }
 }
