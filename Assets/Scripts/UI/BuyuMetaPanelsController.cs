@@ -347,15 +347,22 @@ namespace BuyuClient.UI
                 bool ready = !claimed && discoveredCount >= ms.target_species;
                 string btnLabel = claimed ? $"{ms.target_species}种 · 已领" : (ready ? $"领 {ms.target_species}种免费外观" : $"{ms.target_species}种 ({discoveredCount}/{ms.target_species})");
                 int capTarget = ms.target_species;
+                var capMs = ms;
                 var mBtn = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, ready ? "primary" : "secondary", btnLabel,
                     new Vector2(0.18f + m * 0.32f, 0.84f), Vector2.zero, () =>
                     {
+                        if (claimed) { _toast($"已领取【{capMs.title}】免费纯外观！"); return; }
+                        if (!ready)
+                        {
+                            _toast($"再发现 {capMs.target_species - discoveredCount} 种新灵鱼即可免费领取【{capMs.title}】（0 数值永久外观 + {capMs.reward_coins:N0}灵币）！");
+                            return;
+                        }
                         _host.StartCoroutine(_metaApi.ClaimCodexMilestone(prof.player_id, capTarget, r =>
                         {
                             HandleProfileReply(r, r?.message ?? $"达成 {capTarget} 种图鉴里程碑，免费纯外观已入库！", OpenEncyclopediaPanel);
                         }, e => _toast(e)));
                     }, 0.62f);
-                mBtn.Interactable = ready;
+                mBtn.Selected = claimed;
             }
 
             var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.77f), Vector2.zero, Vector2.zero);
@@ -1332,7 +1339,7 @@ namespace BuyuClient.UI
         // ==================== Live 4-Player Shared Room Theme Switcher ====================
         public void OpenTableThemeSwitcherModal(ulong activeRoomId)
         {
-            OpenWindow("同桌共享主题 · 局内一键切换", false, out var body);
+            OpenWindow("同桌共享主题 · 局内切换", true, out var body);
             var prof = _getProfile();
             long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             bool hasLightCard = prof.light_card_expires_at_ms > nowMs;
@@ -1340,39 +1347,39 @@ namespace BuyuClient.UI
                               || (prof.entitlements != null && ((prof.entitlements.TryGetValue("dlc_host_party_pack", out var d1) && d1) || (prof.entitlements.TryGetValue("dlc_spring_palace_pack", out var d2) && d2)));
 
             var hdr = BuyuUiToolkit.CreateText(body, "ThemeHdr", _catalog.PrimaryFont,
-                $"一人开启全桌 4 位好友即时共享氛围（0 数值加成）。\n权限来源：已拥有主题 / 1 小时试穿中 / 仙渔轻享卡{(hasLightCard ? "【已激活】" : "")} / 支持者 DLC{(hasHostDlc ? "【已拥有】" : "")}",
-                17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
-            hdr.rectTransform.anchorMin = new Vector2(0.05f, 0.74f);
+                $"一人开启全桌 4 位好友即时共享氛围（0 数值加成） · 权限：已拥有主题 / 1小时试穿 / 轻享卡{(hasLightCard ? "【已激活】" : "")} / 支持者DLC{(hasHostDlc ? "【已拥有】" : "")}",
+                19, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            hdr.rectTransform.anchorMin = new Vector2(0.05f, 0.84f);
             hdr.rectTransform.anchorMax = new Vector2(0.95f, 0.96f);
             hdr.rectTransform.offsetMin = hdr.rectTransform.offsetMax = Vector2.zero;
 
             var options = new (string themeId, string title, string desc, string iconId)[]
             {
-                ("cos_room_spring_banquet", "新春聚宝海宴", "暖金招财祥云福灯，红火喜庆同桌贺岁", "ui/spring-festival-v1/harbor-festive-garland"),
-                ("cos_room_dragon_palace_feast", "东海龙宫盛宴", "碧玉龙宫华灯氛围，一人拥有全桌同游", "scenes/scene-palace"),
+                ("cos_room_spring_banquet", "新春聚宝海宴", "暖金招财祥云福灯，红火喜庆同桌贺岁（全桌 4 人共享）", "icons/multiplayer-v3/table-red-packet"),
+                ("cos_room_dragon_palace_feast", "东海龙宫盛宴", "碧玉龙宫华灯氛围，一人拥有带免费好友全桌同游", "scenes/scene-palace"),
                 ("", "还原默认海景", "恢复当前海域原生清爽水景界面", "icons/shell"),
             };
 
-            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.16f), new Vector2(1f, 0.72f), Vector2.zero, Vector2.zero);
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.16f), new Vector2(1f, 0.82f), Vector2.zero, Vector2.zero);
             foreach (var opt in options)
             {
-                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 96f);
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, 102f);
                 var icon = BuyuUiToolkit.CreateImage(row, "ThemeIc", _catalog.LoadSprite(opt.iconId));
                 icon.preserveAspect = true;
                 icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                icon.rectTransform.anchoredPosition = new Vector2(58f, 0f);
-                icon.rectTransform.sizeDelta = new Vector2(64f, 52f);
+                icon.rectTransform.anchoredPosition = new Vector2(64f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(66f, 66f);
 
-                var txt = BuyuUiToolkit.CreateText(row, "ThemeTxt", _catalog.PrimaryFont, $"{opt.title}\n{opt.desc}", 17, BuyuUiToolkit.DarkInk);
+                var txt = BuyuUiToolkit.CreateText(row, "ThemeTxt", _catalog.PrimaryFont, $"{opt.title}\n{opt.desc}", 20, BuyuUiToolkit.DarkInk);
                 txt.rectTransform.anchorMin = Vector2.zero;
-                txt.rectTransform.anchorMax = new Vector2(0.73f, 1f);
-                txt.rectTransform.offsetMin = new Vector2(106f, 8f);
-                txt.rectTransform.offsetMax = new Vector2(-8f, -8f);
+                txt.rectTransform.anchorMax = new Vector2(0.75f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(118f, 8f);
+                txt.rectTransform.offsetMax = new Vector2(-10f, -8f);
 
                 string capTheme = opt.themeId;
                 string capTitle = opt.title;
                 BuyuUiToolkit.CreateRegisteredButton(row, _catalog, string.IsNullOrEmpty(capTheme) ? "secondary" : "primary", "全桌切换",
-                    new Vector2(0.87f, 0.5f), Vector2.zero, () =>
+                    new Vector2(0.88f, 0.5f), Vector2.zero, () =>
                     {
                         if (activeRoomId == 0)
                         {
@@ -1387,16 +1394,16 @@ namespace BuyuClient.UI
                             CloseAll();
                             _toast(r.message ?? $"已为全桌切换主题【{capTitle}】！");
                         }, e => _toast(e)));
-                    }, 0.56f);
+                    }, 0.62f);
             }
 
             if (activeRoomId > 0)
             {
-                BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", $"复制房间 #{activeRoomId} 一键邀友链接",
+                BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", $"复制 #{activeRoomId} 邀友链接",
                     new Vector2(0.5f, 0.07f), Vector2.zero, () =>
                     {
                         PlatformServiceRegistry.Active.TriggerFriendInvite(activeRoomId, "好友开黑桌", _toast);
-                    }, 0.74f);
+                    }, 0.78f);
             }
         }
 

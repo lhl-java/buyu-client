@@ -765,7 +765,7 @@ namespace BuyuClient.Fishing
                 new Vector2(0.19f, 0.22f), Vector2.zero, () => _panels.OpenRoomsPanel(DomainSeaZone.ShallowShores), 0.68f);
             BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "primary", "公平晋级大奖赛",
                 new Vector2(0.40f, 0.22f), Vector2.zero, () => _panels.OpenTournamentPanel(false), 0.72f);
-            BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "primary", "周轮换 · 免费海印",
+            BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "primary", "周轮换 · 海印",
                 new Vector2(0.61f, 0.22f), Vector2.zero, () => _panels.OpenRotationAndSealPanel(), 0.70f);
             BuyuUiToolkit.CreateRegisteredButton(lobbySafeRt, _catalog, "secondary", "离线预览渔场",
                 new Vector2(0.82f, 0.22f), Vector2.zero, () => EnterSeaOffline(DomainSeaZone.ShallowShores), 0.68f);
@@ -988,12 +988,22 @@ namespace BuyuClient.Fishing
             _tableSharedThemeGarland.rectTransform.sizeDelta = new Vector2(1920f, 145f);
             _tableSharedThemeGarland.gameObject.SetActive(false);
 
-            _tableSharedThemeLabel = BuyuUiToolkit.CreateText(hudSafeRt, "SharedRoomThemeLabel", _catalog.DisplayFont, "", 14, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
-            BuyuUiToolkit.AddTextOutline(_tableSharedThemeLabel, 0.85f);
-            _tableSharedThemeLabel.rectTransform.anchorMin = _tableSharedThemeLabel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            _tableSharedThemeLabel.rectTransform.anchoredPosition = new Vector2(0f, -108f);
-            _tableSharedThemeLabel.rectTransform.sizeDelta = new Vector2(560f, 24f);
-            _tableSharedThemeLabel.gameObject.SetActive(false);
+            // Shared room theme badge docked cleanly on left open ocean margin below Faction Bond badge (zero top-bar overlap!)
+            var themePill = CreateImage(hudSafeRt, "SharedRoomThemePill");
+            themePill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
+            BuyuUiToolkit.ApplySlicedHeightScale(themePill, 32f);
+            themePill.color = new Color(1f, 1f, 1f, 0.90f);
+            themePill.rectTransform.anchorMin = themePill.rectTransform.anchorMax = new Vector2(0f, 0.355f);
+            themePill.rectTransform.pivot = new Vector2(0f, 0.5f);
+            themePill.rectTransform.anchoredPosition = new Vector2(14f, 0f);
+            themePill.rectTransform.sizeDelta = new Vector2(248f, 34f);
+            themePill.gameObject.SetActive(false);
+
+            _tableSharedThemeLabel = BuyuUiToolkit.CreateText(themePill.rectTransform, "SharedRoomThemeLabel", _catalog.DisplayFont, "", 13, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 10);
+            BuyuUiToolkit.AddTextShadow(_tableSharedThemeLabel, 0.85f);
+            _tableSharedThemeLabel.rectTransform.anchorMin = new Vector2(0.06f, 0.08f);
+            _tableSharedThemeLabel.rectTransform.anchorMax = new Vector2(0.94f, 0.92f);
+            _tableSharedThemeLabel.rectTransform.offsetMin = _tableSharedThemeLabel.rectTransform.offsetMax = Vector2.zero;
 
             // Balanced 4-Player Seat Positions — zero overlap with 1:1 Top Header Bar (1548x178), Bottom Control Dock (980x170), Bounty Plaque, or Emote Rail!
             Vector2[] seatAnchors = { new(0.195f, 0.105f), new(0.805f, 0.105f), new(0.215f, 0.775f), new(0.785f, 0.775f) };
@@ -1181,20 +1191,20 @@ namespace BuyuClient.Fishing
             thmGo.transform.SetParent(hudSafeRt, false);
             var thmBg = thmGo.GetComponent<Image>();
             thmBg.sprite = _catalog.LoadSprite("ui/hud/slot-normal");
-            thmBg.rectTransform.anchorMin = thmBg.rectTransform.anchorMax = new Vector2(1f, 0.855f);
+            thmBg.rectTransform.anchorMin = thmBg.rectTransform.anchorMax = new Vector2(1f, 0.835f);
             thmBg.rectTransform.anchoredPosition = new Vector2(-46f, 0f);
-            thmBg.rectTransform.sizeDelta = new Vector2(68f, 68f);
+            thmBg.rectTransform.sizeDelta = new Vector2(64f, 64f);
             var thmIc = CreateImage(thmBg.rectTransform, "Icon");
             thmIc.sprite = _catalog.LoadSprite("icons/cannon-skin");
             thmIc.preserveAspect = true;
             thmIc.rectTransform.anchorMin = thmIc.rectTransform.anchorMax = new Vector2(0.5f, 0.58f);
-            thmIc.rectTransform.sizeDelta = new Vector2(44f, 44f);
+            thmIc.rectTransform.sizeDelta = new Vector2(40f, 40f);
             var thmPill = CreateImage(thmBg.rectTransform, "LabelPill");
             thmPill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
             BuyuUiToolkit.ApplySlicedHeightScale(thmPill, 22f);
             thmPill.rectTransform.anchorMin = thmPill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             thmPill.rectTransform.anchoredPosition = new Vector2(0f, 3f);
-            thmPill.rectTransform.sizeDelta = new Vector2(68f, 22f);
+            thmPill.rectTransform.sizeDelta = new Vector2(64f, 22f);
             var thmLbl = BuyuUiToolkit.CreateText(thmPill.rectTransform, "Label", _catalog.DisplayFont, "换主题", 12, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 9);
             BuyuUiToolkit.AddTextShadow(thmLbl, 0.85f);
             BuyuUiToolkit.StretchFull(thmLbl.rectTransform);
@@ -1205,20 +1215,20 @@ namespace BuyuClient.Fishing
             celGo.transform.SetParent(hudSafeRt, false);
             var celBg = celGo.GetComponent<Image>();
             celBg.sprite = _catalog.LoadSprite("ui/hud/slot-selected");
-            celBg.rectTransform.anchorMin = celBg.rectTransform.anchorMax = new Vector2(1f, 0.765f);
+            celBg.rectTransform.anchorMin = celBg.rectTransform.anchorMax = new Vector2(1f, 0.750f);
             celBg.rectTransform.anchoredPosition = new Vector2(-46f, 0f);
-            celBg.rectTransform.sizeDelta = new Vector2(68f, 68f);
+            celBg.rectTransform.sizeDelta = new Vector2(64f, 64f);
             var celIc = CreateImage(celBg.rectTransform, "Icon");
             celIc.sprite = _catalog.LoadSprite("icons/multiplayer-v3/table-red-packet");
             celIc.preserveAspect = true;
             celIc.rectTransform.anchorMin = celIc.rectTransform.anchorMax = new Vector2(0.5f, 0.58f);
-            celIc.rectTransform.sizeDelta = new Vector2(44f, 44f);
+            celIc.rectTransform.sizeDelta = new Vector2(40f, 40f);
             var celPill = CreateImage(celBg.rectTransform, "LabelPill");
             celPill.sprite = _catalog.LoadSprite(BuyuArtCatalog.SeatSelfBadge);
             BuyuUiToolkit.ApplySlicedHeightScale(celPill, 22f);
             celPill.rectTransform.anchorMin = celPill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             celPill.rectTransform.anchoredPosition = new Vector2(0f, 3f);
-            celPill.rectTransform.sizeDelta = new Vector2(68f, 22f);
+            celPill.rectTransform.sizeDelta = new Vector2(64f, 22f);
             var celLbl = BuyuUiToolkit.CreateText(celPill.rectTransform, "Label", _catalog.DisplayFont, "放烟花", 12, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 9);
             BuyuUiToolkit.AddTextShadow(celLbl, 0.85f);
             BuyuUiToolkit.StretchFull(celLbl.rectTransform);
@@ -1261,7 +1271,7 @@ namespace BuyuClient.Fishing
                 eGo.transform.SetParent(hudSafeRt, false);
                 var eBg = eGo.GetComponent<Image>();
                 eBg.sprite = _catalog.LoadSprite("ui/hud/slot-normal");
-                eBg.rectTransform.anchorMin = eBg.rectTransform.anchorMax = new Vector2(1f, 0.67f - i * 0.088f);
+                eBg.rectTransform.anchorMin = eBg.rectTransform.anchorMax = new Vector2(1f, 0.662f - i * 0.084f);
                 eBg.rectTransform.anchoredPosition = new Vector2(-46f, 0f);
                 eBg.rectTransform.sizeDelta = new Vector2(64f, 64f);
 
@@ -2055,12 +2065,12 @@ namespace BuyuClient.Fishing
             }
             if (_tableSharedThemeLabel != null)
             {
-                _tableSharedThemeLabel.gameObject.SetActive(active);
+                if (_tableSharedThemeLabel.transform.parent != null)
+                    _tableSharedThemeLabel.transform.parent.gameObject.SetActive(active);
                 if (active)
                 {
-                    string who = string.IsNullOrEmpty(ownerName) ? "同桌道友" : ownerName;
                     string themeName = isPalace ? "东海龙宫盛宴" : "新春聚宝海宴";
-                    _tableSharedThemeLabel.text = $"★ 全桌共享视觉主题 · {who} 开启【{themeName}】（一人拥有全桌同享 · 0 数值公平联机）";
+                    _tableSharedThemeLabel.text = $"★ 共享主题：{themeName}";
                 }
             }
         }
@@ -3420,12 +3430,39 @@ namespace BuyuClient.Fishing
         public void VisualAuditShowStart() => ShowStartScreen();
         public void VisualAuditShowLobby() => ShowLobby();
         public void VisualAuditOpenShopModal() => _panels?.OpenShopPanel("cosmetics");
-        public void VisualAuditCloseModals() => _panels?.CloseAll();
+        public void VisualAuditOpenEncyclopediaModal() => _panels?.OpenEncyclopediaPanel();
+        public void VisualAuditOpenRotationModal() => _panels?.OpenRotationAndSealPanel();
+        public void VisualAuditOpenRoomsModal() => _panels?.OpenRoomsPanel(DomainSeaZone.ShallowShores);
+        public void VisualAuditOpenThemeModal() => _panels?.OpenTableThemeSwitcherModal(1001UL);
+        public void VisualAuditOpenCloneVoteModal()
+        {
+            _activeRotationState = new FishingRotationState
+            {
+                Mode = RotationMode.CloneFrenzy,
+                ModeTitle = "万炮同源 · 克隆狂欢",
+                TideTitle = "金潮 · 锋芒周",
+                CloneVoting = true,
+                CloneVoteEndsMs = NowServerMs + 9000UL,
+                CloneVoteCount = 2,
+                SummaryText = "万炮同源暗投中（2 票）· 选出本桌统一仙炮与急律仙法",
+            };
+            OpenCloneVoteModal();
+        }
+        public void VisualAuditCloseModals()
+        {
+            _panels?.CloseAll();
+            if (_cloneVoteModal != null)
+            {
+                Destroy(_cloneVoteModal.gameObject);
+                _cloneVoteModal = null;
+            }
+        }
 
         public void VisualAuditShowPopulatedTable()
         {
             _offlineMode = true;
             _activeRoomId = 1001;
+            _inPrivateRoom = true;
             _currentSea = DomainSeaZone.ShallowShores;
             _localSeatIndex = 0;
             _localCannonId = 1;
@@ -3447,6 +3484,7 @@ namespace BuyuClient.Fishing
                 MemberCount = 2,
                 BonusDesc = "连锁/灵爆收益 +15% · 灵贝掉落 +1",
             }, false);
+            ApplySharedRoomTheme("cos_room_spring_banquet", "青云渔仙");
 
             var race = new FishingRaceState
             {
@@ -3460,6 +3498,16 @@ namespace BuyuClient.Fishing
             race.Scores.Add(0);
             ApplyRaceState(race, false);
 
+            ApplyRotationState(new FishingRotationState
+            {
+                Mode = RotationMode.PolarityTide,
+                ModeTitle = "阴阳潮汐 · 倍率易势",
+                TideTitle = "金潮 · 锋芒周",
+                ActivePolarity = 2,
+                NextPhaseAtMs = NowServerMs + 22000UL,
+                SummaryText = "阴潮易势：大鱼/Boss 收益 2× 且穿甲 +25%",
+            }, isSnapshot: true);
+
             SpawnOfflineWave(7);
             SpawnFishFromProto(new FishEntityInfo
             {
@@ -3469,7 +3517,7 @@ namespace BuyuClient.Fishing
                 StartX = -400f, StartY = -30f, CtrlX = 0f, CtrlY = 10f, EndX = 400f, EndY = -20f,
             });
             RefreshCannonHud();
-            SetStatus("房间 #1001 · 青澜浅海 · 【青云渔仙 · 聚气仙缘】捕鱼仙气蓄力 +20%");
+            SetStatus("私密桌 #1001 · 青澜浅海 · 【金潮 · 锋芒周】阴潮易势：大鱼/Boss 收益 2×");
         }
 #endif
     }

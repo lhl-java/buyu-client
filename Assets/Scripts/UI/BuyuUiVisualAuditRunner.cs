@@ -36,7 +36,7 @@ namespace BuyuClient.UI
             }
 
             _cam = Camera.main;
-            foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            foreach (var c in FindObjectsByType<Canvas>())
             {
                 if (c.isRootCanvas)
                 {
@@ -71,7 +71,39 @@ namespace BuyuClient.UI
             // 5. Populated Multiplayer Table (1920x900 ultrawide matching Free Aspect!)
             Capture(1920, 900, "05-table-ultrawide-1920x900.png");
 
-            Debug.Log($"[BuyuUiVisualAudit] Captured all 5 live UI renders to {_outDir}");
+            // 6. Rotation-v4 10s Clone Vote Modal (1920x1080)
+            ctrl.VisualAuditOpenCloneVoteModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "06-modal-clone-vote-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 7. Live 4-Player Shared Room Theme Switcher Modal (1920x1080)
+            ctrl.VisualAuditOpenThemeModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "07-modal-theme-switch-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 8. Harbor Lobby + Encyclopedia 36-Fish Milestones Modal (1920x1080)
+            ctrl.VisualAuditShowLobby();
+            yield return WaitFrames(2);
+            ctrl.VisualAuditOpenEncyclopediaModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "08-modal-encyclopedia-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 9. Weekly WuXing Tide + Free Sea Seal + Rotation Modes Modal (1920x1080)
+            ctrl.VisualAuditOpenRotationModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "09-modal-rotation-seal-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 10. Rooms Panel with Private Friend Room CTA (1920x1080)
+            ctrl.VisualAuditOpenRoomsModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "10-modal-rooms-private-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            Debug.Log($"[BuyuUiVisualAudit] Captured all 10 live UI renders to {_outDir}");
             Finish(0);
         }
 

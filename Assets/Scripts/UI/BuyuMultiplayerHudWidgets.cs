@@ -1270,26 +1270,26 @@ namespace BuyuClient.UI
             ic.rectTransform.anchoredPosition = new Vector2(56f, 0f);
             ic.rectTransform.sizeDelta = new Vector2(46f, 46f);
 
-            var titleLbl = BuyuUiToolkit.CreateText(rt, "ModeTitle", catalog.DisplayFont, "周轮换奇趣", 17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
-            titleLbl.rectTransform.anchorMin = new Vector2(0f, 0.52f);
-            titleLbl.rectTransform.anchorMax = new Vector2(0.76f, 0.92f);
+            var titleLbl = BuyuUiToolkit.CreateText(rt, "ModeTitle", catalog.DisplayFont, "周轮换奇趣", 16, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
+            titleLbl.rectTransform.anchorMin = new Vector2(0f, 0.56f);
+            titleLbl.rectTransform.anchorMax = new Vector2(0.76f, 0.88f);
             titleLbl.rectTransform.offsetMin = new Vector2(92f, 0f);
             titleLbl.rectTransform.offsetMax = Vector2.zero;
 
-            var detailLbl = BuyuUiToolkit.CreateText(rt, "ModeDetail", catalog.PrimaryFont, "", 14, BuyuUiToolkit.MutedInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 10);
-            detailLbl.rectTransform.anchorMin = new Vector2(0f, 0.24f);
-            detailLbl.rectTransform.anchorMax = new Vector2(0.76f, 0.54f);
+            var detailLbl = BuyuUiToolkit.CreateText(rt, "ModeDetail", catalog.PrimaryFont, "", 13, BuyuUiToolkit.MutedInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 10);
+            detailLbl.rectTransform.anchorMin = new Vector2(0f, 0.28f);
+            detailLbl.rectTransform.anchorMax = new Vector2(0.76f, 0.56f);
             detailLbl.rectTransform.offsetMin = new Vector2(92f, 0f);
             detailLbl.rectTransform.offsetMax = Vector2.zero;
 
-            // Slim bottom progress strip (for Koi Escort HP, Polarity countdown, Faction leader ratio)
+            // Slim bottom progress strip tucked strictly inside resource-capsule inner cream frame
             var pBgGo = new GameObject("ProgressTrack", typeof(RectTransform), typeof(Image));
             pBgGo.transform.SetParent(rt, false);
             var pBg = pBgGo.GetComponent<Image>();
-            pBg.color = new Color(0.14f, 0.20f, 0.20f, 0.24f);
+            pBg.color = new Color(0.14f, 0.20f, 0.20f, 0.22f);
             pBg.raycastTarget = false;
-            pBg.rectTransform.anchorMin = new Vector2(0.115f, 0.09f);
-            pBg.rectTransform.anchorMax = new Vector2(0.76f, 0.20f);
+            pBg.rectTransform.anchorMin = new Vector2(0.115f, 0.16f);
+            pBg.rectTransform.anchorMax = new Vector2(0.755f, 0.25f);
             pBg.rectTransform.offsetMin = pBg.rectTransform.offsetMax = Vector2.zero;
 
             var pFillGo = new GameObject("ProgressFill", typeof(RectTransform), typeof(Image));
