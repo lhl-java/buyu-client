@@ -116,7 +116,14 @@ namespace BuyuClient.UI
         private static void FocusFirstSelectable(RectTransform root)
         {
             if (root == null || EventSystem.current == null) return;
-            var sel = root.GetComponentInChildren<Selectable>(false);
+            Transform scope = root.Find("WindowPanel/ContentArea") ?? root.Find("WindowPanel") ?? root;
+            var ctrl = scope.GetComponentInChildren<BuyuRegisteredControl>(false);
+            if (ctrl != null && ctrl.Interactable && ctrl.isActiveAndEnabled)
+            {
+                EventSystem.current.SetSelectedGameObject(ctrl.gameObject);
+                return;
+            }
+            var sel = scope.GetComponentInChildren<Selectable>(false);
             if (sel != null && sel.IsInteractable())
                 EventSystem.current.SetSelectedGameObject(sel.gameObject);
         }
@@ -491,13 +498,13 @@ namespace BuyuClient.UI
                 }
             }
             if (!any)
-                BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/chest", "背包空空如也，快去渔场捕鱼和领签到吧！");
+                BuyuUiToolkit.CreateEmptyState(body, _catalog, "icons/chest", "背包空空如也，快去渔场捕鱼或领取迎新见面礼吧！");
 
             if (showRelief)
             {
-                int rem = Math.Max(0, 3 - prof.relief_claims_today);
+                int rem = Math.Max(0, 21 - prof.relief_claims_this_week);
                 var reliefBtn = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary",
-                    rem > 0 ? $"领取免费灵泉救济金 +3,000（今日剩 {rem} 次）" : "今日免费救济金已领完",
+                    rem > 0 ? $"领取免费灵泉救济金 +3,000（本周剩 {rem} 次）" : "本周免费救济金已领完",
                     new Vector2(0.5f, 0.06f), Vector2.zero, () =>
                     {
                         _host.StartCoroutine(_metaApi.ClaimDailyRelief(prof.player_id, r =>
@@ -590,11 +597,11 @@ namespace BuyuClient.UI
                 bool canClaim = !d.claimed && d.day == prof.signin_days_done + 1;
                 int dayNum = d.day;
                 var btn = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, canClaim ? "primary" : "secondary",
-                    d.claimed ? "已签到" : canClaim ? "签到" : "未到",
+                    d.claimed ? "已领" : canClaim ? "领取" : "未到",
                     new Vector2(0.87f, 0.5f), Vector2.zero, () =>
                     {
                         _host.StartCoroutine(_metaApi.ClaimSignIn(prof.player_id, dayNum, r =>
-                            HandleProfileReply(r, $"第 {dayNum} 日签到成功！", OpenSignInPanel), e => _toast(e)));
+                            HandleProfileReply(r, $"第 {dayNum} 份迎新礼已到账！", OpenSignInPanel), e => _toast(e)));
                     }, 0.58f);
                 btn.Interactable = canClaim;
             }
@@ -1966,8 +1973,46 @@ namespace BuyuClient.UI
             var list = BuyuUiToolkit.CreateScrollContainer(body, Vector2.zero, new Vector2(1f, 0.84f), Vector2.zero, Vector2.zero);
             AddSettingRow(list, "icons/music", "背景音乐（五声音阶仙海雅乐）", audio == null || audio.MusicEnabled, v => { if (audio != null) audio.MusicEnabled = v; });
             AddSettingRow(list, "icons/sound", "捕鱼与技能音效", audio == null || audio.SfxEnabled, v => { if (audio != null) audio.SfxEnabled = v; });
+            AddVolumeCycleRow(list, "icons/music", "主音量大小（点击切换档位）", audio != null ? audio.MasterVolume : 1f, v => { if (audio != null) audio.MasterVolume = v; });
+            AddVolumeCycleRow(list, "icons/music", "音乐音量（分贝响度曲线）", audio != null ? audio.MusicVolume : 1f, v => { if (audio != null) audio.MusicVolume = v; });
+            AddVolumeCycleRow(list, "icons/sound", "音效音量（分贝响度曲线）", audio != null ? audio.SfxVolume : 1f, v => { if (audio != null) audio.SfxVolume = v; });
             AddSettingRow(list, "icons/vibration", "爆金与 Boss 震海震动反馈（移动端）", audio == null || audio.VibrationEnabled, v => { if (audio != null) audio.VibrationEnabled = v; });
+            AddSettingRow(list, "icons/settings", "柔和画面（减弱震海与闪光护眼）", audio != null && audio.ReduceFlashAndShake, v => { if (audio != null) audio.ReduceFlashAndShake = v; });
             AddSettingRow(list, "icons/settings", "原生端优先 WebSocket（WebGL/微信小游戏强制 WS）", _getPreferWebSocket(), v => _setPreferWebSocket(v));
+        }
+
+        private void AddVolumeCycleRow(RectTransform list, string iconId, string title, float initialVol, Action<float> onChanged)
+        {
+            var row = BuyuUiToolkit.CreateListRow(list, _catalog, 92f);
+            var icon = BuyuUiToolkit.CreateImage(row, "Icon", _catalog.LoadSprite(iconId));
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            icon.rectTransform.anchoredPosition = new Vector2(60f, 0f);
+            icon.rectTransform.sizeDelta = new Vector2(56f, 56f);
+
+            var lbl = BuyuUiToolkit.CreateText(row, "Title", _catalog.PrimaryFont, title, 23, BuyuUiToolkit.DarkInk);
+            lbl.rectTransform.anchorMin = Vector2.zero;
+            lbl.rectTransform.anchorMax = new Vector2(0.72f, 1f);
+            lbl.rectTransform.offsetMin = new Vector2(110f, 8f);
+            lbl.rectTransform.offsetMax = new Vector2(-10f, -8f);
+
+            float[] steps = { 1.0f, 0.75f, 0.5f, 0.25f, 0.1f, 0f };
+            int idx = 0;
+            float bestDiff = float.MaxValue;
+            for (int i = 0; i < steps.Length; i++)
+            {
+                float d = Mathf.Abs(initialVol - steps[i]);
+                if (d < bestDiff) { bestDiff = d; idx = i; }
+            }
+            BuyuRegisteredControl volBtn = null;
+            volBtn = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "secondary",
+                $"{Mathf.RoundToInt(steps[idx] * 100f)}%",
+                new Vector2(0.87f, 0.5f), Vector2.zero, () =>
+                {
+                    idx = (idx + 1) % steps.Length;
+                    float next = steps[idx];
+                    volBtn.SetLabel($"{Mathf.RoundToInt(next * 100f)}%");
+                    onChanged?.Invoke(next);
+                }, 0.62f);
         }
 
         private void AddSettingRow(RectTransform list, string iconId, string title, bool initial, Action<bool> onChanged)

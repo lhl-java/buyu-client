@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Buyu;
 using BuyuClient.Art;
 using BuyuClient.UI;
@@ -51,6 +52,8 @@ namespace BuyuClient.Fishing
 
         private ulong _guardUntilMs;
         private float _aimAngleDeg;
+        private readonly Stack<BuyuClipPlayer> _muzzlePool = new();
+        private readonly Stack<BuyuClipPlayer> _reboundPool = new();
 
         public void Initialize(BuyuArtCatalog catalog, uint seatIndex, Vector2 anchor, Action onInviteFriendClick = null)
         {
@@ -321,37 +324,51 @@ namespace BuyuClient.Fishing
         public void PlayMuzzleFlash(RectTransform fxLayer, RectTransform stage)
         {
             if (!_catalog.TryGetClip(BuyuArtCatalog.ClipMuzzleFlash, out var clip)) return;
-            var go = new GameObject("FX_MuzzleFlash", typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(fxLayer, false);
-            var img = go.GetComponent<Image>();
-            img.raycastTarget = false;
-            var rt = img.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = GetMuzzleStagePosition(stage);
-            rt.localRotation = Quaternion.Euler(0f, 0f, _aimAngleDeg - 90f);
-
-            var player = go.AddComponent<BuyuClipPlayer>();
-            player.Target = img;
-            player.SetClip(clip, autoPlay: true, onComplete: () => { if (go != null) Destroy(go); });
+            SpawnPooledFx(_muzzlePool, 6, fxLayer, "FX_MuzzleFlash", clip, GetMuzzleStagePosition(stage), _aimAngleDeg - 90f);
         }
 
         /// <summary>Multiplayer-v2 Item 4: Plays 8-frame 420ms fx-guard-rebound centered on turret shield.</summary>
         public void PlayGuardRebound(RectTransform fxLayer, RectTransform stage)
         {
             if (!_catalog.TryGetClip(BuyuArtCatalog.ClipGuardRebound, out var clip)) return;
-            var go = new GameObject("FX_GuardRebound", typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(fxLayer, false);
-            var img = go.GetComponent<Image>();
-            img.raycastTarget = false;
-            var rt = img.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = GetTurretStagePosition(stage);
-            // Native forward is UP; rotate 180 deg for top seats so golden rebound arc bursts toward the ocean
-            rt.localRotation = Quaternion.Euler(0f, 0f, IsTopSeat ? 180f : 0f);
+            SpawnPooledFx(_reboundPool, 4, fxLayer, "FX_GuardRebound", clip, GetTurretStagePosition(stage), IsTopSeat ? 180f : 0f);
+        }
 
-            var player = go.AddComponent<BuyuClipPlayer>();
-            player.Target = img;
-            player.SetClip(clip, autoPlay: true, onComplete: () => { if (go != null) Destroy(go); });
+        private void SpawnPooledFx(Stack<BuyuClipPlayer> pool, int maxPoolSize, RectTransform fxLayer, string goName, ArtClip clip, Vector2 stagePos, float rotZ)
+        {
+            BuyuClipPlayer player = null;
+            while (pool.Count > 0 && player == null)
+            {
+                var candidate = pool.Pop();
+                if (candidate != null) player = candidate;
+            }
+            if (player == null)
+            {
+                var go = new GameObject(goName, typeof(RectTransform), typeof(Image));
+                var img = go.GetComponent<Image>();
+                img.raycastTarget = false;
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                player = go.AddComponent<BuyuClipPlayer>();
+                player.Target = img;
+            }
+            if (player.transform.parent != fxLayer)
+                player.transform.SetParent(fxLayer, false);
+            var pRt = (RectTransform)player.transform;
+            pRt.anchoredPosition = stagePos;
+            pRt.localRotation = Quaternion.Euler(0f, 0f, rotZ);
+            player.gameObject.SetActive(true);
+            player.SetClip(clip, autoPlay: true, onComplete: () =>
+            {
+                if (player == null) return;
+                if (this == null || pool.Count >= maxPoolSize)
+                {
+                    Destroy(player.gameObject);
+                    return;
+                }
+                player.gameObject.SetActive(false);
+                pool.Push(player);
+            });
         }
 
         public Vector2 GetTurretStagePosition(RectTransform stage)

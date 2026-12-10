@@ -97,6 +97,17 @@ namespace BuyuClient.Net
 
         public void ConnectToRoom(FishingTicketAssignment assignment, byte[] serializedVerifyRequest)
         {
+            ConnectInternal(assignment, serializedVerifyRequest, resetReissueCount: true);
+        }
+
+        /// <summary>Reconnects with a freshly reissued ticket while preserving the reissue retry budget.</summary>
+        public void ConnectReissuedRoom(FishingTicketAssignment assignment, byte[] serializedVerifyRequest)
+        {
+            ConnectInternal(assignment, serializedVerifyRequest, resetReissueCount: false);
+        }
+
+        private void ConnectInternal(FishingTicketAssignment assignment, byte[] serializedVerifyRequest, bool resetReissueCount)
+        {
             if (_hasAssignment && State != FishingLinkState.Closed && _current.RoomId != assignment.RoomId)
                 OnClosed?.Invoke(FishingLinkCloseReason.Superseded);
 
@@ -104,7 +115,7 @@ namespace BuyuClient.Net
             _current = assignment;
             _hasAssignment = true;
             _sameTicketRetries = 0;
-            _reissueCount = 0;
+            if (resetReissueCount) _reissueCount = 0;
             _waitingRetry = false;
             _pendingVerifyPayload = serializedVerifyRequest ?? Array.Empty<byte>();
             OpenTransport();
@@ -122,7 +133,11 @@ namespace BuyuClient.Net
         public void MarkVerified()
         {
             if (State == FishingLinkState.Handshaking)
+            {
+                _sameTicketRetries = 0;
+                _reissueCount = 0;
                 Transition(FishingLinkState.Verified);
+            }
         }
 
         public void LeaveTable(FishingLinkCloseReason reason = FishingLinkCloseReason.TableLeft)
@@ -182,9 +197,9 @@ namespace BuyuClient.Net
 
             if (ticketAlive && _sameTicketRetries < MaxSameTicketRetries)
             {
+                _nextRetryAtSec = _clockSec() + (1.0 * (1 << _sameTicketRetries));
                 _sameTicketRetries++;
                 _waitingRetry = true;
-                _nextRetryAtSec = _clockSec() + 1.0;
                 Transition(FishingLinkState.Idle);
                 return;
             }

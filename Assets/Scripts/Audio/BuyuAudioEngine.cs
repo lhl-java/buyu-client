@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BuyuClient.Platform;
 using UnityEngine;
 
@@ -7,14 +8,18 @@ namespace BuyuClient.Audio
     /// <summary>
     /// Zero-dependency 5-platform procedural Daoist pentatonic audio & mobile
     /// haptics engine (PC + Android + iOS + WebGL + WeChat Mini-Game).
-    /// Persists Music / SFX / Vibration toggles via PlayerPrefs so Settings UI
-    /// works immediately without requiring external audio packs.
+    /// Persists Music / SFX / Vibration / SoftVisual toggles and dB-mapped
+    /// Master / Music / SFX volumes via PlayerPrefs without requiring external packs.
     /// </summary>
     public sealed class BuyuAudioEngine : MonoBehaviour
     {
         private const string PrefMusic = "buyu_music_on";
         private const string PrefSfx = "buyu_sfx_on";
         private const string PrefVibrate = "buyu_vibrate_on";
+        private const string PrefMasterVol = "buyu_master_vol";
+        private const string PrefMusicVol = "buyu_music_vol";
+        private const string PrefSfxVol = "buyu_sfx_vol";
+        private const string PrefReduceFlashShake = "buyu_reduce_flash_shake";
         private const int SampleRate = 22050;
 
         public static BuyuAudioEngine Instance { get; private set; }
@@ -57,12 +62,64 @@ namespace BuyuClient.Audio
             }
         }
 
+        public float MasterVolume
+        {
+            get => _masterVol;
+            set
+            {
+                _masterVol = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(PrefMasterVol, _masterVol);
+                PlayerPrefs.Save();
+                ApplyBgmVolume();
+            }
+        }
+
+        public float MusicVolume
+        {
+            get => _musicVol;
+            set
+            {
+                _musicVol = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(PrefMusicVol, _musicVol);
+                PlayerPrefs.Save();
+                ApplyBgmVolume();
+            }
+        }
+
+        public float SfxVolume
+        {
+            get => _sfxVol;
+            set
+            {
+                _sfxVol = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(PrefSfxVol, _sfxVol);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public bool ReduceFlashAndShake
+        {
+            get => _reduceFlashShake;
+            set
+            {
+                _reduceFlashShake = value;
+                PlayerPrefs.SetInt(PrefReduceFlashShake, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
         private bool _musicOn = true;
         private bool _sfxOn = true;
         private bool _vibrateOn = true;
+        private float _masterVol = 1f;
+        private float _musicVol = 1f;
+        private float _sfxVol = 1f;
+        private bool _reduceFlashShake;
 
         private AudioSource _sfxSource;
+        private AudioSource _coinSfxSource;
         private AudioSource _bgmSource;
+        private readonly Dictionary<AudioClip, float> _lastPlayTimes = new();
 
         private AudioClip _bgmClip;
         private AudioClip _shootClip;
@@ -87,34 +144,50 @@ namespace BuyuClient.Audio
             _musicOn = PlayerPrefs.GetInt(PrefMusic, 1) != 0;
             _sfxOn = PlayerPrefs.GetInt(PrefSfx, 1) != 0;
             _vibrateOn = PlayerPrefs.GetInt(PrefVibrate, 1) != 0;
+            _masterVol = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefMasterVol, 1f));
+            _musicVol = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefMusicVol, 1f));
+            _sfxVol = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefSfxVol, 1f));
+            _reduceFlashShake = PlayerPrefs.GetInt(PrefReduceFlashShake, 0) != 0;
 
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
             _sfxSource.spatialBlend = 0f;
 
+            _coinSfxSource = gameObject.AddComponent<AudioSource>();
+            _coinSfxSource.playOnAwake = false;
+            _coinSfxSource.spatialBlend = 0f;
+
             _bgmSource = gameObject.AddComponent<AudioSource>();
             _bgmSource.playOnAwake = false;
             _bgmSource.loop = true;
-            _bgmSource.volume = 0.22f;
             _bgmSource.spatialBlend = 0f;
+            ApplyBgmVolume();
 
             BuildProceduralClips();
             _bgmSource.clip = _bgmClip;
             if (_musicOn) _bgmSource.Play();
         }
 
+        private static float PerceptualGain(float linear) => linear <= 0.001f ? 0f : linear * linear;
+
+        private void ApplyBgmVolume()
+        {
+            if (_bgmSource != null)
+                _bgmSource.volume = 0.22f * PerceptualGain(_masterVol) * PerceptualGain(_musicVol);
+        }
+
         public void PlayUiClick()       => PlaySfx(_clickClip, 0.35f);
-        public void PlayShoot()         => PlaySfx(_shootClip, 0.28f);
+        public void PlayShoot()         => PlaySfx(_shootClip, 0.28f, 0.04f);
         public void PlayCoin(int combo = 0)
         {
-            if (!_sfxOn || _sfxSource == null) return;
+            if (!_sfxOn || _coinSfxSource == null) return;
             var clip = UseFestiveGuzhengSfx && _guzhengCoinClip != null ? _guzhengCoinClip : _coinClip;
-            if (clip == null) return;
-            float prevPitch = _sfxSource.pitch;
-            // Subtle pentatonic pitch escalation on catch streaks for crisp hit-feel
-            _sfxSource.pitch = Mathf.Clamp(1f + Mathf.Min(combo, 10) * 0.035f, 1f, 1.38f);
-            _sfxSource.PlayOneShot(clip, 0.44f);
-            _sfxSource.pitch = prevPitch;
+            if (clip == null || !CanPlayClip(clip, 0.045f)) return;
+            // Dedicated source keeps pitch escalation from mutating simultaneous SFX
+            _coinSfxSource.pitch = Mathf.Clamp(1f + Mathf.Min(combo, 10) * 0.035f, 1f, 1.38f);
+            float scale = PerceptualGain(_masterVol) * PerceptualGain(_sfxVol);
+            if (scale > 0.001f)
+                _coinSfxSource.PlayOneShot(clip, 0.44f * scale);
         }
         public void PlayFreeze()        => PlaySfx(_freezeClip, 0.50f);
         public void PlayGuardCounter()  => PlaySfx(_guardCounterClip, 0.65f);
@@ -159,10 +232,22 @@ namespace BuyuClient.Audio
             PlatformServiceRegistry.Active.TriggerHaptic(true);
         }
 
-        private void PlaySfx(AudioClip clip, float vol)
+        private bool CanPlayClip(AudioClip clip, float minIntervalSec)
         {
-            if (!_sfxOn || _sfxSource == null || clip == null) return;
-            _sfxSource.PlayOneShot(clip, vol);
+            if (minIntervalSec <= 0f) return true;
+            float now = Time.unscaledTime;
+            if (_lastPlayTimes.TryGetValue(clip, out float last) && now - last < minIntervalSec)
+                return false;
+            _lastPlayTimes[clip] = now;
+            return true;
+        }
+
+        private void PlaySfx(AudioClip clip, float vol, float minIntervalSec = 0f)
+        {
+            if (!_sfxOn || _sfxSource == null || clip == null || !CanPlayClip(clip, minIntervalSec)) return;
+            float scale = PerceptualGain(_masterVol) * PerceptualGain(_sfxVol);
+            if (scale > 0.001f)
+                _sfxSource.PlayOneShot(clip, vol * scale);
         }
 
         private void BuildProceduralClips()

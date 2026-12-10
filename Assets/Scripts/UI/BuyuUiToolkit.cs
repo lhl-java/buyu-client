@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Buyu;
 using BuyuClient.Art;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace BuyuClient.UI
@@ -153,10 +154,14 @@ namespace BuyuClient.UI
         {
             var dimGo = new GameObject($"Modal_{title}", typeof(RectTransform), typeof(Image), typeof(Button));
             dimGo.transform.SetParent(overlayParent, false);
+            var focusGuard = dimGo.AddComponent<BuyuModalFocusGuard>();
+            focusGuard.CapturePreviousSelection();
             var dimImg = dimGo.GetComponent<Image>();
             dimImg.color = new Color(0.02f, 0.06f, 0.08f, 0.72f);
             StretchFull(dimImg.rectTransform);
-            dimGo.GetComponent<Button>().onClick.AddListener(() => onClose?.Invoke());
+            var dimBtn = dimGo.GetComponent<Button>();
+            dimBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            dimBtn.onClick.AddListener(() => onClose?.Invoke());
 
             var winGo = new GameObject("WindowPanel", typeof(RectTransform), typeof(Image));
             winGo.transform.SetParent(dimGo.transform, false);
@@ -338,8 +343,10 @@ namespace BuyuClient.UI
             txt.rectTransform.anchorMin = txt.rectTransform.anchorMax = new Vector2(0.5f, 0.36f);
             txt.rectTransform.sizeDelta = new Vector2(600f, 90f);
 
-            CreateRegisteredButton(body, catalog, "primary", "收下奖励", new Vector2(0.5f, 0.14f), Vector2.zero,
+            var okBtn = CreateRegisteredButton(body, catalog, "primary", "收下奖励", new Vector2(0.5f, 0.14f), Vector2.zero,
                 () => { if (modal != null) UnityEngine.Object.Destroy(modal.gameObject); }, 0.85f);
+            if (okBtn != null && EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(okBtn.gameObject);
         }
 
         /// <summary>29-dialogs confirmation / alert modal.</summary>
@@ -354,11 +361,13 @@ namespace BuyuClient.UI
             txt.rectTransform.sizeDelta = new Vector2(600f, 160f);
 
             CreateRegisteredButton(body, catalog, "secondary", "取消", new Vector2(0.32f, 0.16f), Vector2.zero, close, 0.82f);
-            CreateRegisteredButton(body, catalog, "primary", confirmText, new Vector2(0.68f, 0.16f), Vector2.zero, () =>
+            var confirmBtn = CreateRegisteredButton(body, catalog, "primary", confirmText, new Vector2(0.68f, 0.16f), Vector2.zero, () =>
             {
                 close();
                 onConfirm?.Invoke();
             }, 0.82f);
+            if (confirmBtn != null && EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(confirmBtn.gameObject);
         }
 
         public static Image CreateImage(Transform parent, string name, Sprite sprite)
@@ -448,6 +457,24 @@ namespace BuyuClient.UI
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
             rt.offsetMin = rt.offsetMax = Vector2.zero;
+        }
+    }
+
+    /// <summary>Captures previous EventSystem selection when a modal opens and restores it on close.</summary>
+    public sealed class BuyuModalFocusGuard : MonoBehaviour
+    {
+        private GameObject _previousSelected;
+
+        public void CapturePreviousSelection()
+        {
+            if (EventSystem.current != null)
+                _previousSelected = EventSystem.current.currentSelectedGameObject;
+        }
+
+        private void OnDestroy()
+        {
+            if (_previousSelected != null && _previousSelected.activeInHierarchy && EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(_previousSelected);
         }
     }
 }

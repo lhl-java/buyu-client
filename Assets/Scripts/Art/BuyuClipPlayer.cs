@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,6 +32,11 @@ namespace Buyu
         /// <summary>Null follows clip.loop; true/false overrides it for this player.</summary>
         public bool? LoopOverride { get; set; }
 
+        /// <summary>When true, RenderFrame skips resetting target.color so external status/hit tints stay intact.</summary>
+        public bool PreserveTargetColor { get; set; }
+
+        private static readonly Dictionary<ArtClip, (double[] durations, double totalMs)> PreparedClipCache = new();
+
         public Image Target
         {
             get { return target; }
@@ -62,33 +68,38 @@ namespace Buyu
             if (value.frames == null || value.frames.Length == 0)
                 throw new InvalidDataException("Buyu clip contains no frames: " + value.id);
 
-            var preparedDurations = new double[value.frames.Length];
-            double total = 0;
-            for (var i = 0; i < value.frames.Length; i++)
+            if (!PreparedClipCache.TryGetValue(value, out var cached))
             {
-                var frame = value.frames[i];
-                BuyuArtLoader.ValidateFrame(frame);
-                if (float.IsNaN(frame.durationMs) || float.IsInfinity(frame.durationMs) || frame.durationMs < 0f)
-                    throw new InvalidDataException("Buyu frame has invalid durationMs: " + frame.file);
-                var duration = (double)frame.durationMs;
-                if (duration == 0)
+                var preparedDurations = new double[value.frames.Length];
+                double total = 0;
+                for (var i = 0; i < value.frames.Length; i++)
                 {
-                    if (float.IsNaN(value.fps) || float.IsInfinity(value.fps) || value.fps <= 0f)
-                        throw new InvalidDataException(
-                            "Buyu frame has no duration and clip fps is invalid: " + value.id + ", frame " + i);
-                    duration = 1000.0 / value.fps;
+                    var frame = value.frames[i];
+                    BuyuArtLoader.ValidateFrame(frame);
+                    if (float.IsNaN(frame.durationMs) || float.IsInfinity(frame.durationMs) || frame.durationMs < 0f)
+                        throw new InvalidDataException("Buyu frame has invalid durationMs: " + frame.file);
+                    var duration = (double)frame.durationMs;
+                    if (duration == 0)
+                    {
+                        if (float.IsNaN(value.fps) || float.IsInfinity(value.fps) || value.fps <= 0f)
+                            throw new InvalidDataException(
+                                "Buyu frame has no duration and clip fps is invalid: " + value.id + ", frame " + i);
+                        duration = 1000.0 / value.fps;
+                    }
+                    preparedDurations[i] = duration;
+                    total += duration;
                 }
-                preparedDurations[i] = duration;
-                total += duration;
+                if (double.IsNaN(total) || double.IsInfinity(total) || total <= 0)
+                    throw new InvalidDataException("Buyu clip has an invalid total duration: " + value.id);
+                cached = (preparedDurations, total);
+                PreparedClipCache[value] = cached;
             }
-            if (double.IsNaN(total) || double.IsInfinity(total) || total <= 0)
-                throw new InvalidDataException("Buyu clip has an invalid total duration: " + value.id);
 
             // Resolve the first frame before replacing a currently visible clip.
             RenderFrame(value.frames[0]);
             clip = value;
-            durationsMs = preparedDurations;
-            cycleDurationMs = total;
+            durationsMs = cached.durations;
+            cycleDurationMs = cached.totalMs;
             frameIndex = 0;
             elapsedInFrameMs = 0;
             completionSent = false;
@@ -222,7 +233,8 @@ namespace Buyu
             target.type = Image.Type.Simple;
             target.preserveAspect = false;
             target.useSpriteMesh = false;
-            target.color = Color.white;
+            if (!PreserveTargetColor)
+                target.color = Color.white;
             rect.pivot = new Vector2(frame.pivotX, 1f - frame.pivotY);
             rect.sizeDelta = new Vector2(frame.displayWidth, frame.displayHeight);
         }

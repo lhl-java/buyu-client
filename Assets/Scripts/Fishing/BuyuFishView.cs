@@ -1,6 +1,7 @@
 using System;
 using Buyu;
 using BuyuClient.Art;
+using BuyuClient.Audio;
 using BuyuClient.Proto.Fishing;
 using BuyuClient.UI;
 using UnityEngine;
@@ -95,7 +96,9 @@ namespace BuyuClient.Fishing
 
             var swimClip = catalog.GetClip(ActorId + "/swim");
             _player = bodyGo.AddComponent<BuyuClipPlayer>();
+            _player.PreserveTargetColor = true;
             _player.Target = _image;
+            _image.color = Color.white;
             _player.SetClip(swimClip, autoPlay: true);
 
             // Scale special underlay halo proportionally to fish swim display size
@@ -254,28 +257,34 @@ namespace BuyuClient.Fishing
             if (Mathf.Abs(dir.x) > 0.01f)
             {
                 float sx = dir.x < 0f ? -1f : 1f;
-                float punch = _hitPunchTimer > 0f ? 1f + 0.12f * (_hitPunchTimer / 0.12f) : 1f;
-                _rect.localScale = new Vector3(sx * punch, punch, 1f);
+                float punchRatio = _hitPunchTimer > 0f ? (_hitPunchTimer / 0.12f) : 0f;
+                float scaleX = sx * (1f + 0.14f * punchRatio);
+                float scaleY = 1f - 0.08f * punchRatio;
+                _rect.localScale = new Vector3(scaleX, scaleY, 1f);
                 if (_bossHpBar != null)
-                    _bossHpBar.transform.localScale = new Vector3(sx / punch, 1f / punch, 1f);
+                    _bossHpBar.transform.localScale = new Vector3(1f / scaleX, 1f / scaleY, 1f);
             }
             if (_hitPunchTimer > 0f)
                 _hitPunchTimer = Mathf.Max(0f, _hitPunchTimer - deltaTime);
 
+            bool softVisual = BuyuAudioEngine.Instance != null && BuyuAudioEngine.Instance.ReduceFlashAndShake;
+
             if (_specialHalo != null)
             {
-                float haloPulse = 0.94f + 0.06f * Mathf.Sin(Time.unscaledTime * 5.2f);
+                float haloPulse = softVisual ? 1f : 0.94f + 0.06f * Mathf.Sin(Time.unscaledTime * 5.2f);
                 _specialHalo.rectTransform.localScale = new Vector3(haloPulse, haloPulse, 1f);
             }
 
             if (_hitFlashTimer > 0f)
             {
                 _hitFlashTimer -= deltaTime;
-                _image.color = new Color(1f, 0.88f, 0.72f, 1f);
+                _image.color = softVisual
+                    ? new Color(1f, 0.93f, 0.85f, 1f)
+                    : new Color(1f, 0.72f, 0.45f, 1f);
             }
             else if (IsBoss && _exposed)
             {
-                float exPulse = 0.76f + 0.24f * Mathf.Sin(Time.unscaledTime * 11f);
+                float exPulse = softVisual ? 0.9f : 0.76f + 0.24f * Mathf.Sin(Time.unscaledTime * 11f);
                 _image.color = new Color(1f, 0.86f * exPulse + 0.14f, 0.42f, 1f);
             }
             else if (frozen)
@@ -284,7 +293,7 @@ namespace BuyuClient.Fishing
             }
             else if (SpecialTag == FishSpecialTag.FishSpecialGoldenLucky)
             {
-                float pulse = 0.86f + 0.14f * Mathf.Sin(Time.unscaledTime * 6f);
+                float pulse = softVisual ? 0.94f : 0.86f + 0.14f * Mathf.Sin(Time.unscaledTime * 6f);
                 _image.color = new Color(1f, 0.94f * pulse + 0.06f, 0.58f, 1f);
             }
             else

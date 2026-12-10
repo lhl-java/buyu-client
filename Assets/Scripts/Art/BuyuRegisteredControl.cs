@@ -157,6 +157,15 @@ namespace Buyu
             RefreshVisual();
         }
 
+        public void SetLabel(string label)
+        {
+            if (liveLabel == null || family == null) return;
+            var hasLabel = SupportsLabel(family.id) && !string.IsNullOrEmpty(label);
+            liveLabel.text = hasLabel ? label : string.Empty;
+            if (labelArea != null)
+                labelArea.gameObject.SetActive(hasLabel);
+        }
+
         public void OnPointerDown(PointerEventData eventData)
         {
             if (!ReadyForPointer(eventData) || !ContainsPointer(eventData) ||
