@@ -269,7 +269,9 @@ namespace BuyuClient.Fishing
             Application.runInBackground = true;
             bool muteAudioFromCli = ApplyCommandLineOverrides();
             if (devPlayerId == 0)
-                devPlayerId = (ulong)UnityEngine.Random.Range(10000, 99999);
+                devPlayerId = BuyuSessionAuth.SavedPlayerId; // server-issued id from the last login
+            if (devPlayerId == 0)
+                devPlayerId = (ulong)UnityEngine.Random.Range(10000, 99999); // dev servers only; prod login assigns the real id
             if (!string.IsNullOrWhiteSpace(runtimeArtCdnBaseUrl))
                 BuyuArtLoader.RuntimeArtBaseUrl = runtimeArtCdnBaseUrl;
 
@@ -364,6 +366,7 @@ namespace BuyuClient.Fishing
         {
             if (p == null) return;
             _profile = p;
+            if (p.player_id != 0) devPlayerId = p.player_id; // identity comes from the server session, not the local guess
             _localCoins = p.coins;
             _localCannonId = Math.Max(1u, p.equipped_cannon);
             devDisplayName = p.display_name;

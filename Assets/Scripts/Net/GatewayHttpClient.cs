@@ -108,6 +108,7 @@ namespace BuyuClient.Net
         {
             using var req = UnityWebRequest.Get(url);
             req.timeout = 10;
+            BuyuSessionAuth.Apply(req);
             yield return req.SendWebRequest();
             if (req.result != UnityWebRequest.Result.Success)
             {
@@ -126,6 +127,7 @@ namespace BuyuClient.Net
             req.uploadHandler = new UploadHandlerRaw(body);
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
+            BuyuSessionAuth.Apply(req);
             req.timeout = 10;
             yield return req.SendWebRequest();
 

@@ -516,6 +516,8 @@ namespace BuyuClient.Net
         public int code;
         public string error;
         public string message;
+        public ulong player_id;
+        public string session_token;
         public bool ad_skipped;
         public long granted_coins;
         public int remaining_today;
@@ -559,7 +561,13 @@ namespace BuyuClient.Net
         }
 
         public IEnumerator Login(ulong playerId, string displayName, uint portraitIndex, Action<MetaProfileResponse> onOk, Action<string> onError)
-            => Post("/api/player/login", new { player_id = playerId, display_name = displayName, portrait_index = portraitIndex }, onOk, onError);
+            => Post<MetaProfileResponse>("/api/player/login", new { player_id = playerId, display_name = displayName, portrait_index = portraitIndex }, resp =>
+            {
+                // Server-issued identity: the token (not the body player_id) decides who we are on every later call.
+                if (resp != null && resp.code == 0 && !string.IsNullOrEmpty(resp.session_token))
+                    BuyuSessionAuth.Save(resp.player_id, resp.session_token);
+                onOk?.Invoke(resp);
+            }, onError);
 
         public IEnumerator UpdateProfile(ulong playerId, string displayName, uint portraitIndex, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/player/profile", new { player_id = playerId, display_name = displayName, portrait_index = portraitIndex }, onOk, onError);
@@ -676,6 +684,7 @@ namespace BuyuClient.Net
         {
             using var req = UnityWebRequest.Get(_baseUrl + path);
             req.timeout = 10;
+            BuyuSessionAuth.Apply(req);
             yield return req.SendWebRequest();
             if (req.result != UnityWebRequest.Result.Success)
             {
@@ -700,6 +709,7 @@ namespace BuyuClient.Net
             req.uploadHandler = new UploadHandlerRaw(bytes);
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
+            BuyuSessionAuth.Apply(req);
             req.timeout = 10;
             yield return req.SendWebRequest();
             if (req.result != UnityWebRequest.Result.Success)
