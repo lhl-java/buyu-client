@@ -12,14 +12,29 @@ namespace BuyuClient.Net
         private const string TokenKey = "buyu.session_token";
         private const string PlayerKey = "buyu.player_id";
 
-        public static string Token => PlayerPrefs.GetString(TokenKey, string.Empty);
+        private static bool _ephemeral;
+        private static string _memoryToken;
 
-        public static ulong SavedPlayerId =>
-            ulong.TryParse(PlayerPrefs.GetString(PlayerKey, string.Empty), out ulong id) ? id : 0;
+        public static string Token => _ephemeral
+            ? (_memoryToken ?? string.Empty)
+            : (_memoryToken ?? PlayerPrefs.GetString(TokenKey, string.Empty));
+
+        public static ulong SavedPlayerId => _ephemeral
+            ? 0
+            : (ulong.TryParse(PlayerPrefs.GetString(PlayerKey, string.Empty), out ulong id) ? id : 0);
+
+        // Isolates multi-window/multi-tab test clients that specify an explicit UID from shared PlayerPrefs.
+        public static void UseEphemeralSession()
+        {
+            _ephemeral = true;
+            _memoryToken = string.Empty;
+        }
 
         public static void Save(ulong playerId, string token)
         {
-            PlayerPrefs.SetString(TokenKey, token ?? string.Empty);
+            _memoryToken = token ?? string.Empty;
+            if (_ephemeral) return;
+            PlayerPrefs.SetString(TokenKey, _memoryToken);
             PlayerPrefs.SetString(PlayerKey, playerId.ToString());
             PlayerPrefs.Save();
         }

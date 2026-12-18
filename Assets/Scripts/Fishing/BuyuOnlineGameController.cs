@@ -237,6 +237,7 @@ namespace BuyuClient.Fishing
                     if (string.Equals(arg, "-buyu-uid", StringComparison.OrdinalIgnoreCase) && ulong.TryParse(val, out ulong parsedUid) && parsedUid > 0)
                     {
                         devPlayerId = parsedUid;
+                        BuyuSessionAuth.UseEphemeralSession();
                         i++;
                     }
                     else if (string.Equals(arg, "-buyu-name", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(val))
@@ -259,6 +260,41 @@ namespace BuyuClient.Fishing
             catch
             {
                 // Ignore CLI parsing failures on restricted runtimes
+            }
+#else
+            try
+            {
+                string url = Application.absoluteURL;
+                int q = string.IsNullOrEmpty(url) ? -1 : url.IndexOf('?');
+                if (q >= 0 && q + 1 < url.Length)
+                {
+                    string query = url.Substring(q + 1);
+                    int hash = query.IndexOf('#');
+                    if (hash >= 0) query = query.Substring(0, hash);
+                    foreach (string part in query.Split('&'))
+                    {
+                        int eq = part.IndexOf('=');
+                        string key = (eq >= 0 ? part.Substring(0, eq) : part).Trim().ToLowerInvariant();
+                        string val = eq >= 0 ? Uri.UnescapeDataString(part.Substring(eq + 1).Replace('+', ' ')).Trim() : string.Empty;
+                        if (key == "mute" && (string.IsNullOrEmpty(val) || val == "1" || string.Equals(val, "true", StringComparison.OrdinalIgnoreCase)))
+                            muteAudio = true;
+                        else if (key == "uid" && ulong.TryParse(val, out ulong parsedUid) && parsedUid > 0)
+                        {
+                            devPlayerId = parsedUid;
+                            BuyuSessionAuth.UseEphemeralSession();
+                        }
+                        else if (key == "name" && !string.IsNullOrWhiteSpace(val))
+                            devDisplayName = val;
+                        else if (key == "portrait" && uint.TryParse(val, out uint parsedPortrait))
+                            devPortraitIndex = parsedPortrait;
+                        else if (key == "server" && (val.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || val.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+                            serverHttpBaseUrl = val.TrimEnd('/');
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore malformed WebGL query strings
             }
 #endif
             return muteAudio;

@@ -1,4 +1,4 @@
-mergeInto(LibraryManager.library, {
+var BuyuWsLibrary = {
   $buyuWsState: {
     nextId: 1,
     sockets: {}
@@ -119,4 +119,7 @@ mergeInto(LibraryManager.library, {
       else if (entry.ws) entry.ws.close();
     } catch (e) {}
   }
-});
+};
+
+autoAddDeps(BuyuWsLibrary, '$buyuWsState');
+mergeInto(LibraryManager.library, BuyuWsLibrary);

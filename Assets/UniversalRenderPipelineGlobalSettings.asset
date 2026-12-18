@@ -81,7 +81,28 @@ MonoBehaviour:
       - rid: 3439423107311337517
       - rid: 3439423107311337518
     m_RuntimeSettings:
-      m_List: []
+      m_List:
+      - rid: 3439423107311337472
+      - rid: 3439423107311337473
+      - rid: 3439423107311337475
+      - rid: 3439423107311337476
+      - rid: 3439423107311337477
+      - rid: 3439423107311337480
+      - rid: 3439423107311337482
+      - rid: 3439423107311337488
+      - rid: 3439423107311337491
+      - rid: 3439423107311337493
+      - rid: 3439423107311337496
+      - rid: 3439423107311337497
+      - rid: 3439423107311337500
+      - rid: 3439423107311337505
+      - rid: 3439423107311337506
+      - rid: 3439423107311337508
+      - rid: 3439423107311337510
+      - rid: 3439423107311337513
+      - rid: 3439423107311337514
+      - rid: 3439423107311337515
+      - rid: 3439423107311337517
   m_AssetVersion: 17
   m_ObsoleteDefaultVolumeProfile: {fileID: 0}
   m_RenderingLayerNames:
@@ -109,7 +130,9 @@ MonoBehaviour:
       type: {class: Shadow2DGeometrySettings, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data:
         m_Version: 0
-        m_Generators: []
+        m_Generators:
+        - rid: 3439423324150300672
+        - rid: 3439423324150300673
         m_GeometryVersion: 0
     - rid: 3439423107311337473
       type: {class: UniversalRenderPipelineRuntimeShaders, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
@@ -536,3 +559,9 @@ MonoBehaviour:
         - {fileID: 7433441132597879392, guid: 0ff99fd36f66f1a41bcc1d3c90e0922a, type: 3}
         - {fileID: 7433441132597879392, guid: 3a8aa4d508da46d4dace18b280f064aa, type: 3}
         m_VisualTreeAsset: {fileID: 9197481963319205126, guid: b647ceb1e15264943b9b439971e71110, type: 3}
+    - rid: 3439423324150300672
+      type: {class: SoftShadowGeometryGenerator, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data: 
+    - rid: 3439423324150300673
+      type: {class: LegacyShadowGeometryGenerator, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data: 
