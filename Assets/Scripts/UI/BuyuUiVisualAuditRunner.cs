@@ -103,7 +103,25 @@ namespace BuyuClient.UI
             Capture(1920, 1080, "10-modal-rooms-private-1920x1080.png");
             ctrl.VisualAuditCloseModals();
 
-            Debug.Log($"[BuyuUiVisualAudit] Captured all 10 live UI renders to {_outDir}");
+            // 11. Settings Modal with Left Sidebar & Real Taiji Sliders (1920x1080)
+            ctrl.VisualAuditOpenSettingsModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "11-modal-settings-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 12. Cannons 3x2 Grid + Hero Detail Showcase Modal (1920x1080)
+            ctrl.VisualAuditOpenCannonsModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "12-modal-cannons-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 13. Bag 5-Column Slot Grid + Detail Panel Modal (1920x1080)
+            ctrl.VisualAuditOpenBagModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "13-modal-bag-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            Debug.Log($"[BuyuUiVisualAudit] Captured all 13 live UI renders to {_outDir}");
             Finish(0);
         }
 

@@ -430,23 +430,23 @@ namespace BuyuClient.UI
             var go = new GameObject("FactionBondBadge", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
             var bg = go.GetComponent<Image>();
-            bg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
-            BuyuUiToolkit.ApplySlicedHeightScale(bg, 74f);
+            bg.sprite = catalog.LoadSprite(catalog.HasAsset(BuyuArtCatalog.V3RowCleanIvory) ? BuyuArtCatalog.V3RowCleanIvory : "ui/hud/resource-capsule");
+            BuyuUiToolkit.ApplySlicedHeightScale(bg, 64f);
             bg.raycastTarget = false;
             var rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = anchor;
             rt.pivot = new Vector2(0f, 0.5f);
             rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = new Vector2(316f, 74f);
+            rt.sizeDelta = new Vector2(268f, 64f);
 
             var emblem = BuyuUiToolkit.CreateImage(rt, "BondEmblem", catalog.LoadSprite(BuyuArtCatalog.BondThreeKingdoms));
             emblem.preserveAspect = true;
             emblem.rectTransform.anchorMin = emblem.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            emblem.rectTransform.anchoredPosition = new Vector2(38f, 0f);
-            emblem.rectTransform.sizeDelta = new Vector2(46f, 46f);
+            emblem.rectTransform.anchoredPosition = new Vector2(32f, 0f);
+            emblem.rectTransform.sizeDelta = new Vector2(42f, 42f);
 
-            // Light cream resource-capsule surface -> high-contrast InkAmber & DarkInk text (never light-on-cream!)
-            var title = BuyuUiToolkit.CreateText(rt, "BondTitle", catalog.DisplayFont, "", 15, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 11);
+            // Light cream surface -> high-contrast InkAmber & DarkInk text (never light-on-cream!)
+            var title = BuyuUiToolkit.CreateText(rt, "BondTitle", catalog.DisplayFont, "", 14, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 10);
             title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0f, 0.5f);
             title.rectTransform.pivot = new Vector2(0f, 0.5f);
             title.rectTransform.anchoredPosition = new Vector2(68f, 14f);
@@ -1139,31 +1139,31 @@ namespace BuyuClient.UI
             var go = new GameObject("RotationV4HudBar", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
             var bg = go.GetComponent<Image>();
-            bg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
-            BuyuUiToolkit.ApplySlicedHeightScale(bg, 74f);
+            bg.sprite = catalog.LoadSprite(catalog.HasAsset(BuyuArtCatalog.V3RowCleanIvory) ? BuyuArtCatalog.V3RowCleanIvory : "ui/hud/resource-capsule");
+            BuyuUiToolkit.ApplySlicedHeightScale(bg, 60f);
             bg.raycastTarget = false;
             var rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -180f);
-            rt.sizeDelta = new Vector2(820f, 74f);
+            rt.anchoredPosition = new Vector2(0f, -172f);
+            rt.sizeDelta = new Vector2(720f, 60f);
 
             var ic = BuyuUiToolkit.CreateImage(rt, "ModeIcon", catalog.LoadSprite("icons/cannon-skin"));
             ic.preserveAspect = true;
             ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            ic.rectTransform.anchoredPosition = new Vector2(56f, 0f);
-            ic.rectTransform.sizeDelta = new Vector2(46f, 46f);
+            ic.rectTransform.anchoredPosition = new Vector2(40f, 0f);
+            ic.rectTransform.sizeDelta = new Vector2(38f, 38f);
 
-            var titleLbl = BuyuUiToolkit.CreateText(rt, "ModeTitle", catalog.DisplayFont, "周轮换奇趣", 16, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
+            var titleLbl = BuyuUiToolkit.CreateText(rt, "ModeTitle", catalog.DisplayFont, "周轮换奇趣", 15, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 11);
             titleLbl.rectTransform.anchorMin = new Vector2(0f, 0.56f);
-            titleLbl.rectTransform.anchorMax = new Vector2(0.76f, 0.88f);
-            titleLbl.rectTransform.offsetMin = new Vector2(92f, 0f);
+            titleLbl.rectTransform.anchorMax = new Vector2(0.77f, 0.90f);
+            titleLbl.rectTransform.offsetMin = new Vector2(70f, 0f);
             titleLbl.rectTransform.offsetMax = Vector2.zero;
 
-            var detailLbl = BuyuUiToolkit.CreateText(rt, "ModeDetail", catalog.PrimaryFont, "", 13, BuyuUiToolkit.MutedInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 10);
+            var detailLbl = BuyuUiToolkit.CreateText(rt, "ModeDetail", catalog.PrimaryFont, "", 12, BuyuUiToolkit.MutedInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 10);
             detailLbl.rectTransform.anchorMin = new Vector2(0f, 0.28f);
-            detailLbl.rectTransform.anchorMax = new Vector2(0.76f, 0.56f);
-            detailLbl.rectTransform.offsetMin = new Vector2(92f, 0f);
+            detailLbl.rectTransform.anchorMax = new Vector2(0.77f, 0.56f);
+            detailLbl.rectTransform.offsetMin = new Vector2(70f, 0f);
             detailLbl.rectTransform.offsetMax = Vector2.zero;
 
             // Slim bottom progress strip tucked strictly inside resource-capsule inner cream frame
@@ -1214,7 +1214,7 @@ namespace BuyuClient.UI
         public void SetDockedBelowOtherBar(bool belowOtherBar)
         {
             if (_rootRt != null)
-                _rootRt.anchoredPosition = new Vector2(0f, belowOtherBar ? -264f : -180f);
+                _rootRt.anchoredPosition = new Vector2(0f, belowOtherBar ? -246f : -172f);
         }
 
         public void ApplyState(BuyuClient.Proto.Fishing.FishingRotationState rot, ulong serverNowMs)

@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 2,
+  "designResolution": [
+    1920,
+    1080
+  ],
+  "modalWindowShellV3": {
+    "assetId": "ui/ui-fidelity-v3/modal-window-shell-v3-1680x944",
+    "size": [
+      1680,
+      944
+    ],
+    "titlePlaqueRect": [
+      572,
+      44,
+      536,
+      72
+    ],
+    "closeHitboxRect": [
+      1512,
+      44,
+      116,
+      116
+    ],
+    "contentAreaRect": [
+      134,
+      148,
+      1412,
+      712
+    ]
+  },
+  "compactDialogShellV3": {
+    "assetId": "ui/ui-fidelity-v3/compact-dialog-shell-v3",
+    "size": [
+      960,
+      608
+    ],
+    "titlePlaqueRect": [
+      336,
+      42,
+      288,
+      66
+    ],
+    "closeHitboxRect": [
+      832,
+      42,
+      96,
+      96
+    ],
+    "contentAreaRect": [
+      98,
+      134,
+      764,
+      412
+    ]
+  },
+  "lobbyProfileScroll": {
+    "assetId": "ui/ui-fidelity-v3/lobby-profile-scroll",
+    "size": [
+      486,
+      120
+    ],
+    "avatarSocket": [
+      35,
+      16,
+      88,
+      88
+    ],
+    "nameRect": [
+      136,
+      26,
+      298,
+      34
+    ],
+    "coinsRect": [
+      136,
+      62,
+      298,
+      26
+    ],
+    "progressTrackRect": [
+      136,
+      92,
+      280,
+      12
+    ]
+  },
+  "lobbyCurrencyPill": {
+    "assetId": "ui/ui-fidelity-v3/lobby-currency-pill",
+    "size": [
+      228,
+      60
+    ],
+    "iconSocket": [
+      16,
+      12,
+      36,
+      36
+    ],
+    "valueRect": [
+      56,
+      10,
+      120,
+      40
+    ],
+    "plusHitRect": [
+      176,
+      7,
+      46,
+      46
+    ]
+  },
+  "lobbySeaCardFrame": {
+    "assetId": "ui/ui-fidelity-v3/lobby-sea-card-frame",
+    "size": [
+      380,
+      588
+    ],
+    "titlePlaqueRect": [
+      68,
+      30,
+      244,
+      56
+    ],
+    "portalRect": [
+      18,
+      86,
+      344,
+      486
+    ],
+    "subtitleRect": [
+      32,
+      450,
+      316,
+      30
+    ],
+    "ctaCenter": [
+      190,
+      524
+    ]
+  },
+  "lobbyBottomDock": {
+    "assetId": "ui/ui-fidelity-v3/lobby-bottom-dock",
+    "size": [
+      1660,
+      154
+    ],
+    "pedestalSize": [
+      76,
+      76
+    ],
+    "pedestalYFromTop": 10,
+    "labelYFromTop": 98
+  },
+  "seatPlateIvory": {
+    "assetId": "ui/ui-fidelity-v3/seat-plate-ivory",
+    "size": [
+      280,
+      72
+    ],
+    "localSize": [
+      280,
+      82
+    ],
+    "portraitSocket": [
+      6,
+      6,
+      58,
+      58
+    ],
+    "nameRect": [
+      72,
+      12,
+      174,
+      24
+    ],
+    "coinsRect": [
+      72,
+      38,
+      174,
+      22
+    ]
+  }
+}

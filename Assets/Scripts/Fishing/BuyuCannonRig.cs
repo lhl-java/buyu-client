@@ -124,45 +124,51 @@ namespace BuyuClient.Fishing
             _guardShieldOverlay.rectTransform.sizeDelta = new Vector2(shieldFrame.displayWidth, shieldFrame.displayHeight) * 0.72f;
             _guardShieldOverlay.gameObject.SetActive(false);
 
-            // 11. seat-self-badge ("我") dark-jade plaque -> WarmGold text + shadow (matching hud-review.jpg!)
-            var selfBadgeAsset = catalog.GetAsset(BuyuArtCatalog.SeatSelfBadge);
+            // 11. seat-self-badge ("我") sleek v3 jade pill
+            var selfBadgeAsset = catalog.HasAsset(BuyuArtCatalog.V3TablePillJade)
+                ? catalog.GetAsset(BuyuArtCatalog.V3TablePillJade)
+                : catalog.GetAsset(BuyuArtCatalog.SeatSelfBadge);
             _selfBadgeRoot = new GameObject("SelfBadge", typeof(RectTransform), typeof(Image));
             _selfBadgeRoot.transform.SetParent(turretRt, false);
             var sbImg = _selfBadgeRoot.GetComponent<Image>();
             sbImg.sprite = BuyuArtLoader.LoadSprite(selfBadgeAsset);
-            BuyuUiToolkit.ApplySlicedHeightScale(sbImg, 28f);
+            BuyuUiToolkit.ApplySlicedHeightScale(sbImg, 26f);
             sbImg.raycastTarget = false;
             var sbRt = sbImg.rectTransform;
             sbRt.anchorMin = sbRt.anchorMax = new Vector2(0.5f, 0.5f);
             sbRt.anchoredPosition = new Vector2(0f, IsTopSeat ? -64f : 70f);
-            sbRt.sizeDelta = new Vector2(92f, 28f);
-            var sbLbl = BuyuUiToolkit.CreateText(sbRt, "Label", catalog.DisplayFont, "本机", 15, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
+            sbRt.sizeDelta = new Vector2(78f, 26f);
+            var sbLbl = BuyuUiToolkit.CreateText(sbRt, "Label", catalog.DisplayFont, "本机", 14, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 10);
             BuyuUiToolkit.AddTextShadow(sbLbl, 0.85f);
             StretchFull(sbLbl.rectTransform);
             _selfBadgeRoot.SetActive(false);
 
-            // Player nameplate & coin capsule cleanly beside cannon (9-sliced parchment capsule -> DarkInk + InkAmber!)
+            // Homologous v3 sculpted ivory-gold seat nameplate beside cannon (zero chunky stretched resource-capsule!)
             float sideSign = (seatIndex % 2 == 0) ? -1f : 1f;
             var plateGo = new GameObject("SeatPlate", typeof(RectTransform), typeof(Image));
             plateGo.transform.SetParent(_occupiedGroup.transform, false);
             _seatBadgeBg = plateGo.GetComponent<Image>();
-            _seatBadgeBg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
-            BuyuUiToolkit.ApplySlicedHeightScale(_seatBadgeBg, 76f);
+            bool hasV3Plate = catalog.HasAsset(BuyuArtCatalog.V3SeatPlateIvory);
+            _seatBadgeBg.sprite = catalog.LoadSprite(hasV3Plate ? BuyuArtCatalog.V3SeatPlateIvory : "ui/hud/resource-capsule");
+            if (!hasV3Plate)
+                BuyuUiToolkit.ApplySlicedHeightScale(_seatBadgeBg, 72f);
+            else
+                _seatBadgeBg.type = Image.Type.Simple;
             _seatBadgeBg.raycastTarget = false;
             var plateRt = _seatBadgeBg.rectTransform;
             plateRt.anchorMin = plateRt.anchorMax = new Vector2(0.5f, IsTopSeat ? 0.62f : 0.38f);
-            plateRt.anchoredPosition = new Vector2(sideSign * 208f, 0f);
-            plateRt.sizeDelta = new Vector2(262f, 76f);
+            plateRt.anchoredPosition = new Vector2(sideSign * 212f, 0f);
+            plateRt.sizeDelta = new Vector2(280f, 72f);
 
             _portraitFrameImage = CreateImage(plateRt, "PortraitFrame", new Vector2(0f, 0.5f));
             _portraitFrameImage.sprite = catalog.LoadSprite("ui/panels/portrait-frame");
             _portraitFrameImage.preserveAspect = true;
-            _portraitFrameImage.rectTransform.anchoredPosition = new Vector2(40f, 0f);
-            _portraitFrameImage.rectTransform.sizeDelta = new Vector2(58f, 58f);
+            _portraitFrameImage.rectTransform.anchoredPosition = new Vector2(36f, -5f);
+            _portraitFrameImage.rectTransform.sizeDelta = new Vector2(54f, 54f);
 
             _portraitImage = CreateImage(_portraitFrameImage.rectTransform, "Portrait", new Vector2(0.5f, 0.5f));
             _portraitImage.preserveAspect = true;
-            _portraitImage.rectTransform.sizeDelta = new Vector2(48f, 48f);
+            _portraitImage.rectTransform.sizeDelta = new Vector2(46f, 46f);
 
             // 15. Teammate disconnected & host-leader badges
             _disconnectedBadge = CreateImage(_portraitFrameImage.rectTransform, "DisconnectedBadge", new Vector2(1f, 0f));
@@ -198,24 +204,24 @@ namespace BuyuClient.Fishing
             _abilityBadge.rectTransform.anchoredPosition = new Vector2(-14f, -6f);
             _abilityBadge.rectTransform.sizeDelta = new Vector2(34f, 34f);
 
-            // High-contrast DarkInk name + coin icon + InkAmber coin value strictly inside cream interior of capsule
+            // High-contrast DarkInk name + coin icon + InkAmber coin value strictly inside cream interior (clear of local jade crown rim!)
             _nameLabel = BuyuUiToolkit.CreateText(plateRt, "Name", catalog.DisplayFont, "", 16, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 11);
             _nameLabel.rectTransform.anchorMin = _nameLabel.rectTransform.anchorMax = new Vector2(0f, 0.5f);
             _nameLabel.rectTransform.pivot = new Vector2(0f, 0.5f);
-            _nameLabel.rectTransform.anchoredPosition = new Vector2(74f, 15f);
-            _nameLabel.rectTransform.sizeDelta = new Vector2(124f, 24f);
+            _nameLabel.rectTransform.anchoredPosition = new Vector2(74f, 8f);
+            _nameLabel.rectTransform.sizeDelta = new Vector2(124f, 22f);
 
             var coinMiniIcon = CreateImage(plateRt, "CoinMiniIcon", new Vector2(0f, 0.5f));
             coinMiniIcon.sprite = catalog.LoadSprite("icons/coin");
             coinMiniIcon.preserveAspect = true;
-            coinMiniIcon.rectTransform.anchoredPosition = new Vector2(83f, -15f);
+            coinMiniIcon.rectTransform.anchoredPosition = new Vector2(83f, -16f);
             coinMiniIcon.rectTransform.sizeDelta = new Vector2(20f, 20f);
 
             _coinLabel = BuyuUiToolkit.CreateText(plateRt, "Coins", catalog.PrimaryFont, "0", 16, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 11);
             _coinLabel.rectTransform.anchorMin = _coinLabel.rectTransform.anchorMax = new Vector2(0f, 0.5f);
             _coinLabel.rectTransform.pivot = new Vector2(0f, 0.5f);
-            _coinLabel.rectTransform.anchoredPosition = new Vector2(96f, -15f);
-            _coinLabel.rectTransform.sizeDelta = new Vector2(104f, 24f);
+            _coinLabel.rectTransform.anchoredPosition = new Vector2(96f, -16f);
+            _coinLabel.rectTransform.sizeDelta = new Vector2(104f, 22f);
 
             // Crisp dark-jade pill backing for cannon multiplier tag so it stays sharp over sunlit turquoise ocean
             var betPillGo = new GameObject("BetPill", typeof(RectTransform), typeof(Image));
@@ -288,9 +294,26 @@ namespace BuyuClient.Fishing
             if (_portraitFrameImage != null)
             {
                 string frameAssetId = _catalog.GetPortraitFrameId(avatarFrameId);
-                _portraitFrameImage.sprite = _catalog.LoadSprite(frameAssetId);
                 bool hasFortuneFrame = string.Equals(frameAssetId, BuyuArtCatalog.FrameFortuneGold, StringComparison.Ordinal);
-                _portraitFrameImage.rectTransform.sizeDelta = hasFortuneFrame ? new Vector2(66f, 66f) : new Vector2(58f, 58f);
+                // When using homologous v3 seat plate (which already paints a sculpted gold-jade avatar ring),
+                // keep the inner ring subtle unless special fortune-gold frame cosmetic is equipped.
+                _portraitFrameImage.sprite = _catalog.LoadSprite(frameAssetId);
+                _portraitFrameImage.color = hasFortuneFrame || !_catalog.HasAsset(BuyuArtCatalog.V3SeatPlateIvory)
+                    ? Color.white
+                    : new Color(1f, 1f, 1f, 0f);
+                _portraitFrameImage.rectTransform.sizeDelta = hasFortuneFrame ? new Vector2(64f, 64f) : new Vector2(56f, 56f);
+            }
+            if (_seatBadgeBg != null && _catalog.HasAsset(BuyuArtCatalog.V3SeatPlateIvory))
+            {
+                bool useLocal = isLocal && _catalog.HasAsset(BuyuArtCatalog.V3SeatPlateLocal);
+                _seatBadgeBg.sprite = _catalog.LoadSprite(useLocal ? BuyuArtCatalog.V3SeatPlateLocal : BuyuArtCatalog.V3SeatPlateIvory);
+                _seatBadgeBg.type = Image.Type.Simple;
+                _seatBadgeBg.rectTransform.sizeDelta = useLocal ? new Vector2(280f, 82f) : new Vector2(280f, 72f);
+                _seatBadgeBg.color = Color.white;
+            }
+            else if (_seatBadgeBg != null)
+            {
+                _seatBadgeBg.color = isLocal ? new Color(1f, 0.99f, 0.92f, 1f) : new Color(0.96f, 0.98f, 0.97f, 0.96f);
             }
             _portraitImage.sprite = _catalog.LoadSprite(_catalog.GetPortraitId(portraitIndex));
             if (_abilityBadge != null)
@@ -307,7 +330,6 @@ namespace BuyuClient.Fishing
             _coinLabel.text = coins.ToString("N0");
             _coinLabel.color = BuyuUiToolkit.InkAmber;
             _betLabel.text = $"{cannonBet} 倍";
-            _seatBadgeBg.color = isLocal ? new Color(1f, 0.99f, 0.92f, 1f) : new Color(0.96f, 0.98f, 0.97f, 0.96f);
 
             SetAimAngle(aimAngleDeg);
         }

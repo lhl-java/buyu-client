@@ -82,6 +82,100 @@ namespace BuyuClient.UI
         }
     }
 
+    [Serializable]
+    public sealed class BuyuUiFidelityV3Layout
+    {
+        public ModalShellV3Layout modalWindowShellV3;
+        public ModalShellV3Layout compactDialogShellV3;
+        public LobbyProfileScrollLayout lobbyProfileScroll;
+        public LobbyCurrencyPillLayout lobbyCurrencyPill;
+        public LobbySeaCardFrameLayout lobbySeaCardFrame;
+        public LobbyBottomDockLayout lobbyBottomDock;
+        public SeatPlateIvoryLayout seatPlateIvory;
+
+        [Serializable]
+        public sealed class ModalShellV3Layout
+        {
+            public int[] size = { 1680, 944 };
+            public int[] titlePlaqueRect = { 572, 44, 536, 72 };
+            public int[] closeHitboxRect = { 1512, 44, 116, 116 };
+            public int[] contentAreaRect = { 134, 148, 1412, 712 };
+        }
+
+        [Serializable]
+        public sealed class LobbyProfileScrollLayout
+        {
+            public int[] size = { 486, 120 };
+            public int[] avatarSocket = { 35, 16, 88, 88 };
+            public int[] nameRect = { 136, 26, 298, 34 };
+            public int[] coinsRect = { 136, 62, 298, 26 };
+            public int[] progressTrackRect = { 136, 92, 280, 12 };
+        }
+
+        [Serializable]
+        public sealed class LobbyCurrencyPillLayout
+        {
+            public int[] size = { 228, 60 };
+            public int[] iconSocket = { 16, 12, 36, 36 };
+            public int[] valueRect = { 56, 10, 120, 40 };
+            public int[] plusHitRect = { 176, 7, 46, 46 };
+        }
+
+        [Serializable]
+        public sealed class LobbySeaCardFrameLayout
+        {
+            public int[] size = { 380, 588 };
+            public int[] titlePlaqueRect = { 68, 30, 244, 56 };
+            public int[] portalRect = { 18, 86, 344, 486 };
+            public int[] subtitleRect = { 32, 450, 316, 30 };
+            public int[] ctaCenter = { 190, 524 };
+        }
+
+        [Serializable]
+        public sealed class LobbyBottomDockLayout
+        {
+            public int[] size = { 1660, 154 };
+            public int[] pedestalSize = { 76, 76 };
+            public int pedestalYFromTop = 10;
+            public int labelYFromTop = 98;
+        }
+
+        [Serializable]
+        public sealed class SeatPlateIvoryLayout
+        {
+            public int[] size = { 280, 72 };
+            public int[] localSize = { 280, 82 };
+            public int[] portraitSocket = { 6, 6, 58, 58 };
+            public int[] nameRect = { 72, 12, 174, 24 };
+            public int[] coinsRect = { 72, 38, 174, 22 };
+        }
+
+        private static BuyuUiFidelityV3Layout _cached;
+
+        public static BuyuUiFidelityV3Layout Load()
+        {
+            if (_cached != null) return _cached;
+            var ta = Resources.Load<TextAsset>("Buyu/ui-fidelity-v3-layout");
+            if (ta != null && !string.IsNullOrWhiteSpace(ta.text))
+                _cached = JsonUtility.FromJson<BuyuUiFidelityV3Layout>(ta.text);
+            _cached ??= new BuyuUiFidelityV3Layout();
+            _cached.modalWindowShellV3 ??= new ModalShellV3Layout();
+            _cached.compactDialogShellV3 ??= new ModalShellV3Layout
+            {
+                size = new[] { 960, 608 },
+                titlePlaqueRect = new[] { 336, 42, 288, 66 },
+                closeHitboxRect = new[] { 832, 42, 96, 96 },
+                contentAreaRect = new[] { 98, 134, 764, 412 },
+            };
+            _cached.lobbyProfileScroll ??= new LobbyProfileScrollLayout();
+            _cached.lobbyCurrencyPill ??= new LobbyCurrencyPillLayout();
+            _cached.lobbySeaCardFrame ??= new LobbySeaCardFrameLayout();
+            _cached.lobbyBottomDock ??= new LobbyBottomDockLayout();
+            _cached.seatPlateIvory ??= new SeatPlateIvoryLayout();
+            return _cached;
+        }
+    }
+
     /// <summary>
     /// Shared production UI builder backed strictly by buyu-image's accepted
     /// 1:1 commercial shells, nine-slice panels, registered 8-family controls, icons,
@@ -157,7 +251,7 @@ namespace BuyuClient.UI
             var focusGuard = dimGo.AddComponent<BuyuModalFocusGuard>();
             focusGuard.CapturePreviousSelection();
             var dimImg = dimGo.GetComponent<Image>();
-            dimImg.color = new Color(0.02f, 0.06f, 0.08f, 0.72f);
+            dimImg.color = new Color(0.02f, 0.06f, 0.08f, 0.78f);
             StretchFull(dimImg.rectTransform);
             var dimBtn = dimGo.GetComponent<Button>();
             dimBtn.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -169,9 +263,80 @@ namespace BuyuClient.UI
             var winRt = winImg.rectTransform;
             winRt.anchorMin = winRt.anchorMax = new Vector2(0.5f, 0.5f);
 
+            var v3 = BuyuUiFidelityV3Layout.Load();
+            if (large && catalog.HasAsset(BuyuArtCatalog.V3ModalWindowShell1680))
+            {
+                // Xuanming V2 1:1 clean wide commercial modal shell (scale = 1.000, zero 130px tassel void!)
+                var ml = v3.modalWindowShellV3;
+                winImg.sprite = catalog.LoadSprite(BuyuArtCatalog.V3ModalWindowShell1680);
+                winImg.type = Image.Type.Simple;
+                winImg.preserveAspect = false;
+                winRt.sizeDelta = new Vector2(ml.size[0], ml.size[1]);
+
+                var titleLbl = CreateText(winRt, "TitleText", catalog.DisplayFont, title, 25, LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 14);
+                // Force single-line bestFit strictly inside the dark-jade inner plaque (clear of left/right clouds)
+                titleLbl.verticalOverflow = VerticalWrapMode.Truncate;
+                PlaceTopLeftRect(titleLbl.rectTransform, new[]
+                {
+                    ml.titlePlaqueRect[0] + 68,
+                    ml.titlePlaqueRect[1] + 14,
+                    ml.titlePlaqueRect[2] - 136,
+                    44,
+                });
+                AddTextShadow(titleLbl, 0.88f);
+
+                var closeHitGo = new GameObject("ModalCloseHitbox", typeof(RectTransform), typeof(Image), typeof(Button));
+                closeHitGo.transform.SetParent(winRt, false);
+                var closeHitImg = closeHitGo.GetComponent<Image>();
+                closeHitImg.color = Color.clear;
+                closeHitImg.raycastTarget = true;
+                PlaceTopLeftRect(closeHitImg.rectTransform, ml.closeHitboxRect);
+                closeHitGo.GetComponent<Button>().onClick.AddListener(() => onClose?.Invoke());
+
+                var bodyGo = new GameObject("ContentArea", typeof(RectTransform));
+                bodyGo.transform.SetParent(winRt, false);
+                contentArea = bodyGo.GetComponent<RectTransform>();
+                PlaceTopLeftRect(contentArea, ml.contentAreaRect);
+                return dimImg.rectTransform;
+            }
+
+            if (!large && catalog.HasAsset(BuyuArtCatalog.V3CompactDialogShell))
+            {
+                // Xuanming V2 1:1 compact floating dialog shell (960x608, scale = 1.000)
+                var cl = v3.compactDialogShellV3;
+                winImg.sprite = catalog.LoadSprite(BuyuArtCatalog.V3CompactDialogShell);
+                winImg.type = Image.Type.Simple;
+                winImg.preserveAspect = false;
+                winRt.sizeDelta = new Vector2(cl.size[0], cl.size[1]);
+
+                var titleLbl = CreateText(winRt, "TitleText", catalog.DisplayFont, title, 25, LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
+                PlaceTopLeftRect(titleLbl.rectTransform, new[]
+                {
+                    cl.titlePlaqueRect[0] + 8,
+                    cl.titlePlaqueRect[1] + 4,
+                    cl.titlePlaqueRect[2] - 16,
+                    cl.titlePlaqueRect[3] - 8,
+                });
+                AddTextShadow(titleLbl, 0.88f);
+
+                var closeHitGo = new GameObject("ModalCloseHitbox", typeof(RectTransform), typeof(Image), typeof(Button));
+                closeHitGo.transform.SetParent(winRt, false);
+                var closeHitImg = closeHitGo.GetComponent<Image>();
+                closeHitImg.color = Color.clear;
+                closeHitImg.raycastTarget = true;
+                PlaceTopLeftRect(closeHitImg.rectTransform, cl.closeHitboxRect);
+                closeHitGo.GetComponent<Button>().onClick.AddListener(() => onClose?.Invoke());
+
+                var bodyGo = new GameObject("ContentArea", typeof(RectTransform));
+                bodyGo.transform.SetParent(winRt, false);
+                contentArea = bodyGo.GetComponent<RectTransform>();
+                PlaceTopLeftRect(contentArea, cl.contentAreaRect);
+                return dimImg.rectTransform;
+            }
+
             if (large && catalog.HasAsset(BuyuArtCatalog.ModalWindowShell1680))
             {
-                // 1:1 integer-pixel commercial Daoist Q-style modal shell (scale = 1.000) with integrated close X & jade title plaque
+                // Legacy v2 fallback
                 var ml = BuyuTableHudV2Layout.Load().modalWindowShell;
                 winImg.sprite = catalog.LoadSprite(BuyuArtCatalog.ModalWindowShell1680);
                 winImg.type = Image.Type.Simple;
@@ -179,7 +344,6 @@ namespace BuyuClient.UI
                 winRt.sizeDelta = new Vector2(ml.size[0], ml.size[1]);
 
                 var titleLbl = CreateText(winRt, "TitleText", catalog.DisplayFont, title, 25, LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 16);
-                // Keep title centered inside the 68px emerald plaque; 25px fits up to 16 CJK chars on one crisp line
                 PlaceTopLeftRect(titleLbl.rectTransform, new[]
                 {
                     ml.titlePlaqueRect[0] + 10,
@@ -189,7 +353,6 @@ namespace BuyuClient.UI
                 });
                 AddTextShadow(titleLbl, 0.88f);
 
-                // Invisible transparent hit button directly over the baked crimson-gold X medallion (no duplicate X icon!)
                 var closeHitGo = new GameObject("ModalCloseHitbox", typeof(RectTransform), typeof(Image), typeof(Button));
                 closeHitGo.transform.SetParent(winRt, false);
                 var closeHitImg = closeHitGo.GetComponent<Image>();
@@ -299,18 +462,217 @@ namespace BuyuClient.UI
             return contentRt;
         }
 
-        public static RectTransform CreateListRow(Transform listContent, BuyuArtCatalog catalog, float height = 96f)
+        public static RectTransform CreateListRow(Transform listContent, BuyuArtCatalog catalog, float height = 96f, bool selected = false)
         {
             var rowGo = new GameObject("ListRow", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             rowGo.transform.SetParent(listContent, false);
             var img = rowGo.GetComponent<Image>();
-            img.sprite = catalog.LoadSprite("ui/panels/list-row");
+            string rowId = selected && catalog.HasAsset(BuyuArtCatalog.V3RowCleanSelected)
+                ? BuyuArtCatalog.V3RowCleanSelected
+                : (catalog.HasAsset(BuyuArtCatalog.V3RowCleanIvory) ? BuyuArtCatalog.V3RowCleanIvory : "ui/panels/list-row");
+            img.sprite = catalog.LoadSprite(rowId);
             ApplySlicedHeightScale(img, height);
             img.raycastTarget = false;
             var le = rowGo.GetComponent<LayoutElement>();
             le.minHeight = height;
             le.preferredHeight = height;
             return img.rectTransform;
+        }
+
+        public static RectTransform CreateScrollGridContainer(
+            Transform parent,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 cellSize,
+            Vector2 spacing,
+            int columns,
+            RectOffset padding = null)
+        {
+            var scrollGo = new GameObject("GridScrollView", typeof(RectTransform), typeof(ScrollRect), typeof(RectMask2D));
+            scrollGo.transform.SetParent(parent, false);
+            var scrollRt = scrollGo.GetComponent<RectTransform>();
+            scrollRt.anchorMin = anchorMin;
+            scrollRt.anchorMax = anchorMax;
+            scrollRt.offsetMin = Vector2.zero;
+            scrollRt.offsetMax = Vector2.zero;
+
+            var contentGo = new GameObject("GridContent", typeof(RectTransform), typeof(GridLayoutGroup), typeof(ContentSizeFitter));
+            contentGo.transform.SetParent(scrollRt, false);
+            var contentRt = contentGo.GetComponent<RectTransform>();
+            contentRt.anchorMin = new Vector2(0f, 1f);
+            contentRt.anchorMax = new Vector2(1f, 1f);
+            contentRt.pivot = new Vector2(0.5f, 1f);
+            contentRt.anchoredPosition = Vector2.zero;
+            contentRt.sizeDelta = Vector2.zero;
+
+            var glg = contentGo.GetComponent<GridLayoutGroup>();
+            glg.cellSize = cellSize;
+            glg.spacing = spacing;
+            glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            glg.constraintCount = Math.Max(1, columns);
+            glg.childAlignment = TextAnchor.UpperCenter;
+            glg.padding = padding ?? new RectOffset(8, 8, 8, 12);
+
+            var csf = contentGo.GetComponent<ContentSizeFitter>();
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var sr = scrollGo.GetComponent<ScrollRect>();
+            sr.content = contentRt;
+            sr.viewport = scrollRt;
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Clamped;
+            return contentRt;
+        }
+
+        public static RectTransform CreateGridCard(Transform parent, BuyuArtCatalog catalog, bool selected = false, Action onClick = null)
+        {
+            var go = new GameObject(selected ? "GridCard_Selected" : "GridCard", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            string assetId = selected && catalog.HasAsset(BuyuArtCatalog.V3CardIvorySelected)
+                ? BuyuArtCatalog.V3CardIvorySelected
+                : (catalog.HasAsset(BuyuArtCatalog.V3CardIvoryNormal) ? BuyuArtCatalog.V3CardIvoryNormal : "ui/hud/slot-normal");
+            img.sprite = catalog.LoadSprite(assetId);
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1.25f;
+            img.raycastTarget = onClick != null;
+            if (onClick != null)
+            {
+                var btn = go.AddComponent<Button>();
+                btn.targetGraphic = img;
+                btn.onClick.AddListener(() => onClick());
+            }
+            return img.rectTransform;
+        }
+
+        public static RectTransform CreateDetailPanel(Transform parent, BuyuArtCatalog catalog, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var go = new GameObject("DetailPanel", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = catalog.LoadSprite(catalog.HasAsset(BuyuArtCatalog.V3DetailPanelIvory) ? BuyuArtCatalog.V3DetailPanelIvory : "ui/panels/panel-compact");
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1.15f;
+            img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+            return rt;
+        }
+
+        public static RectTransform CreateSidebarTab(Transform parent, BuyuArtCatalog catalog, string iconId, string label, bool selected, Action onClick, float width = 236f, float height = 80f)
+        {
+            var go = new GameObject($"SidebarTab_{label}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            string assetId = selected && catalog.HasAsset(BuyuArtCatalog.V3SidebarTabSelected)
+                ? BuyuArtCatalog.V3SidebarTabSelected
+                : (catalog.HasAsset(BuyuArtCatalog.V3SidebarTabNormal) ? BuyuArtCatalog.V3SidebarTabNormal : (selected ? "ui/buttons/tab-selected" : "ui/buttons/tab-normal"));
+            img.sprite = catalog.LoadSprite(assetId);
+            ApplySlicedHeightScale(img, height);
+            var le = go.GetComponent<LayoutElement>();
+            le.minHeight = height;
+            le.preferredHeight = height;
+            le.minWidth = width;
+            le.preferredWidth = width;
+
+            if (!string.IsNullOrEmpty(iconId) && catalog.HasAsset(iconId))
+            {
+                var ic = CreateImage(img.rectTransform, "TabIcon", catalog.LoadSprite(iconId));
+                ic.preserveAspect = true;
+                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                ic.rectTransform.anchoredPosition = new Vector2(selected ? 52f : 44f, 0f);
+                ic.rectTransform.sizeDelta = new Vector2(40f, 40f);
+            }
+
+            var lbl = CreateText(img.rectTransform, "TabLabel", catalog.DisplayFont, label, 22, selected ? LightCream : DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 15);
+            if (selected) AddTextShadow(lbl, 0.85f);
+            lbl.rectTransform.anchorMin = Vector2.zero;
+            lbl.rectTransform.anchorMax = Vector2.one;
+            lbl.rectTransform.offsetMin = new Vector2(string.IsNullOrEmpty(iconId) ? 26f : (selected ? 84f : 76f), 6f);
+            lbl.rectTransform.offsetMax = new Vector2(-18f, -6f);
+
+            go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
+            return img.rectTransform;
+        }
+
+        public static RectTransform CreateItemMedallion(Transform parent, BuyuArtCatalog catalog, string iconId, float size = 124f)
+        {
+            var ring = CreateImage(parent, "ItemMedallion", catalog.LoadSprite(catalog.HasAsset(BuyuArtCatalog.V3ItemMedallionGold) ? BuyuArtCatalog.V3ItemMedallionGold : "ui/panels/portrait-frame"));
+            ring.preserveAspect = true;
+            ring.rectTransform.sizeDelta = new Vector2(size, size);
+            if (!string.IsNullOrEmpty(iconId) && catalog.HasAsset(iconId))
+            {
+                var ic = CreateImage(ring.rectTransform, "Icon", catalog.LoadSprite(iconId));
+                ic.preserveAspect = true;
+                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                ic.rectTransform.anchoredPosition = Vector2.zero;
+                ic.rectTransform.sizeDelta = new Vector2(size * 0.72f, size * 0.72f);
+            }
+            return ring.rectTransform;
+        }
+
+        public static Slider CreateJadeSlider(Transform parent, BuyuArtCatalog catalog, float initial01, Action<float> onChanged, out Text readoutLabel)
+        {
+            var rootGo = new GameObject("JadeSlider", typeof(RectTransform), typeof(Slider));
+            rootGo.transform.SetParent(parent, false);
+            var rootRt = rootGo.GetComponent<RectTransform>();
+
+            var bg = CreateImage(rootRt, "Track", catalog.LoadSprite("ui/hud/progress-track"));
+            ApplySlicedHeightScale(bg, 24f);
+            bg.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            bg.rectTransform.anchorMax = new Vector2(0.84f, 0.5f);
+            bg.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            bg.rectTransform.sizeDelta = new Vector2(0f, 24f);
+
+            var fillAreaGo = new GameObject("FillArea", typeof(RectTransform));
+            fillAreaGo.transform.SetParent(bg.rectTransform, false);
+            var fillAreaRt = fillAreaGo.GetComponent<RectTransform>();
+            fillAreaRt.anchorMin = Vector2.zero;
+            fillAreaRt.anchorMax = Vector2.one;
+            fillAreaRt.offsetMin = new Vector2(6f, 4f);
+            fillAreaRt.offsetMax = new Vector2(-6f, -4f);
+
+            var fillImg = CreateImage(fillAreaRt, "Fill", catalog.LoadSprite("ui/hud/progress-fill"));
+            fillImg.type = Image.Type.Sliced;
+            StretchFull(fillImg.rectTransform);
+
+            var handleAreaGo = new GameObject("HandleSlideArea", typeof(RectTransform));
+            handleAreaGo.transform.SetParent(bg.rectTransform, false);
+            var handleAreaRt = handleAreaGo.GetComponent<RectTransform>();
+            handleAreaRt.anchorMin = Vector2.zero;
+            handleAreaRt.anchorMax = Vector2.one;
+            handleAreaRt.offsetMin = new Vector2(18f, 0f);
+            handleAreaRt.offsetMax = new Vector2(-18f, 0f);
+
+            var handleImg = CreateImage(handleAreaRt, "TaijiHandle", catalog.LoadSprite("ui/additions/slider-thumb-normal"));
+            handleImg.preserveAspect = true;
+            handleImg.raycastTarget = true;
+            handleImg.rectTransform.sizeDelta = new Vector2(44f, 44f);
+
+            readoutLabel = CreateText(rootRt, "ValueReadout", catalog.DisplayFont, $"{Mathf.RoundToInt(initial01 * 100f)}", 22, DarkInk, TextAnchor.MiddleCenter);
+            readoutLabel.rectTransform.anchorMin = new Vector2(0.86f, 0f);
+            readoutLabel.rectTransform.anchorMax = new Vector2(1f, 1f);
+            readoutLabel.rectTransform.offsetMin = readoutLabel.rectTransform.offsetMax = Vector2.zero;
+
+            var slider = rootGo.GetComponent<Slider>();
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = Mathf.Clamp01(initial01);
+            slider.fillRect = fillImg.rectTransform;
+            slider.handleRect = handleImg.rectTransform;
+            slider.targetGraphic = handleImg;
+            slider.direction = Slider.Direction.LeftToRight;
+            var capReadout = readoutLabel;
+            slider.onValueChanged.AddListener(v =>
+            {
+                if (capReadout != null) capReadout.text = $"{Mathf.RoundToInt(v * 100f)}";
+                onChanged?.Invoke(v);
+            });
+            return slider;
         }
 
         public static void CreateEmptyState(Transform parent, BuyuArtCatalog catalog, string iconAssetId, string message)
@@ -422,9 +784,9 @@ namespace BuyuClient.UI
             var go = new GameObject("InputField", typeof(RectTransform), typeof(Image), typeof(InputField));
             go.transform.SetParent(parent, false);
             var bg = go.GetComponent<Image>();
-            bg.sprite = catalog.LoadSprite("ui/hud/resource-capsule");
+            bg.sprite = catalog.LoadSprite(catalog.HasAsset(BuyuArtCatalog.V3RowCleanIvory) ? BuyuArtCatalog.V3RowCleanIvory : "ui/hud/resource-capsule");
             ApplySlicedHeightScale(bg, size.y);
-            bg.color = new Color(0.98f, 0.99f, 0.96f, 0.98f);
+            bg.color = Color.white;
             var rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = anchor;
             rt.anchoredPosition = anchoredPos;

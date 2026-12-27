@@ -204,6 +204,36 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.TableBottomControlDock,
                     BuyuArtCatalog.ModalWindowShell1680,
                     BuyuArtCatalog.LobbySeaCardShell,
+
+                    // All 28 ui-fidelity-v3 Xuanming V2 1:1 homologous Lobby, Modal & Table HUD slices
+                    BuyuArtCatalog.V3LobbyProfileScroll,
+                    BuyuArtCatalog.V3LobbyCurrencyPill,
+                    BuyuArtCatalog.V3LobbyTopMedallion,
+                    BuyuArtCatalog.V3LobbyDockPedestalNormal,
+                    BuyuArtCatalog.V3LobbyDockPedestalFeatured,
+                    BuyuArtCatalog.V3LobbyBottomDock,
+                    BuyuArtCatalog.V3LobbySeaCardFrame,
+                    BuyuArtCatalog.V3SeaCardShallow,
+                    BuyuArtCatalog.V3SeaCardCoral,
+                    BuyuArtCatalog.V3SeaCardDeep,
+                    BuyuArtCatalog.V3SeaCardPalace,
+                    BuyuArtCatalog.V3ModalWindowShell1680,
+                    BuyuArtCatalog.V3CompactDialogShell,
+                    BuyuArtCatalog.V3CardIvoryNormal,
+                    BuyuArtCatalog.V3CardIvorySelected,
+                    BuyuArtCatalog.V3ItemMedallionGold,
+                    BuyuArtCatalog.V3SidebarTabNormal,
+                    BuyuArtCatalog.V3SidebarTabSelected,
+                    BuyuArtCatalog.V3DetailPanelIvory,
+                    BuyuArtCatalog.V3RowCleanIvory,
+                    BuyuArtCatalog.V3RowCleanSelected,
+                    BuyuArtCatalog.V3HudCircleNormal,
+                    BuyuArtCatalog.V3HudCircleActive,
+                    BuyuArtCatalog.V3HudCircleIvory,
+                    BuyuArtCatalog.V3TablePillJade,
+                    BuyuArtCatalog.V3SeatPlateIvory,
+                    BuyuArtCatalog.V3SeatPlateLocal,
+                    BuyuArtCatalog.V3RightTacticalDock,
                 };
                 foreach (var id in requiredIds)
                 {
@@ -333,6 +363,8 @@ namespace BuyuClient.Editor
                     throw new InvalidDataException("Missing bundled Daoist display font (LXGWWenKaiLite-Medium.ttf)");
                 if (Resources.Load<TextAsset>("Buyu/table-hud-v2-layout") == null)
                     throw new InvalidDataException("Missing Resources/Buyu/table-hud-v2-layout.json");
+                if (Resources.Load<TextAsset>("Buyu/ui-fidelity-v3-layout") == null)
+                    throw new InvalidDataException("Missing Resources/Buyu/ui-fidelity-v3-layout.json");
 
                 string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "BuyuOnlineValidation.txt");
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));

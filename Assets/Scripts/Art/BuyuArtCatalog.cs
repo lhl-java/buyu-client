@@ -190,6 +190,36 @@ namespace BuyuClient.Art
         public const string ModalWindowShell1680    = "ui/table-hud-v2/modal-window-shell-1680x944";
         public const string LobbySeaCardShell       = "ui/table-hud-v2/lobby-sea-card-shell";
 
+        // UI-fidelity-v3 Xuanming V2 1:1 homologous Lobby, Modal & Table HUD kit (28 PNGs via local Codex gpt-image-2.6-sunburst / max)
+        public const string V3LobbyProfileScroll       = "ui/ui-fidelity-v3/lobby-profile-scroll";
+        public const string V3LobbyCurrencyPill        = "ui/ui-fidelity-v3/lobby-currency-pill";
+        public const string V3LobbyTopMedallion        = "ui/ui-fidelity-v3/lobby-top-medallion";
+        public const string V3LobbyDockPedestalNormal  = "ui/ui-fidelity-v3/lobby-dock-pedestal-normal";
+        public const string V3LobbyDockPedestalFeatured= "ui/ui-fidelity-v3/lobby-dock-pedestal-featured";
+        public const string V3LobbyBottomDock          = "ui/ui-fidelity-v3/lobby-bottom-dock";
+        public const string V3LobbySeaCardFrame        = "ui/ui-fidelity-v3/lobby-sea-card-frame";
+        public const string V3SeaCardShallow           = "ui/ui-fidelity-v3/sea-card-shallow";
+        public const string V3SeaCardCoral             = "ui/ui-fidelity-v3/sea-card-coral";
+        public const string V3SeaCardDeep              = "ui/ui-fidelity-v3/sea-card-deep";
+        public const string V3SeaCardPalace            = "ui/ui-fidelity-v3/sea-card-palace";
+        public const string V3ModalWindowShell1680     = "ui/ui-fidelity-v3/modal-window-shell-v3-1680x944";
+        public const string V3CompactDialogShell       = "ui/ui-fidelity-v3/compact-dialog-shell-v3";
+        public const string V3CardIvoryNormal          = "ui/ui-fidelity-v3/card-ivory-normal";
+        public const string V3CardIvorySelected        = "ui/ui-fidelity-v3/card-ivory-selected";
+        public const string V3ItemMedallionGold        = "ui/ui-fidelity-v3/item-medallion-gold";
+        public const string V3SidebarTabNormal         = "ui/ui-fidelity-v3/sidebar-tab-normal";
+        public const string V3SidebarTabSelected       = "ui/ui-fidelity-v3/sidebar-tab-selected";
+        public const string V3DetailPanelIvory         = "ui/ui-fidelity-v3/detail-panel-ivory";
+        public const string V3RowCleanIvory            = "ui/ui-fidelity-v3/row-clean-ivory";
+        public const string V3RowCleanSelected         = "ui/ui-fidelity-v3/row-clean-selected";
+        public const string V3HudCircleNormal          = "ui/ui-fidelity-v3/hud-circle-medallion-normal";
+        public const string V3HudCircleActive          = "ui/ui-fidelity-v3/hud-circle-medallion-active";
+        public const string V3HudCircleIvory           = "ui/ui-fidelity-v3/hud-circle-medallion-ivory";
+        public const string V3TablePillJade            = "ui/ui-fidelity-v3/table-pill-jade";
+        public const string V3SeatPlateIvory           = "ui/ui-fidelity-v3/seat-plate-ivory";
+        public const string V3SeatPlateLocal           = "ui/ui-fidelity-v3/seat-plate-local";
+        public const string V3RightTacticalDock        = "ui/ui-fidelity-v3/right-tactical-dock";
+
         public const string ClipMuzzleFlash         = "fx-muzzle-flash";
         public const string ClipCoinFlight          = "fx-coin-flight";
         public const string ClipNetLow              = "fx-net";
@@ -426,6 +456,15 @@ namespace BuyuClient.Art
         }
 
         public string GetHarborSceneId() => "scenes/scene-harbor";
+
+        public string GetSeaCardPortraitId(FishingSeaZone zone) => zone switch
+        {
+            FishingSeaZone.ShallowShores    => HasAsset(V3SeaCardShallow) ? V3SeaCardShallow : "scenes/scene-shallow",
+            FishingSeaZone.SpiritCoral      => HasAsset(V3SeaCardCoral)   ? V3SeaCardCoral   : "scenes/scene-coral",
+            FishingSeaZone.AbyssTrench      => HasAsset(V3SeaCardDeep)    ? V3SeaCardDeep    : "scenes/scene-deep",
+            FishingSeaZone.DragonKingPalace => HasAsset(V3SeaCardPalace)  ? V3SeaCardPalace  : "scenes/scene-palace",
+            _                               => HasAsset(V3SeaCardShallow) ? V3SeaCardShallow : "scenes/scene-shallow",
+        };
 
         public string GetPortraitId(uint portraitIndex) => PortraitIds[portraitIndex % (uint)PortraitIds.Length];
 
