@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 2,
+  "designResolution": [
+    1920,
+    1080
+  ],
+  "staticLockDiffMax": {
+    "loadingShellEmpty": 0
+  },
+  "loadingScreenV4": {
+    "assetId": "ui/ui-fidelity-v4/loading-shell-empty",
+    "masterSha256": "3a3fea9421ac1a6b5c3067cf4b8fd88779bd0baf347086fefb69848b815f21d3",
+    "shellSha256": "05738cdc2307ab6d6e78fef3b1afbd8b0365ea6b001277492ce86feb47806b9e",
+    "size": [
+      1920,
+      1080
+    ],
+    "titlePlaqueRect": [
+      668,
+      712,
+      584,
+      86
+    ],
+    "progressTrackRect": [
+      496,
+      826,
+      928,
+      48
+    ],
+    "percentRect": [
+      880,
+      826,
+      160,
+      48
+    ],
+    "tipRect": [
+      650,
+      910,
+      620,
+      46
+    ]
+  },
+  "rankingChampionPodium": {
+    "assetId": "ui/ui-fidelity-v4/ranking-champion-podium",
+    "size": [
+      518,
+      471
+    ],
+    "avatarSocketRect": [
+      156,
+      92,
+      208,
+      194
+    ],
+    "nameRect": [
+      144,
+      290,
+      230,
+      40
+    ],
+    "scoreTitleRect": [
+      126,
+      348,
+      266,
+      30
+    ],
+    "scoreValueRect": [
+      116,
+      378,
+      286,
+      56
+    ]
+  }
+}

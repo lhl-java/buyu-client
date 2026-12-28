@@ -94,8 +94,11 @@ namespace BuyuClient.Fishing
         private RectTransform _overlayRoot;
         private GameObject _startRoot;
         private GameObject _loadingRoot;
+        private Image _loadingBgImage;
         private Image _loadingFill;
         private Text _loadingLabel;
+        private Text _loadingPercentLabel;
+        private Text _loadingTipLabel;
         private GameObject _lobbyRoot;
         private GameObject _tableRoot;
 
@@ -328,25 +331,24 @@ namespace BuyuClient.Fishing
             };
 
             BuildRootCanvas();
+            _catalog = new BuyuArtCatalog();
             BuildLoadingUI();
 
 #if !UNITY_EDITOR
             // Tier 1 boot preload: Core UI, Harbor, Icons, Portraits, Cannons & VFX first (6-way parallel)
             // so WebGL & WeChat Mini-Game boot into the Harbor swiftly without blocking on all 36 fish species.
-            var db = BuyuArtLoader.LoadDatabase();
+            var db = _catalog.Database;
             var corePaths = CollectCoreBootArtPaths(db);
             yield return BuyuArtLoader.PreloadRuntimeAssetsAsync(corePaths, p =>
             {
-                if (_loadingFill != null) _loadingFill.fillAmount = p;
-                if (_loadingLabel != null) _loadingLabel.text = $"正在加载核心仙港资源... {(int)(p * 100)}%";
+                SetLoadingProgress(p, "正在进入仙港", "合理使用追踪与冰封，可优先捕捉高倍灵鱼。");
             });
 #else
-            if (_loadingFill != null) _loadingFill.fillAmount = 1f;
+            SetLoadingProgress(0.68f, "正在进入渔场", "合理使用锁定，可优先捕捉目标鱼。");
             yield return null;
 #endif
-            if (_loadingRoot != null) Destroy(_loadingRoot);
+            if (_loadingRoot != null) _loadingRoot.SetActive(false);
 
-            _catalog = new BuyuArtCatalog();
             _panels = new BuyuMetaPanelsController(
                 this, _overlayRoot, _catalog, _metaApi, _session.Gateway,
                 () => _profile, ApplyProfileDto, () => _shopCatalog, () => _monetizationCatalog, () => _tournamentCatalog,
@@ -555,38 +557,78 @@ namespace BuyuClient.Fishing
 
         private void BuildLoadingUI()
         {
-            _loadingRoot = new GameObject("LoadingScreen", typeof(RectTransform), typeof(Image));
+            // Xuanming V2 1:1 Loading Screen (loading-shell-empty 1920x1080 + exact layout.json sockets + bundled LXGWWenKaiLite, ZERO LegacyRuntime.ttf!)
+            var lv4 = BuyuUiFidelityV4Layout.Load().loadingScreenV4;
+            _loadingRoot = new GameObject("LoadingScreen", typeof(RectTransform));
             _loadingRoot.transform.SetParent(_canvasRoot, false);
             _loadingRoot.transform.SetAsFirstSibling();
-            var bg = _loadingRoot.GetComponent<Image>();
-            bg.color = new Color(0.03f, 0.09f, 0.11f, 1f);
-            StretchFull(bg.rectTransform);
+            var rootRt = _loadingRoot.GetComponent<RectTransform>();
+            StretchFull(rootRt);
 
-            var barBg = new GameObject("ProgressTrack", typeof(RectTransform), typeof(Image));
-            barBg.transform.SetParent(_loadingRoot.transform, false);
-            var trackImg = barBg.GetComponent<Image>();
-            trackImg.color = new Color(0.10f, 0.24f, 0.24f, 1f);
-            trackImg.rectTransform.anchorMin = trackImg.rectTransform.anchorMax = new Vector2(0.5f, 0.28f);
-            trackImg.rectTransform.sizeDelta = new Vector2(680f, 26f);
+            var stageGo = new GameObject("LoadingStage1920x1080", typeof(RectTransform), typeof(Image));
+            stageGo.transform.SetParent(rootRt, false);
+            _loadingBgImage = stageGo.GetComponent<Image>();
+            _loadingBgImage.raycastTarget = false;
+            var stageRt = _loadingBgImage.rectTransform;
+            stageRt.anchorMin = stageRt.anchorMax = new Vector2(0.5f, 0.5f);
+            stageRt.sizeDelta = new Vector2(lv4.size[0], lv4.size[1]);
+            try
+            {
+                if (_catalog != null && _catalog.HasAsset(BuyuArtCatalog.V4LoadingShellEmpty))
+                {
+                    _loadingBgImage.sprite = _catalog.LoadSprite(BuyuArtCatalog.V4LoadingShellEmpty);
+                    _loadingBgImage.color = Color.white;
+                }
+                else
+                {
+                    _loadingBgImage.color = new Color(0.06f, 0.22f, 0.24f, 1f);
+                }
+            }
+            catch
+            {
+                _loadingBgImage.color = new Color(0.06f, 0.22f, 0.24f, 1f);
+            }
 
+            // Live horizontal jade progress fill strictly inside recessed bronze trough socket
             var fillGo = new GameObject("ProgressFill", typeof(RectTransform), typeof(Image));
-            fillGo.transform.SetParent(trackImg.rectTransform, false);
+            fillGo.transform.SetParent(stageRt, false);
             _loadingFill = fillGo.GetComponent<Image>();
-            _loadingFill.color = new Color(0.95f, 0.78f, 0.30f, 1f);
+            _loadingFill.raycastTarget = false;
+            try
+            {
+                if (_catalog != null && _catalog.HasAsset("ui/hud/progress-fill"))
+                    _loadingFill.sprite = _catalog.LoadSprite("ui/hud/progress-fill");
+            }
+            catch { }
+            _loadingFill.color = _loadingFill.sprite != null ? Color.white : new Color(0.24f, 0.72f, 0.48f, 1f);
             _loadingFill.type = Image.Type.Filled;
             _loadingFill.fillMethod = Image.FillMethod.Horizontal;
-            StretchFull(_loadingFill.rectTransform);
+            _loadingFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            _loadingFill.fillAmount = 0.68f;
+            BuyuUiToolkit.PlaceTopLeftRect(_loadingFill.rectTransform, lv4.progressTrackRect);
 
-            var txtGo = new GameObject("LoadingText", typeof(RectTransform), typeof(Text));
-            txtGo.transform.SetParent(_loadingRoot.transform, false);
-            _loadingLabel = txtGo.GetComponent<Text>();
-            _loadingLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _loadingLabel.fontSize = 26;
-            _loadingLabel.alignment = TextAnchor.MiddleCenter;
-            _loadingLabel.color = new Color(1f, 0.95f, 0.80f);
-            _loadingLabel.text = "灵海仙渔 · 正在载入资源...";
-            _loadingLabel.rectTransform.anchorMin = _loadingLabel.rectTransform.anchorMax = new Vector2(0.5f, 0.36f);
-            _loadingLabel.rectTransform.sizeDelta = new Vector2(760f, 44f);
+            Font dispFont = _catalog != null ? _catalog.DisplayFont : BuyuArtLoader.LoadFont(BuyuArtLoader.DefaultDisplayFontFile);
+            Font bodyFont = _catalog != null ? _catalog.PrimaryFont : dispFont;
+
+            _loadingLabel = BuyuUiToolkit.CreateText(stageRt, "LoadingTitle", dispFont, "正在进入渔场", 42, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 22);
+            BuyuUiToolkit.AddTextOutline(_loadingLabel, 0.85f);
+            BuyuUiToolkit.PlaceTopLeftRect(_loadingLabel.rectTransform, lv4.titlePlaqueRect);
+
+            _loadingPercentLabel = BuyuUiToolkit.CreateText(stageRt, "LoadingPercent", dispFont, "68%", 28, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
+            BuyuUiToolkit.AddTextOutline(_loadingPercentLabel, 0.82f);
+            BuyuUiToolkit.PlaceTopLeftRect(_loadingPercentLabel.rectTransform, lv4.percentRect);
+
+            _loadingTipLabel = BuyuUiToolkit.CreateText(stageRt, "LoadingTip", bodyFont, "合理使用锁定，可优先捕捉目标鱼。", 22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 14);
+            BuyuUiToolkit.PlaceTopLeftRect(_loadingTipLabel.rectTransform, lv4.tipRect);
+        }
+
+        private void SetLoadingProgress(float progress01, string title = null, string tip = null)
+        {
+            float p = Mathf.Clamp01(progress01);
+            if (_loadingFill != null) _loadingFill.fillAmount = p;
+            if (_loadingPercentLabel != null) _loadingPercentLabel.text = $"{Mathf.RoundToInt(p * 100f)}%";
+            if (!string.IsNullOrEmpty(title) && _loadingLabel != null) _loadingLabel.text = title;
+            if (!string.IsNullOrEmpty(tip) && _loadingTipLabel != null) _loadingTipLabel.text = tip;
         }
 
         private void BuildStartUI()
@@ -3648,9 +3690,27 @@ namespace BuyuClient.Fishing
 #if UNITY_EDITOR
         /// <summary>Editor-only visual audit helper to inspect Start, Lobby, Table (populated multiplayer HUD), and Modal screens.</summary>
         public bool IsVisualAuditReady => _ready;
-        public void VisualAuditShowStart() => ShowStartScreen();
+        public void VisualAuditShowStart()
+        {
+            if (_loadingRoot != null) _loadingRoot.SetActive(false);
+            ShowStartScreen();
+        }
+        public void VisualAuditShowLoading()
+        {
+            VisualAuditCloseModals();
+            _inTable = false;
+            if (_startRoot != null) _startRoot.SetActive(false);
+            if (_lobbyRoot != null) _lobbyRoot.SetActive(false);
+            if (_tableRoot != null) _tableRoot.SetActive(false);
+            if (_loadingRoot != null)
+            {
+                _loadingRoot.SetActive(true);
+                SetLoadingProgress(0.68f, "正在进入渔场", "合理使用锁定，可优先捕捉目标鱼。");
+            }
+        }
         public void VisualAuditShowLobby()
         {
+            if (_loadingRoot != null) _loadingRoot.SetActive(false);
             ShowLobby();
             if (_lobbyStatusPillGo != null) _lobbyStatusPillGo.SetActive(false);
         }
@@ -3661,6 +3721,34 @@ namespace BuyuClient.Fishing
         public void VisualAuditOpenSettingsModal() => _panels?.OpenSettingsPanel(false);
         public void VisualAuditOpenCannonsModal() => _panels?.OpenCannonsPanel();
         public void VisualAuditOpenBagModal() => _panels?.OpenBagPanel();
+        public void VisualAuditOpenSkillsModal() => _panels?.OpenSkillsPanel(0);
+        public void VisualAuditOpenTasksModal() => _panels?.OpenTasksPanel(false);
+        public void VisualAuditOpenSignInModal() => _panels?.OpenSignInPanel();
+        public void VisualAuditOpenEventsModal() => _panels?.OpenEventsPanel(false);
+        public void VisualAuditOpenMailModal() => _panels?.OpenMailPanel();
+        public void VisualAuditOpenFriendsModal() => _panels?.OpenFriendsPanel();
+        public void VisualAuditOpenRankingModal() => _panels?.OpenRankingPanel("coins");
+        public void VisualAuditOpenProfileModal() => _panels?.OpenProfilePanel("三国");
+        public void VisualAuditOpenSettlementModal()
+        {
+            var sample = new FishingLeaveTableResponse
+            {
+                TotalCaught = 36,
+                ShotsFired = 64,
+                CoinsSpent = 640,
+                CoinsWon = 3440,
+                ShardsGained = 12,
+                ShellsGained = 8,
+                FinalCoins = _profile != null ? _profile.coins : 23850,
+            };
+            sample.Catches.Add(new CaughtSpeciesCount { SpeciesIndex = 1, ActorId = "01-qingqi", Count = 12, TotalCoins = 480 });
+            sample.Catches.Add(new CaughtSpeciesCount { SpeciesIndex = 2, ActorId = "02-jinwei", Count = 8, TotalCoins = 560 });
+            sample.Catches.Add(new CaughtSpeciesCount { SpeciesIndex = 4, ActorId = "04-shenxian", Count = 6, TotalCoins = 600 });
+            sample.Catches.Add(new CaughtSpeciesCount { SpeciesIndex = 15, ActorId = "15-haigui", Count = 4, TotalCoins = 720 });
+            sample.Catches.Add(new CaughtSpeciesCount { SpeciesIndex = 22, ActorId = "22-jinli", Count = 3, TotalCoins = 640 });
+            sample.Catches.Add(new CaughtSpeciesCount { SpeciesIndex = 34, ActorId = "34-jinlongli", Count = 3, TotalCoins = 440 });
+            _panels?.OpenSettlementPanel(sample, ShowLobby);
+        }
         public void VisualAuditOpenThemeModal() => _panels?.OpenTableThemeSwitcherModal(1001UL);
         public void VisualAuditOpenCloneVoteModal()
         {

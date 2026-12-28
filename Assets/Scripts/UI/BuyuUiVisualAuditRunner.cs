@@ -121,7 +121,68 @@ namespace BuyuClient.UI
             Capture(1920, 1080, "13-modal-bag-1920x1080.png");
             ctrl.VisualAuditCloseModals();
 
-            Debug.Log($"[BuyuUiVisualAudit] Captured all 13 live UI renders to {_outDir}");
+            // 14. 1:1 Loading Screen (1920x1080)
+            ctrl.VisualAuditShowLoading();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "14-loading-1920x1080.png");
+            ctrl.VisualAuditShowLobby();
+            yield return WaitFrames(2);
+
+            // 15. Skills 3x2 Circular Grid + Hero Detail Showcase (1920x1080)
+            ctrl.VisualAuditOpenSkillsModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "15-modal-skills-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 16. Weekly Tasks & Career Achievements Sidebar + Progress Bars (1920x1080)
+            ctrl.VisualAuditOpenTasksModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "16-modal-tasks-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 17. 7-Day Welcome Gift Hero + 4+3 Treasure Cards (1920x1080)
+            ctrl.VisualAuditOpenSignInModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "17-modal-signin-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 18. Events Sidebar + Framed Banner & Milestones (1920x1080)
+            ctrl.VisualAuditOpenEventsModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "18-modal-events-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 19. Mail 2-Column Inbox + Attachment Reader (1920x1080)
+            ctrl.VisualAuditOpenMailModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "19-modal-mail-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 20. Friends 2-Column Roster + Scenic Pier Detail (1920x1080)
+            ctrl.VisualAuditOpenFriendsModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "20-modal-friends-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 21. Ranking Table + 1:1 Champion Podium Showcase (1920x1080)
+            ctrl.VisualAuditOpenRankingModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "21-modal-ranking-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 22. Profile Hero Showcase + Modernized Right Card & Faction Heroes (1920x1080)
+            ctrl.VisualAuditOpenProfileModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "22-modal-profile-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 23. Catch Settlement 3-KPI Cards + Caught Fish Grid + Mascots (1920x1080)
+            ctrl.VisualAuditOpenSettlementModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "23-modal-settlement-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            Debug.Log($"[BuyuUiVisualAudit] Captured all 23 live UI renders to {_outDir}");
             Finish(0);
         }
 

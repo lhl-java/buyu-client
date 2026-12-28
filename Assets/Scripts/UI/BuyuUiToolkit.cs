@@ -176,6 +176,47 @@ namespace BuyuClient.UI
         }
     }
 
+    [Serializable]
+    public sealed class BuyuUiFidelityV4Layout
+    {
+        public LoadingScreenV4Layout loadingScreenV4;
+        public RankingChampionPodiumLayout rankingChampionPodium;
+
+        [Serializable]
+        public sealed class LoadingScreenV4Layout
+        {
+            public int[] size = { 1920, 1080 };
+            public int[] titlePlaqueRect = { 668, 712, 584, 86 };
+            public int[] progressTrackRect = { 496, 826, 928, 48 };
+            public int[] percentRect = { 880, 826, 160, 48 };
+            public int[] tipRect = { 650, 910, 620, 46 };
+        }
+
+        [Serializable]
+        public sealed class RankingChampionPodiumLayout
+        {
+            public int[] size = { 518, 471 };
+            public int[] avatarSocketRect = { 156, 92, 208, 194 };
+            public int[] nameRect = { 144, 290, 230, 40 };
+            public int[] scoreTitleRect = { 126, 348, 266, 30 };
+            public int[] scoreValueRect = { 116, 378, 286, 56 };
+        }
+
+        private static BuyuUiFidelityV4Layout _cached;
+
+        public static BuyuUiFidelityV4Layout Load()
+        {
+            if (_cached != null) return _cached;
+            var ta = Resources.Load<TextAsset>("Buyu/ui-fidelity-v4-layout");
+            if (ta != null && !string.IsNullOrWhiteSpace(ta.text))
+                _cached = JsonUtility.FromJson<BuyuUiFidelityV4Layout>(ta.text);
+            _cached ??= new BuyuUiFidelityV4Layout();
+            _cached.loadingScreenV4 ??= new LoadingScreenV4Layout();
+            _cached.rankingChampionPodium ??= new RankingChampionPodiumLayout();
+            return _cached;
+        }
+    }
+
     /// <summary>
     /// Shared production UI builder backed strictly by buyu-image's accepted
     /// 1:1 commercial shells, nine-slice panels, registered 8-family controls, icons,
@@ -543,6 +584,38 @@ namespace BuyuClient.UI
                 btn.targetGraphic = img;
                 btn.onClick.AddListener(() => onClick());
             }
+            return img.rectTransform;
+        }
+
+        public static RectTransform CreateGrandCard(Transform parent, BuyuArtCatalog catalog, Action onClick = null)
+        {
+            var go = new GameObject("GrandGoldCard", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = catalog.LoadSprite(catalog.HasAsset(BuyuArtCatalog.V4CardGrandGold) ? BuyuArtCatalog.V4CardGrandGold : BuyuArtCatalog.V3CardIvorySelected);
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1.15f;
+            img.raycastTarget = onClick != null;
+            if (onClick != null)
+            {
+                var btn = go.AddComponent<Button>();
+                btn.targetGraphic = img;
+                btn.onClick.AddListener(() => onClick());
+            }
+            return img.rectTransform;
+        }
+
+        public static RectTransform CreateSectionRibbon(Transform parent, BuyuArtCatalog catalog, string title, float width = 340f, float height = 52f)
+        {
+            var img = CreateImage(parent, $"Ribbon_{title}", catalog.LoadSprite(catalog.HasAsset(BuyuArtCatalog.V4RibbonSectionHeader) ? BuyuArtCatalog.V4RibbonSectionHeader : BuyuArtCatalog.V3TablePillJade));
+            ApplySlicedHeightScale(img, height);
+            img.rectTransform.sizeDelta = new Vector2(width, height);
+            var lbl = CreateText(img.rectTransform, "Title", catalog.DisplayFont, title, 19, LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 12);
+            lbl.verticalOverflow = VerticalWrapMode.Truncate;
+            AddTextShadow(lbl, 0.88f);
+            lbl.rectTransform.anchorMin = new Vector2(0.16f, 0.14f);
+            lbl.rectTransform.anchorMax = new Vector2(0.84f, 0.86f);
+            lbl.rectTransform.offsetMin = lbl.rectTransform.offsetMax = Vector2.zero;
             return img.rectTransform;
         }
 

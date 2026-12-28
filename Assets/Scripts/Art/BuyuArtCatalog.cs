@@ -220,6 +220,15 @@ namespace BuyuClient.Art
         public const string V3SeatPlateLocal           = "ui/ui-fidelity-v3/seat-plate-local";
         public const string V3RightTacticalDock        = "ui/ui-fidelity-v3/right-tactical-dock";
 
+        // UI-fidelity-v4 Xuanming V2 1:1 Loading Screen & Remaining 10-Modal Hero/Ornament Kit (7 PNGs via local Codex gpt-image-2.6-sunburst / max)
+        public const string V4LoadingShellEmpty        = "ui/ui-fidelity-v4/loading-shell-empty";
+        public const string V4SigninFishingHero        = "ui/ui-fidelity-v4/signin-fishing-hero";
+        public const string V4RankingChampionPodium    = "ui/ui-fidelity-v4/ranking-champion-podium";
+        public const string V4SettlementMascotBoy      = "ui/ui-fidelity-v4/settlement-mascot-boy";
+        public const string V4SettlementMascotBunny    = "ui/ui-fidelity-v4/settlement-mascot-bunny";
+        public const string V4RibbonSectionHeader      = "ui/ui-fidelity-v4/ribbon-section-header";
+        public const string V4CardGrandGold            = "ui/ui-fidelity-v4/card-grand-gold";
+
         public const string ClipMuzzleFlash         = "fx-muzzle-flash";
         public const string ClipCoinFlight          = "fx-coin-flight";
         public const string ClipNetLow              = "fx-net";

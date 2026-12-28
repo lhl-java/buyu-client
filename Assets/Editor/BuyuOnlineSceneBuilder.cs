@@ -234,6 +234,15 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.V3SeatPlateIvory,
                     BuyuArtCatalog.V3SeatPlateLocal,
                     BuyuArtCatalog.V3RightTacticalDock,
+
+                    // All 7 ui-fidelity-v4 Xuanming V2 1:1 Loading Screen & 10-Modal Hero/Ornament slices
+                    BuyuArtCatalog.V4LoadingShellEmpty,
+                    BuyuArtCatalog.V4SigninFishingHero,
+                    BuyuArtCatalog.V4RankingChampionPodium,
+                    BuyuArtCatalog.V4SettlementMascotBoy,
+                    BuyuArtCatalog.V4SettlementMascotBunny,
+                    BuyuArtCatalog.V4RibbonSectionHeader,
+                    BuyuArtCatalog.V4CardGrandGold,
                 };
                 foreach (var id in requiredIds)
                 {
@@ -365,6 +374,8 @@ namespace BuyuClient.Editor
                     throw new InvalidDataException("Missing Resources/Buyu/table-hud-v2-layout.json");
                 if (Resources.Load<TextAsset>("Buyu/ui-fidelity-v3-layout") == null)
                     throw new InvalidDataException("Missing Resources/Buyu/ui-fidelity-v3-layout.json");
+                if (Resources.Load<TextAsset>("Buyu/ui-fidelity-v4-layout") == null)
+                    throw new InvalidDataException("Missing Resources/Buyu/ui-fidelity-v4-layout.json");
 
                 string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "BuyuOnlineValidation.txt");
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
