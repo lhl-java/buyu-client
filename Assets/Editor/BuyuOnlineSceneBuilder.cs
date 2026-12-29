@@ -243,6 +243,14 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.V4SettlementMascotBunny,
                     BuyuArtCatalog.V4RibbonSectionHeader,
                     BuyuArtCatalog.V4CardGrandGold,
+
+                    // All 6 gameplay-v5 zero-grind casual mechanics slices
+                    BuyuArtCatalog.V5HaloSameSpeciesNet,
+                    BuyuArtCatalog.V5VfxDragonLaserBeam,
+                    BuyuArtCatalog.V5VfxVortexWhirlpool,
+                    BuyuArtCatalog.V5CardRogueJadeTablet,
+                    BuyuArtCatalog.V5PropGoldenEggIntact,
+                    BuyuArtCatalog.V5PropGoldenEggCracked,
                 };
                 foreach (var id in requiredIds)
                 {
@@ -376,6 +384,18 @@ namespace BuyuClient.Editor
                     throw new InvalidDataException("Missing Resources/Buyu/ui-fidelity-v3-layout.json");
                 if (Resources.Load<TextAsset>("Buyu/ui-fidelity-v4-layout") == null)
                     throw new InvalidDataException("Missing Resources/Buyu/ui-fidelity-v4-layout.json");
+
+                // Ensure lightweight UI/BuyuWaterCaustics material exists in Resources so it ships in all 5 builds
+                var waterShader = Shader.Find("UI/BuyuWaterCaustics");
+                if (waterShader == null)
+                    throw new InvalidDataException("Missing shader: UI/BuyuWaterCaustics");
+                const string waterMatPath = "Assets/Resources/Buyu/BuyuWaterCaustics.mat";
+                if (AssetDatabase.LoadAssetAtPath<Material>(waterMatPath) == null)
+                {
+                    var mat = new Material(waterShader);
+                    AssetDatabase.CreateAsset(mat, waterMatPath);
+                    AssetDatabase.SaveAssets();
+                }
 
                 string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "BuyuOnlineValidation.txt");
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));

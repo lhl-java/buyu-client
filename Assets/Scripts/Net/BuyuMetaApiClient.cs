@@ -416,6 +416,67 @@ namespace BuyuClient.Net
         public string reward_cosmetic_id;
     }
 
+    [Serializable]
+    public sealed class RoguePerkDto
+    {
+        public string id;
+        public string title;
+        public string tag;
+        public string desc;
+    }
+
+    [Serializable]
+    public sealed class RoguePickResponse
+    {
+        public int code;
+        public string error;
+        public string message;
+        public RoguePerkDto picked;
+        public List<string> active_perks = new();
+    }
+
+    [Serializable]
+    public sealed class LaserFireResultDto
+    {
+        public ulong room_id;
+        public uint seat_index;
+        public float aim_angle_deg;
+        public int swept_count;
+        public long total_coins;
+        public long player_coins;
+        public List<ulong> fish_ids = new();
+    }
+
+    [Serializable]
+    public sealed class LaserFireResponse
+    {
+        public int code;
+        public string error;
+        public LaserFireResultDto result;
+    }
+
+    [Serializable]
+    public sealed class BonusEggActionResultDto
+    {
+        public string action;
+        public int egg_index;
+        public bool won;
+        public int stage;
+        public long accumulated_coins;
+        public long final_payout;
+        public long player_coins;
+        public bool finished;
+        public string message;
+    }
+
+    [Serializable]
+    public sealed class BonusEggActionResponse
+    {
+        public int code;
+        public string error;
+        public BonusEggActionResultDto result;
+    }
+
     public sealed class TournamentCatalogDto
     {
         public string fair_rule_summary;
@@ -700,6 +761,15 @@ namespace BuyuClient.Net
                 onError?.Invoke(ex.Message);
             }
         }
+
+        public IEnumerator FireDragonLaser(ulong roomId, ulong playerId, float aimAngleDeg, Action<LaserFireResponse> onOk, Action<string> onError)
+            => Post("/api/fishing/super-weapon/fire", new { room_id = roomId, player_id = playerId, aim_angle_deg = aimAngleDeg }, onOk, onError);
+
+        public IEnumerator PickRoguePerk(ulong roomId, ulong playerId, string perkId, Action<RoguePickResponse> onOk, Action<string> onError)
+            => Post("/api/fishing/rogue-pick", new { room_id = roomId, player_id = playerId, perk_id = perkId }, onOk, onError);
+
+        public IEnumerator ActBonusEggGame(ulong roomId, ulong playerId, string action, int eggIndex, Action<BonusEggActionResponse> onOk, Action<string> onError)
+            => Post("/api/fishing/bonus-game/action", new { room_id = roomId, player_id = playerId, action, egg_index = eggIndex }, onOk, onError);
 
         private IEnumerator Post<T>(string path, object bodyObj, Action<T> onOk, Action<string> onError)
         {

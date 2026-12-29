@@ -9,6 +9,9 @@ using BuyuClient.Platform;
 using BuyuClient.Proto.Fishing;
 using BuyuClient.UI;
 using Google.Protobuf;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -67,7 +70,17 @@ namespace BuyuClient.Fishing
         private sealed class FloatingPopup
         {
             public Text Label;
+            public TextMeshProUGUI TmpLabel;
             public float Remaining;
+        }
+
+        private sealed class AmbientSeaMote
+        {
+            public RectTransform Rect;
+            public Image Img;
+            public float SpeedY;
+            public float Phase;
+            public float BaseX;
         }
 
         [Header("Server & Player Profile")]
@@ -111,6 +124,8 @@ namespace BuyuClient.Fishing
         private RectTransform _popupLayer;
 
         private Image _seaBackdrop;
+        private Material _seaWaterMat;
+        private readonly List<AmbientSeaMote> _ambientMotes = new();
         private Text _tableSharedThemeLabel;
         private Image _freezeOverlay;
         private BuyuClippedBar _feverBar;
@@ -124,6 +139,14 @@ namespace BuyuClient.Fishing
         private ulong _cloneVotedRoomId;
         private bool _inPrivateRoom;
         private GameObject _fireSwordBtnGo;
+        private GameObject _fireLaserBtnGo;
+        private GameObject _roguePerkPillGo;
+        private Text _roguePerkLabel;
+        private BuyuRogueDraftModal _rogueDraftModal;
+        private BuyuBonusEggModal _bonusEggModal;
+        private bool _localLaserReady;
+        private readonly List<string> _activeRoguePerkTitles = new();
+        private float _hitstopTimer;
         private GameObject _quickGuardBtnGo;
         private float _quickGuardTimer;
         private ulong _localGuardUntilMs;
@@ -176,6 +199,7 @@ namespace BuyuClient.Fishing
         private readonly Stack<FlyingCoin> _coinPool = new();
         private readonly Stack<BuyuClipPlayer> _fxPool = new();
         private readonly Stack<Text> _popupPool = new();
+        private readonly Stack<TextMeshProUGUI> _tmpPopupPool = new();
         private const int MaxBulletPoolSize = 48;
         private const int MaxCoinPoolSize = 64;
         private const int MaxFxPoolSize = 24;
@@ -1069,6 +1093,8 @@ namespace BuyuClient.Fishing
             _worldShakeRoot = CreateLayer(_stageRect, "WorldShakeLayer");
             _seaBackdrop = CreateImage(_worldShakeRoot, "SeaBackdrop");
             StretchFull(_seaBackdrop.rectTransform);
+            ApplySeaWaterCausticsMaterial();
+            BuildAmbientSeaMotes(_worldShakeRoot);
 
             _fishLayer = CreateDynamicLayer(_worldShakeRoot, "FishLayer");
             _bulletLayer = CreateDynamicLayer(_worldShakeRoot, "BulletLayer");
@@ -1253,6 +1279,28 @@ namespace BuyuClient.Fishing
             swordBtn.onClick.AddListener(FireGuanhaiSword);
             swordBtnGo.SetActive(false);
             _fireSwordBtnGo = swordBtnGo;
+
+            // Gameplay-v5: Dedicated free Azure Dragon Laser super-weapon launch button!
+            var laserCtrl = BuyuUiToolkit.CreateRegisteredButton(hudSafeRt, _catalog, "primary", "发射青龙激光！(E)",
+                new Vector2(0.5f, 0f), new Vector2(0f, 356f), FireDragonLaser, 0.80f);
+            laserCtrl.gameObject.name = "FireDragonLaserBtn";
+            laserCtrl.gameObject.SetActive(false);
+            _fireLaserBtnGo = laserCtrl.gameObject;
+
+            // Gameplay-v5: Compact free in-table Rogue Perks status strip (left edge below SharedRoomThemePill)
+            var perkPill = CreateImage(hudSafeRt, "RoguePerkPill");
+            perkPill.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3TablePillJade);
+            BuyuUiToolkit.ApplySlicedHeightScale(perkPill, 32f);
+            perkPill.color = new Color(1f, 1f, 1f, 0.94f);
+            perkPill.rectTransform.anchorMin = perkPill.rectTransform.anchorMax = new Vector2(0f, 0.305f);
+            perkPill.rectTransform.pivot = new Vector2(0f, 0.5f);
+            perkPill.rectTransform.anchoredPosition = new Vector2(14f, 0f);
+            perkPill.rectTransform.sizeDelta = new Vector2(310f, 34f);
+            perkPill.gameObject.SetActive(false);
+            _roguePerkPillGo = perkPill.gameObject;
+            _roguePerkLabel = BuyuUiToolkit.CreateText(perkPill.rectTransform, "RoguePerkText", _catalog.DisplayFont, "", 13, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            BuyuUiToolkit.AddTextShadow(_roguePerkLabel, 0.85f);
+            StretchFull(_roguePerkLabel.rectTransform);
 
             // Batch 1: One-Tap Quick Guard Counter button shown only during Boss telegraph warning when unguarded
             var quickGuardCtrl = BuyuUiToolkit.CreateRegisteredButton(hudSafeRt, _catalog, "primary", "一键护持反震！",
@@ -1843,6 +1891,11 @@ namespace BuyuClient.Fishing
                         SetStatus($"★ {em.DisplayName} 已为全桌切换共享主题：【{label}】！");
                         break;
                     }
+                    if (!string.IsNullOrEmpty(em.EmoteId) && em.EmoteId.StartsWith("event:", StringComparison.Ordinal))
+                    {
+                        HandleCasualV5TableEvent(em);
+                        break;
+                    }
                     Vector2 pos = em.SeatIndex < 4
                         ? _seatRigs[em.SeatIndex].GetTurretStagePosition(_stageRect) + new Vector2(0f, em.SeatIndex >= 2 ? -115f : 115f)
                         : Vector2.zero;
@@ -2345,6 +2398,29 @@ namespace BuyuClient.Fishing
                         _audio?.PlayJackpot();
                         SpawnPopup(pos + new Vector2(0f, 82f), "【剑匣开启·贯海仙剑就绪】", BuyuUiToolkit.WarmGold, 32);
                     }
+                    else if ((int)cap.TriggeredSpecial == 5)
+                    {
+                        _audio?.PlayJackpot();
+                        TriggerHitstop(0.038f);
+                        AddScreenShake(0.62f);
+                        PlayOneShotFx("fx-capture", pos);
+                        SpawnPopup(pos + new Vector2(0f, 88f), "【一网打尽·同类秒杀】", BuyuUiToolkit.WarmGold, 34);
+                        SweepChainedFishes(pos, seatPos, cap.ChainFishIds, true);
+                    }
+                    else if ((int)cap.TriggeredSpecial == 6)
+                    {
+                        _audio?.PlayJackpot();
+                        SpawnPopup(pos + new Vector2(0f, 82f), "【青龙蓄能激光炮·免费就绪】", new Color(0.55f, 1f, 0.94f), 32);
+                    }
+                    else if ((int)cap.TriggeredSpecial == 7)
+                    {
+                        _audio?.PlayVortexPull();
+                        TriggerHitstop(0.042f);
+                        AddScreenShake(0.72f);
+                        BuyuVortexWhirlpoolFx.Spawn(_fxLayer, _catalog, pos);
+                        SpawnPopup(pos + new Vector2(0f, 92f), "【玄涡黑洞·吞海聚爆】", new Color(0.50f, 0.96f, 1f), 34);
+                        SweepChainedFishes(pos, seatPos, cap.ChainFishIds, false);
+                    }
 
                     // Item 13: Animated spinning flying coins arcing to winning seat!
                     bool goldRainFx = cap.PlayerId == devPlayerId && string.Equals(GetActiveCosmeticForSlot("bullet_fx"), "cos_fx_gold_ingot_rain", StringComparison.Ordinal);
@@ -2358,6 +2434,7 @@ namespace BuyuClient.Fishing
                         if (!cap.IsBoss && cap.RewardCoins >= shooterBet * 20)
                         {
                             _audio?.PlayJackpot();
+                            TriggerHitstop(0.035f);
                             AddScreenShake(0.50f);
                             BuyuJackpotOverlay.Show(_popupLayer, _catalog, goldRainFx ? "招财元宝雨·爆金" : "仙海爆金", cap.RewardCoins, 2.0f);
                         }
@@ -2495,7 +2572,20 @@ namespace BuyuClient.Fishing
             if (!_ready || !_inTable) return;
 
             ulong nowMs = NowServerMs;
-            float dt = Time.unscaledDeltaTime;
+            float rawDt = Time.unscaledDeltaTime;
+            float dt = rawDt;
+            if (_hitstopTimer > 0f)
+            {
+                _hitstopTimer = Mathf.Max(0f, _hitstopTimer - rawDt);
+                dt = rawDt * 0.14f;
+            }
+            TickAmbientSeaMotes(dt);
+            if (_seaWaterMat != null)
+            {
+                bool soft = _audio != null && _audio.ReduceFlashAndShake;
+                _seaWaterMat.SetFloat("_WaveAmp", soft ? 0.0008f : 0.0028f);
+                _seaWaterMat.SetFloat("_CausticStrength", soft ? 0.05f : 0.14f);
+            }
 
             if (_shakeTrauma > 0f && _worldShakeRoot != null)
             {
@@ -2970,54 +3060,35 @@ namespace BuyuClient.Fishing
             }
         }
 
-        private static bool TryGetPrimaryPointer(out Vector2 screenPos, out bool fireHeld, out bool overUi)
-        {
-            if (Input.touchCount > 0)
-            {
-                Touch t = Input.GetTouch(0);
-                screenPos = t.position;
-                fireHeld = t.phase == TouchPhase.Began || t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary;
-                overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(t.fingerId);
-                return true;
-            }
-            screenPos = Input.mousePosition;
-            fireHeld = Input.GetMouseButton(0);
-            overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            return true;
-        }
-
         private void HandleAimAndFireInput(float dt, bool fever)
         {
             _fireCooldown = Mathf.Max(0f, _fireCooldown - dt);
             var localRig = _seatRigs[_localSeatIndex];
             if (!localRig.IsOccupied) return;
 
-            // Dual Keyboard/Gamepad + Mouse/Touch input (Steam Deck / PC Controller / Future Switch-PS5-Xbox)
-            float axisX = Input.GetAxisRaw("Horizontal");
-            float axisY = Input.GetAxisRaw("Vertical");
-            if (Mathf.Abs(axisX) > 0.15f || Mathf.Abs(axisY) > 0.15f)
+            // Unified Input Adapter (supports both Unity Input System & legacy InputManager cleanly)
+            Vector2 moveAxis = BuyuInputAdapter.GetMoveAxes();
+            if (Mathf.Abs(moveAxis.x) > 0.15f || Mathf.Abs(moveAxis.y) > 0.15f)
             {
                 _usingGamepadCursor = true;
                 float halfW = _stageRect.rect.width * 0.46f;
                 float halfH = _stageRect.rect.height * 0.46f;
-                _gamepadCursorStage += new Vector2(axisX, axisY) * (760f * dt);
+                _gamepadCursorStage += moveAxis * (760f * dt);
                 _gamepadCursorStage.x = Mathf.Clamp(_gamepadCursorStage.x, -halfW, halfW);
                 _gamepadCursorStage.y = Mathf.Clamp(_gamepadCursorStage.y, -halfH, halfH);
             }
 
-            if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.JoystickButton1))
-            {
-                if (_localSwordReady) FireGuanhaiSword();
-            }
-            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.JoystickButton2)) TriggerSkill(DomainSkillId.Freeze);
-            if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.JoystickButton3)) TriggerSkill(DomainSkillId.Thunder);
-            if (Input.GetKeyDown(KeyCode.Alpha5)) TriggerSkill(DomainSkillId.Guard);
-            if (Input.GetKeyDown(KeyCode.LeftBracket) || Input.GetKeyDown(KeyCode.JoystickButton4)) AdjustBet(-1);
-            if (Input.GetKeyDown(KeyCode.RightBracket) || Input.GetKeyDown(KeyCode.JoystickButton5)) AdjustBet(1);
-            if (Input.GetKeyDown(KeyCode.C)) CycleCannon();
+            if (BuyuInputAdapter.WasSuperSwordPressed() && _localSwordReady) FireGuanhaiSword();
+            if (BuyuInputAdapter.WasSuperLaserPressed() && _localLaserReady) FireDragonLaser();
+            if (BuyuInputAdapter.WasFreezePressed()) TriggerSkill(DomainSkillId.Freeze);
+            if (BuyuInputAdapter.WasThunderPressed()) TriggerSkill(DomainSkillId.Thunder);
+            if (BuyuInputAdapter.WasGuardPressed()) TriggerSkill(DomainSkillId.Guard);
+            if (BuyuInputAdapter.WasBetDownPressed()) AdjustBet(-1);
+            if (BuyuInputAdapter.WasBetUpPressed()) AdjustBet(1);
+            if (BuyuInputAdapter.WasCycleCannonPressed()) CycleCannon();
 
-            TryGetPrimaryPointer(out Vector2 screenPos, out bool pointerHeld, out bool overUi);
-            if (pointerHeld || Input.touchCount > 0) _usingGamepadCursor = false;
+            BuyuInputAdapter.TryGetPrimaryPointer(out Vector2 screenPos, out bool pointerHeld, out bool overUi, out bool hasTouch);
+            if (pointerHeld || hasTouch) _usingGamepadCursor = false;
 
             Vector2 pointerLocal = _gamepadCursorStage;
             bool hasPointer = _usingGamepadCursor ||
@@ -3030,8 +3101,7 @@ namespace BuyuClient.Fishing
             }
 
             bool clickedStage = pointerHeld && !overUi;
-            bool gamepadFire = Input.GetKey(KeyCode.JoystickButton0);
-            bool wantFire = (clickedStage || _autoFire || Input.GetKey(KeyCode.Space) || gamepadFire) && _fireCooldown <= 0f;
+            bool wantFire = (clickedStage || _autoFire || BuyuInputAdapter.IsFireHeld()) && _fireCooldown <= 0f;
             if (!wantFire) return;
 
             ulong targetId = 0;
@@ -3354,6 +3424,32 @@ namespace BuyuClient.Fishing
 
         private void SpawnPopup(Vector2 pos, string text, Color color, int fontSize)
         {
+            // P2 TextMeshPro SDF upgrade: zero bestFit font-atlas rebuilds on high-frequency combat popups!
+            TextMeshProUGUI tmp = null;
+            while (_tmpPopupPool.Count > 0 && tmp == null)
+            {
+                var candidate = _tmpPopupPool.Pop();
+                if (candidate != null) tmp = candidate;
+            }
+            if (tmp == null)
+            {
+                tmp = BuyuTmpFontBridge.CreatePopupLabel(_popupLayer, _catalog.DisplayFont, text, fontSize, color, pos, new Vector2(680f, 56f));
+            }
+            else
+            {
+                if (tmp.transform.parent != _popupLayer) tmp.transform.SetParent(_popupLayer, false);
+                tmp.rectTransform.anchoredPosition = pos;
+                tmp.fontSize = fontSize;
+                tmp.text = text;
+                tmp.color = color;
+                tmp.gameObject.SetActive(true);
+            }
+            if (tmp != null)
+            {
+                _popups.Add(new FloatingPopup { TmpLabel = tmp, Remaining = 1.4f });
+                return;
+            }
+
             Text lbl = null;
             while (_popupPool.Count > 0 && lbl == null)
             {
@@ -3385,12 +3481,285 @@ namespace BuyuClient.Fishing
             {
                 var p = _popups[i];
                 p.Remaining -= dt;
-                if (p.Remaining <= 0f) { ReturnPopupToPool(p.Label); _popups.RemoveAt(i); continue; }
-                p.Label.rectTransform.anchoredPosition += new Vector2(0f, 58f * dt);
-                var c = p.Label.color;
-                c.a = Mathf.Clamp01(p.Remaining / 0.6f);
-                p.Label.color = c;
+                if (p.Remaining <= 0f)
+                {
+                    if (p.TmpLabel != null) ReturnTmpPopupToPool(p.TmpLabel);
+                    if (p.Label != null) ReturnPopupToPool(p.Label);
+                    _popups.RemoveAt(i);
+                    continue;
+                }
+                if (p.TmpLabel != null)
+                {
+                    p.TmpLabel.rectTransform.anchoredPosition += new Vector2(0f, 58f * dt);
+                    var c = p.TmpLabel.color;
+                    c.a = Mathf.Clamp01(p.Remaining / 0.6f);
+                    p.TmpLabel.color = c;
+                }
+                else if (p.Label != null)
+                {
+                    p.Label.rectTransform.anchoredPosition += new Vector2(0f, 58f * dt);
+                    var c = p.Label.color;
+                    c.a = Mathf.Clamp01(p.Remaining / 0.6f);
+                    p.Label.color = c;
+                }
             }
+        }
+
+        private void ReturnTmpPopupToPool(TextMeshProUGUI tmp)
+        {
+            if (tmp == null) return;
+            if (_tmpPopupPool.Count >= MaxPopupPoolSize) { Destroy(tmp.gameObject); return; }
+            tmp.gameObject.SetActive(false);
+            _tmpPopupPool.Push(tmp);
+        }
+
+        private void TriggerHitstop(float durationSec)
+        {
+            if (_audio != null && _audio.ReduceFlashAndShake) return;
+            _hitstopTimer = Mathf.Max(_hitstopTimer, Mathf.Clamp(durationSec, 0.02f, 0.06f));
+        }
+
+        private void ApplySeaWaterCausticsMaterial()
+        {
+            if (_seaBackdrop == null) return;
+            var resMat = Resources.Load<Material>("Buyu/BuyuWaterCaustics");
+            if (resMat != null)
+            {
+                _seaWaterMat = new Material(resMat);
+                _seaBackdrop.material = _seaWaterMat;
+                return;
+            }
+            var sh = Shader.Find("UI/BuyuWaterCaustics");
+            if (sh != null)
+            {
+                _seaWaterMat = new Material(sh);
+                _seaBackdrop.material = _seaWaterMat;
+            }
+        }
+
+        private void BuildAmbientSeaMotes(RectTransform parent)
+        {
+            var moteLayer = CreateLayer(parent, "AmbientSeaMotes");
+            var pearlSpr = _catalog.LoadSprite("icons/pearl");
+            for (int i = 0; i < 16; i++)
+            {
+                var img = CreateImage(moteLayer, $"Mote_{i}");
+                img.sprite = pearlSpr;
+                float size = 8f + (i % 4) * 4f;
+                float bx = -880f + (i * 117f) % 1760f;
+                float by = -480f + (i * 73f) % 960f;
+                img.rectTransform.anchorMin = img.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                img.rectTransform.sizeDelta = new Vector2(size, size);
+                img.rectTransform.anchoredPosition = new Vector2(bx, by);
+                img.color = new Color(0.84f, 0.99f, 1f, 0.18f + (i % 3) * 0.07f);
+                _ambientMotes.Add(new AmbientSeaMote
+                {
+                    Rect = img.rectTransform,
+                    Img = img,
+                    SpeedY = 18f + (i % 5) * 7f,
+                    Phase = i * 0.7f,
+                    BaseX = bx,
+                });
+            }
+        }
+
+        private void TickAmbientSeaMotes(float dt)
+        {
+            if (_ambientMotes.Count == 0) return;
+            float t = Time.unscaledTime;
+            for (int i = 0; i < _ambientMotes.Count; i++)
+            {
+                var m = _ambientMotes[i];
+                if (m.Rect == null) continue;
+                var pos = m.Rect.anchoredPosition;
+                pos.y += m.SpeedY * dt;
+                if (pos.y > 540f) pos.y = -540f;
+                pos.x = m.BaseX + Mathf.Sin(t * 0.85f + m.Phase) * 26f;
+                m.Rect.anchoredPosition = pos;
+            }
+        }
+
+        private void FireDragonLaser()
+        {
+            if (!_localLaserReady) return;
+            _localLaserReady = false;
+            if (_fireLaserBtnGo != null) _fireLaserBtnGo.SetActive(false);
+
+            var localRig = _seatRigs[_localSeatIndex];
+            float aimDeg = localRig.IsOccupied ? (_localSeatIndex >= 2 ? 270f : 90f) : 90f;
+            if (localRig.MuzzleTransform != null)
+            {
+                Vector2 dir = localRig.GetMuzzleStagePosition(_stageRect) - localRig.GetTurretStagePosition(_stageRect);
+                if (dir.sqrMagnitude > 0.01f) aimDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            }
+
+            if (_offlineMode)
+            {
+                _audio?.PlayDragonLaser();
+                TriggerHitstop(0.045f);
+                AddScreenShake(0.78f);
+                BuyuDragonLaserBeamFx.Spawn(_fxLayer, _catalog, localRig.GetTurretStagePosition(_stageRect), aimDeg);
+                SpawnPopup(Vector2.zero, "【青龙蓄能激光炮·横扫海渊】", new Color(0.50f, 1f, 0.95f), 36);
+                return;
+            }
+
+            if (_metaApi != null)
+                StartCoroutine(_metaApi.FireDragonLaser(_activeRoomId, devPlayerId, aimDeg,
+                    resp =>
+                    {
+                        if (resp == null || resp.code != 0)
+                            SetStatus(resp?.error ?? "青龙激光释放失败");
+                    },
+                    err => SetStatus($"青龙激光请求失败: {err}")));
+        }
+
+        private void HandleCasualV5TableEvent(FishingEmoteBroadcast em)
+        {
+            try
+            {
+                var obj = string.IsNullOrEmpty(em.Text) ? new JObject() : JObject.Parse(em.Text);
+                switch (em.EmoteId)
+                {
+                    case "event:same_species_net":
+                    {
+                        string sp = obj["species"]?.ToString() ?? "灵鱼";
+                        int cnt = obj["count"]?.Value<int>() ?? 0;
+                        long coins = obj["coins"]?.Value<long>() ?? 0;
+                        SetStatus($"★ {em.DisplayName} 触发【一网打尽】捕获 {cnt} 条{sp}，爆金 +{coins:N0}！");
+                        break;
+                    }
+                    case "event:laser_ready":
+                    {
+                        ulong pid = obj["player_id"]?.Value<ulong>() ?? 0;
+                        if (pid == devPlayerId)
+                        {
+                            _localLaserReady = true;
+                            if (_fireLaserBtnGo != null) _fireLaserBtnGo.SetActive(true);
+                            SetStatus("★ 获得免费【青龙蓄能激光炮】！按 E 或点击上方按钮全屏扫射！");
+                        }
+                        break;
+                    }
+                    case "event:laser_beam":
+                    {
+                        uint sIdx = Math.Min(3u, obj["seat"]?.Value<uint>() ?? em.SeatIndex);
+                        float ang = obj["angle"]?.Value<float>() ?? 90f;
+                        long coins = obj["coins"]?.Value<long>() ?? 0;
+                        _audio?.PlayDragonLaser();
+                        TriggerHitstop(0.045f);
+                        AddScreenShake(0.78f);
+                        Vector2 origin = _seatRigs[sIdx].GetTurretStagePosition(_stageRect);
+                        BuyuDragonLaserBeamFx.Spawn(_fxLayer, _catalog, origin, ang);
+                        SpawnPopup(new Vector2(0f, 110f), $"【青龙激光横扫 +{coins:N0}】", new Color(0.50f, 1f, 0.95f), 36);
+                        break;
+                    }
+                    case "event:vortex_burst":
+                    {
+                        float vx = obj["x"]?.Value<float>() ?? 0f;
+                        float vy = obj["y"]?.Value<float>() ?? 0f;
+                        long coins = obj["coins"]?.Value<long>() ?? 0;
+                        _audio?.PlayVortexPull();
+                        TriggerHitstop(0.042f);
+                        AddScreenShake(0.70f);
+                        BuyuVortexWhirlpoolFx.Spawn(_fxLayer, _catalog, new Vector2(vx, vy));
+                        SpawnPopup(new Vector2(vx, vy + 70f), $"【玄涡聚爆 +{coins:N0}】", new Color(0.55f, 0.96f, 1f), 34);
+                        break;
+                    }
+                    case "event:rogue_offer":
+                    {
+                        ulong pid = obj["player_id"]?.Value<ulong>() ?? 0;
+                        if (pid != devPlayerId) break;
+                        var opts = obj["options"]?.ToObject<List<RoguePerkDto>>();
+                        if (opts == null || opts.Count == 0) break;
+                        if (_rogueDraftModal != null) Destroy(_rogueDraftModal.gameObject);
+                        _rogueDraftModal = BuyuRogueDraftModal.Show(_overlayRoot, _catalog, opts, perkId =>
+                        {
+                            _rogueDraftModal = null;
+                            if (_offlineMode)
+                            {
+                                var chosen = opts.Find(o => o.id == perkId) ?? opts[0];
+                                AddActiveRoguePerkTitle(chosen.title);
+                                return;
+                            }
+                            if (_metaApi != null)
+                                StartCoroutine(_metaApi.PickRoguePerk(_activeRoomId, devPlayerId, perkId,
+                                    r => { if (r != null && r.code == 0 && r.picked != null) SetStatus(r.message); },
+                                    err => SetStatus($"词条激活失败: {err}")));
+                        });
+                        break;
+                    }
+                    case "event:rogue_applied":
+                    {
+                        ulong pid = obj["player_id"]?.Value<ulong>() ?? 0;
+                        string title = obj["title"]?.ToString() ?? "";
+                        if (pid == devPlayerId && !string.IsNullOrEmpty(title))
+                            AddActiveRoguePerkTitle(title);
+                        break;
+                    }
+                    case "event:bonus_egg_start":
+                    {
+                        ulong pid = obj["player_id"]?.Value<ulong>() ?? 0;
+                        if (pid != devPlayerId) break;
+                        string src = obj["source"]?.ToString() ?? "东海龙宫";
+                        long baseCoins = obj["base_coins"]?.Value<long>() ?? 200;
+                        if (_bonusEggModal != null) Destroy(_bonusEggModal.gameObject);
+                        _audio?.PlayEggCrack();
+                        _bonusEggModal = BuyuBonusEggModal.Show(_overlayRoot, _catalog, src, baseCoins, (act, eggIdx) =>
+                        {
+                            _audio?.PlayEggCrack();
+                            if (_offlineMode)
+                            {
+                                _bonusEggModal?.ApplyServerResult(new BonusEggActionResultDto
+                                {
+                                    action = act, egg_index = eggIdx, won = true, stage = 2,
+                                    accumulated_coins = baseCoins * 2, final_payout = act == "cash_out" ? baseCoins * 2 : 0,
+                                    finished = act == "cash_out",
+                                    message = act == "cash_out" ? $"见好就收！带走 {baseCoins * 2:N0} 灵币！" : $"鸿运翻倍至 {baseCoins * 2:N0} 灵币！可见好就收或再搏！",
+                                });
+                                return;
+                            }
+                            if (_metaApi != null)
+                                StartCoroutine(_metaApi.ActBonusEggGame(_activeRoomId, devPlayerId, act, eggIdx,
+                                    resp =>
+                                    {
+                                        if (resp != null && resp.code == 0 && resp.result != null)
+                                        {
+                                            if (resp.result.finished && resp.result.player_coins > 0)
+                                            {
+                                                _localCoins = resp.result.player_coins;
+                                                RefreshCannonHud();
+                                            }
+                                            _bonusEggModal?.ApplyServerResult(resp.result);
+                                        }
+                                    },
+                                    err => SetStatus($"金蛋彩蛋通信失败: {err}")));
+                        });
+                        break;
+                    }
+                    case "event:bonus_egg_result":
+                    {
+                        ulong pid = obj["player_id"]?.Value<ulong>() ?? 0;
+                        bool finished = obj["finished"]?.Value<bool>() ?? false;
+                        long payout = obj["final_payout"]?.Value<long>() ?? 0;
+                        if (pid != devPlayerId && finished && payout > 0)
+                            SetStatus($"★ 恭喜同桌 {em.DisplayName} 在龙宫砸金蛋免费抱走 +{payout:N0} 灵币！");
+                        break;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[Buyu] Casual v5 event parse warning: {ex.Message}");
+            }
+        }
+
+        private void AddActiveRoguePerkTitle(string title)
+        {
+            if (!_activeRoguePerkTitles.Contains(title))
+                _activeRoguePerkTitles.Add(title);
+            if (_roguePerkLabel != null)
+                _roguePerkLabel.text = "局内免费词条：" + string.Join(" · ", _activeRoguePerkTitles);
+            if (_roguePerkPillGo != null)
+                _roguePerkPillGo.SetActive(_activeRoguePerkTitles.Count > 0);
         }
 
         private void AddScreenShake(float traumaDelta)
@@ -3433,8 +3802,19 @@ namespace BuyuClient.Fishing
             _swords.Clear();
             foreach (var c in _flyingCoins) ReturnCoinToPool(c);
             _flyingCoins.Clear();
-            foreach (var p in _popups) ReturnPopupToPool(p.Label);
+            foreach (var p in _popups)
+            {
+                if (p.TmpLabel != null) ReturnTmpPopupToPool(p.TmpLabel);
+                if (p.Label != null) ReturnPopupToPool(p.Label);
+            }
             _popups.Clear();
+            _localLaserReady = false;
+            if (_fireLaserBtnGo != null) _fireLaserBtnGo.SetActive(false);
+            _activeRoguePerkTitles.Clear();
+            if (_roguePerkPillGo != null) _roguePerkPillGo.SetActive(false);
+            if (_rogueDraftModal != null) { Destroy(_rogueDraftModal.gameObject); _rogueDraftModal = null; }
+            if (_bonusEggModal != null) { Destroy(_bonusEggModal.gameObject); _bonusEggModal = null; }
+            _hitstopTimer = 0f;
             _shakeTrauma = 0f;
             if (_worldShakeRoot != null) _worldShakeRoot.anchoredPosition = Vector2.zero;
             _heartbeatTimer = 0f;
@@ -3772,6 +4152,34 @@ namespace BuyuClient.Fishing
                 Destroy(_cloneVoteModal.gameObject);
                 _cloneVoteModal = null;
             }
+            if (_rogueDraftModal != null)
+            {
+                Destroy(_rogueDraftModal.gameObject);
+                _rogueDraftModal = null;
+            }
+            if (_bonusEggModal != null)
+            {
+                Destroy(_bonusEggModal.gameObject);
+                _bonusEggModal = null;
+            }
+        }
+
+        public void VisualAuditOpenRogueDraftModal()
+        {
+            VisualAuditCloseModals();
+            var sample = new List<RoguePerkDto>
+            {
+                new() { id = "ricochet_plus", title = "连环折跃", tag = "清屏扩散", desc = "紫电/灵爆/漩涡清屏上限 +1 条，爆金节奏更顺畅" },
+                new() { id = "fever_surge", title = "仙气狂涌", tag = "极速狂暴", desc = "捕鱼仙气蓄力 +35%，狂暴持续额外延长 2.5 秒" },
+                new() { id = "boss_breaker", title = "斩龙破甲", tag = "首领特攻", desc = "对海域 Boss 伤害 +22%，破绽期连击更畅快" },
+            };
+            _rogueDraftModal = BuyuRogueDraftModal.Show(_overlayRoot, _catalog, sample, _ => { _rogueDraftModal = null; });
+        }
+
+        public void VisualAuditOpenBonusEggModal()
+        {
+            VisualAuditCloseModals();
+            _bonusEggModal = BuyuBonusEggModal.Show(_overlayRoot, _catalog, "金龙锦鲤", 3200, (_, _) => { });
         }
 
         public void VisualAuditShowPopulatedTable()
@@ -3827,11 +4235,29 @@ namespace BuyuClient.Fishing
             SpawnOfflineWave(7);
             SpawnFishFromProto(new FishEntityInfo
             {
+                FishId = ++_offlineNextId, SpeciesIndex = 19, ActorId = "19-lingjinli",
+                SpawnTimeMs = NowServerMs - 5500UL, DurationMs = 15000,
+                Multiplier = 20, IsBoss = false, MaxHp = 1, CurHp = 1,
+                StartX = -720f, StartY = 140f, CtrlX = -180f, CtrlY = 160f, EndX = 680f, EndY = 120f,
+                SpecialTag = (FishSpecialTag)5, // V5 一网打尽金玉圈环
+            });
+            SpawnFishFromProto(new FishEntityInfo
+            {
+                FishId = ++_offlineNextId, SpeciesIndex = 30, ActorId = "30-jinjia",
+                SpawnTimeMs = NowServerMs - 5800UL, DurationMs = 16000,
+                Multiplier = 60, IsBoss = false, MaxHp = 1, CurHp = 1,
+                StartX = 760f, StartY = -130f, CtrlX = 240f, CtrlY = -110f, EndX = -740f, EndY = -120f,
+                SpecialTag = (FishSpecialTag)7, // V5 玄涡黑洞蟹
+            });
+            SpawnFishFromProto(new FishEntityInfo
+            {
                 FishId = ++_offlineNextId, SpeciesIndex = 34, ActorId = "34-jinlongli",
                 SpawnTimeMs = NowServerMs - 6000UL, DurationMs = 16000,
                 Multiplier = 100, IsBoss = true, MaxHp = 1200, CurHp = 1128,
                 StartX = -400f, StartY = -30f, CtrlX = 0f, CtrlY = 10f, EndX = 400f, EndY = -20f,
             });
+            AddActiveRoguePerkTitle("连环折跃");
+            AddActiveRoguePerkTitle("仙气狂涌");
             RefreshCannonHud();
             SetStatus("私密桌 #1001 · 青澜浅海 · 【金潮 · 锋芒周】阴潮易势：大鱼/Boss 收益 2×");
         }

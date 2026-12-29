@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BuyuClient.Platform;
 using UnityEngine;
+using UnityEngine.Audio;
 
 namespace BuyuClient.Audio
 {
@@ -118,8 +119,17 @@ namespace BuyuClient.Audio
 
         private AudioSource _sfxSource;
         private AudioSource _coinSfxSource;
+        private AudioSource _uiSource;
         private AudioSource _bgmSource;
         private readonly Dictionary<AudioClip, float> _lastPlayTimes = new();
+
+        [Header("Optional AudioMixer Routing (assign in Editor via Window -> Audio -> Audio Mixer)")]
+        public AudioMixerGroup BgmMixerGroup;
+        public AudioMixerGroup SfxMixerGroup;
+        public AudioMixerGroup UiMixerGroup;
+
+        private float _bgmDuckFactor = 1f;
+        private float _bgmDuckHoldTimer;
 
         private AudioClip _bgmClip;
         private AudioClip _shootClip;
@@ -134,6 +144,9 @@ namespace BuyuClient.Audio
         private AudioClip _exposeBreakClip;
         private AudioClip _fireworkClip;
         private AudioClip _guzhengCoinClip;
+        private AudioClip _laserClip;
+        private AudioClip _vortexClip;
+        private AudioClip _eggCrackClip;
 
         /// <summary>Cosmetic 0-stat audio pack switch (enabled when player equips/trials cos_sfx_guzheng_gold).</summary>
         public bool UseFestiveGuzhengSfx { get; set; }
@@ -152,15 +165,23 @@ namespace BuyuClient.Audio
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
             _sfxSource.spatialBlend = 0f;
+            if (SfxMixerGroup != null) _sfxSource.outputAudioMixerGroup = SfxMixerGroup;
 
             _coinSfxSource = gameObject.AddComponent<AudioSource>();
             _coinSfxSource.playOnAwake = false;
             _coinSfxSource.spatialBlend = 0f;
+            if (SfxMixerGroup != null) _coinSfxSource.outputAudioMixerGroup = SfxMixerGroup;
+
+            _uiSource = gameObject.AddComponent<AudioSource>();
+            _uiSource.playOnAwake = false;
+            _uiSource.spatialBlend = 0f;
+            if (UiMixerGroup != null) _uiSource.outputAudioMixerGroup = UiMixerGroup;
 
             _bgmSource = gameObject.AddComponent<AudioSource>();
             _bgmSource.playOnAwake = false;
             _bgmSource.loop = true;
             _bgmSource.spatialBlend = 0f;
+            if (BgmMixerGroup != null) _bgmSource.outputAudioMixerGroup = BgmMixerGroup;
             ApplyBgmVolume();
 
             BuildProceduralClips();
@@ -168,16 +189,47 @@ namespace BuyuClient.Audio
             if (_musicOn) _bgmSource.Play();
         }
 
+        private void Update()
+        {
+            // Smooth -8.4 dB BGM Ducking recovery after Boss / Jackpot / Super-Weapon bursts
+            if (_bgmDuckHoldTimer > 0f)
+            {
+                _bgmDuckHoldTimer = Mathf.Max(0f, _bgmDuckHoldTimer - Time.unscaledDeltaTime);
+                _bgmDuckFactor = Mathf.MoveTowards(_bgmDuckFactor, 0.38f, Time.unscaledDeltaTime * 7.5f);
+                ApplyBgmVolume();
+            }
+            else if (_bgmDuckFactor < 0.999f)
+            {
+                _bgmDuckFactor = Mathf.MoveTowards(_bgmDuckFactor, 1f, Time.unscaledDeltaTime * 1.4f);
+                ApplyBgmVolume();
+            }
+        }
+
+        public void TriggerBgmDuck(float holdSec = 0.65f)
+        {
+            _bgmDuckHoldTimer = Mathf.Max(_bgmDuckHoldTimer, holdSec);
+        }
+
         private static float PerceptualGain(float linear) => linear <= 0.001f ? 0f : linear * linear;
 
         private void ApplyBgmVolume()
         {
             if (_bgmSource != null)
-                _bgmSource.volume = 0.22f * PerceptualGain(_masterVol) * PerceptualGain(_musicVol);
+                _bgmSource.volume = 0.22f * _bgmDuckFactor * PerceptualGain(_masterVol) * PerceptualGain(_musicVol);
         }
 
-        public void PlayUiClick()       => PlaySfx(_clickClip, 0.35f);
-        public void PlayShoot()         => PlaySfx(_shootClip, 0.28f, 0.04f);
+        public void PlayUiClick()
+        {
+            if (!_sfxOn || _uiSource == null || _clickClip == null || !CanPlayClip(_clickClip, 0.025f)) return;
+            float scale = PerceptualGain(_masterVol) * PerceptualGain(_sfxVol);
+            if (scale > 0.001f)
+            {
+                _uiSource.pitch = UnityEngine.Random.Range(0.97f, 1.03f);
+                _uiSource.PlayOneShot(_clickClip, 0.35f * scale);
+            }
+        }
+
+        public void PlayShoot() => PlaySfx(_shootClip, 0.28f, 0.04f, randomizePitch: true);
         public void PlayCoin(int combo = 0)
         {
             if (!_sfxOn || _coinSfxSource == null) return;
@@ -204,24 +256,48 @@ namespace BuyuClient.Audio
 
         public void PlayJackpot()
         {
+            TriggerBgmDuck(0.95f);
             PlaySfx(_jackpotClip, 0.65f);
+            TriggerHaptic();
+        }
+
+        public void PlayDragonLaser()
+        {
+            TriggerBgmDuck(0.90f);
+            PlaySfx(_laserClip, 0.72f);
+            TriggerHaptic();
+        }
+
+        public void PlayVortexPull()
+        {
+            TriggerBgmDuck(0.85f);
+            PlaySfx(_vortexClip, 0.68f);
+            TriggerHaptic();
+        }
+
+        public void PlayEggCrack()
+        {
+            TriggerBgmDuck(0.55f);
+            PlaySfx(_eggCrackClip, 0.64f);
             TriggerHaptic();
         }
 
         public void PlayChainLightning()
         {
-            PlaySfx(_thunderClip, 0.62f);
+            PlaySfx(_thunderClip, 0.62f, randomizePitch: true);
             TriggerHaptic();
         }
 
         public void PlayShockwave()
         {
+            TriggerBgmDuck(0.65f);
             PlaySfx(_shockwaveClip, 0.65f);
             TriggerHaptic();
         }
 
         public void PlayBossAttack()
         {
+            TriggerBgmDuck(1.05f);
             PlaySfx(_bossAttackClip, 0.70f);
             TriggerHaptic();
         }
@@ -242,12 +318,15 @@ namespace BuyuClient.Audio
             return true;
         }
 
-        private void PlaySfx(AudioClip clip, float vol, float minIntervalSec = 0f)
+        private void PlaySfx(AudioClip clip, float vol, float minIntervalSec = 0f, bool randomizePitch = false)
         {
             if (!_sfxOn || _sfxSource == null || clip == null || !CanPlayClip(clip, minIntervalSec)) return;
             float scale = PerceptualGain(_masterVol) * PerceptualGain(_sfxVol);
             if (scale > 0.001f)
+            {
+                _sfxSource.pitch = randomizePitch ? UnityEngine.Random.Range(0.96f, 1.04f) : 1f;
                 _sfxSource.PlayOneShot(clip, vol * scale);
+            }
         }
 
         private void BuildProceduralClips()
@@ -265,6 +344,9 @@ namespace BuyuClient.Audio
             _exposeBreakClip  = CreateArpeggio("ExposeBreak", new[] { 739.99f, 1174.66f, 1479.98f, 1760f }, 0.055f, 0.62f);
             _fireworkClip     = CreateArpeggio("Fireworks", new[] { 587.33f, 880f, 1174.66f, 1479.98f, 1760f, 1174.66f }, 0.068f, 0.64f);
             _guzhengCoinClip  = CreateArpeggio("GuzhengGold", new[] { 739.99f, 987.77f, 1479.98f }, 0.055f, 0.50f);
+            _laserClip        = CreateToneSweep("DragonLaser", 320f, 1240f, 0.48f, 0.68f, true);
+            _vortexClip       = CreateToneSweep("VortexPull", 520f, 110f, 0.44f, 0.64f, true);
+            _eggCrackClip     = CreateArpeggio("EggCrack", new[] { 739.99f, 987.77f, 1174.66f, 1760f }, 0.06f, 0.60f);
             _bgmClip          = CreatePentatonicAmbientLoop();
         }
 

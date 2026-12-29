@@ -29,6 +29,7 @@ namespace BuyuClient.Fishing
         private BuyuArtCatalog _catalog;
         private RectTransform _rect;
         private Image _image;
+        private Image _shadowImage;
         private BuyuClipPlayer _player;
         private Image _lockReticle;
         private Image _specialHalo;
@@ -81,9 +82,19 @@ namespace BuyuClient.Fishing
             _rect.anchorMin = _rect.anchorMax = new Vector2(0.5f, 0.5f);
             _rect.anchoredPosition = start;
 
-            // Layer 0 (strictly UNDERNEATH fish body): Dedicated multiplayer-v2 Special Fish Bottom Halo
+            // Layer 0 (strictly UNDERNEATH fish body): Dedicated Special Fish Bottom Halo
             if (SpecialTag != FishSpecialTag.FishSpecialNone)
                 BuildSpecialFishVisuals(catalog);
+
+            // Layer 0.5 (Scene Depth Gate): Soft dark-teal contact shadow lifting Layer-2 fish above Layer-1 seafloor
+            var shadowGo = new GameObject("FishContactShadow", typeof(RectTransform), typeof(Image));
+            shadowGo.transform.SetParent(_rect, false);
+            _shadowImage = shadowGo.GetComponent<Image>();
+            _shadowImage.raycastTarget = false;
+            _shadowImage.color = new Color(0.02f, 0.11f, 0.16f, isBoss ? 0.36f : 0.28f);
+            var shadowRt = _shadowImage.rectTransform;
+            shadowRt.anchorMin = shadowRt.anchorMax = new Vector2(0.5f, 0.5f);
+            shadowRt.anchoredPosition = new Vector2(10f, isBoss ? -28f : -16f);
 
             // Layer 1: Fish animated body visual
             var bodyGo = new GameObject("FishBody", typeof(RectTransform), typeof(Image));
@@ -101,12 +112,30 @@ namespace BuyuClient.Fishing
             _image.color = Color.white;
             _player.SetClip(swimClip, autoPlay: true);
 
-            // Scale special underlay halo proportionally to fish swim display size
-            if (_specialHalo != null && swimClip?.frames != null && swimClip.frames.Length > 0)
+            // Scale special underlay halo & contact shadow proportionally to fish swim display size
+            if (swimClip?.frames != null && swimClip.frames.Length > 0)
             {
                 var f0 = swimClip.frames[0];
-                float targetW = Mathf.Clamp(Mathf.Max(f0.displayWidth, f0.displayHeight) * 1.48f, 155f, 360f);
-                _specialHalo.rectTransform.sizeDelta = new Vector2(targetW, targetW * (640f / 992f));
+                if (_shadowImage != null)
+                {
+                    _shadowImage.sprite = BuyuArtLoader.LoadSprite(f0);
+                    _shadowImage.rectTransform.pivot = new Vector2(f0.pivotX, 1f - f0.pivotY);
+                    _shadowImage.rectTransform.sizeDelta = new Vector2(f0.displayWidth, f0.displayHeight) * 0.96f;
+                }
+                if (_specialHalo != null)
+                {
+                    int tagVal = (int)SpecialTag;
+                    if (tagVal == 5 || tagVal == 7)
+                    {
+                        float d = Mathf.Clamp(Mathf.Max(f0.displayWidth, f0.displayHeight) * 1.42f, 150f, 340f);
+                        _specialHalo.rectTransform.sizeDelta = new Vector2(d, d);
+                    }
+                    else
+                    {
+                        float targetW = Mathf.Clamp(Mathf.Max(f0.displayWidth, f0.displayHeight) * 1.48f, 155f, 360f);
+                        _specialHalo.rectTransform.sizeDelta = new Vector2(targetW, targetW * (640f / 992f));
+                    }
+                }
             }
 
             // Track-skill target lock overlay (ornaments/aim-gold)
@@ -126,12 +155,16 @@ namespace BuyuClient.Fishing
 
         private void BuildSpecialFishVisuals(BuyuArtCatalog catalog)
         {
-            // Multiplayer-v2 Item 1: Dedicated Special Fish Bottom Halos (992x640, root 496,320, center transparent)
-            string haloId = SpecialTag switch
+            // Dedicated Special Fish Bottom Halos (including V5 Same-Species Net Ring, Laser Crate, Vortex Crab)
+            int tagInt = (int)SpecialTag;
+            string haloId = tagInt switch
             {
-                FishSpecialTag.FishSpecialChainLightning => BuyuArtCatalog.HaloChainLightning,
-                FishSpecialTag.FishSpecialShockwaveBomb  => BuyuArtCatalog.HaloSeaBurst,
-                _                                        => BuyuArtCatalog.HaloFortuneKing,
+                1 => BuyuArtCatalog.HaloChainLightning,
+                2 => BuyuArtCatalog.HaloSeaBurst,
+                5 => BuyuArtCatalog.V5HaloSameSpeciesNet,
+                6 => BuyuArtCatalog.HaloChainLightning,
+                7 => BuyuArtCatalog.V5VfxVortexWhirlpool,
+                _ => BuyuArtCatalog.HaloFortuneKing,
             };
             var haloAsset = catalog.GetAsset(haloId);
             var haloGo = new GameObject("SpecialFishHalo", typeof(RectTransform), typeof(Image));
@@ -139,7 +172,7 @@ namespace BuyuClient.Fishing
             haloGo.transform.SetAsFirstSibling();
             _specialHalo = haloGo.GetComponent<Image>();
             _specialHalo.sprite = BuyuArtLoader.LoadSprite(haloAsset);
-            _specialHalo.color = Color.white;
+            _specialHalo.color = tagInt == 6 ? new Color(0.55f, 1f, 0.96f, 1f) : Color.white;
             _specialHalo.raycastTarget = false;
             _specialHalo.rectTransform.anchorMin = _specialHalo.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             _specialHalo.rectTransform.sizeDelta = new Vector2(haloAsset.displayWidth, haloAsset.displayHeight);
@@ -184,8 +217,8 @@ namespace BuyuClient.Fishing
 
         public void TriggerHitFlash()
         {
-            _hitFlashTimer = 0.14f;
-            _hitPunchTimer = 0.12f;
+            _hitFlashTimer = 0.09f;
+            _hitPunchTimer = 0.13f;
         }
 
         public void SetExposed(bool exposed) => _exposed = exposed;
@@ -221,6 +254,7 @@ namespace BuyuClient.Fishing
             SetLocked(false);
             if (_bossHpBar != null) _bossHpBar.gameObject.SetActive(false);
             if (_specialHalo != null) _specialHalo.gameObject.SetActive(false);
+            if (_shadowImage != null) _shadowImage.gameObject.SetActive(false);
 
             if (_catalog.TryGetClip(ActorId + "/capture", out var captureClip))
                 _player.SetClip(captureClip, autoPlay: true, onComplete: () => onFinished?.Invoke());
@@ -257,13 +291,15 @@ namespace BuyuClient.Fishing
             if (Mathf.Abs(dir.x) > 0.01f)
             {
                 float sx = dir.x < 0f ? -1f : 1f;
-                float punchRatio = _hitPunchTimer > 0f ? (_hitPunchTimer / 0.12f) : 0f;
-                float scaleX = sx * (1f + 0.14f * punchRatio);
-                float scaleY = 1f - 0.08f * punchRatio;
+                float punchRatio = _hitPunchTimer > 0f ? (_hitPunchTimer / 0.13f) : 0f;
+                float scaleX = sx * (1f + 0.18f * punchRatio);
+                float scaleY = 1f - 0.11f * punchRatio;
                 _rect.localScale = new Vector3(scaleX, scaleY, 1f);
                 if (_bossHpBar != null)
                     _bossHpBar.transform.localScale = new Vector3(1f / scaleX, 1f / scaleY, 1f);
             }
+            if (_shadowImage != null && _image != null && _image.sprite != null)
+                _shadowImage.sprite = _image.sprite;
             if (_hitPunchTimer > 0f)
                 _hitPunchTimer = Mathf.Max(0f, _hitPunchTimer - deltaTime);
 
@@ -273,6 +309,9 @@ namespace BuyuClient.Fishing
             {
                 float haloPulse = softVisual ? 1f : 0.94f + 0.06f * Mathf.Sin(Time.unscaledTime * 5.2f);
                 _specialHalo.rectTransform.localScale = new Vector3(haloPulse, haloPulse, 1f);
+                int tagVal = (int)SpecialTag;
+                if (tagVal == 5) _specialHalo.rectTransform.Rotate(0f, 0f, 38f * deltaTime);
+                else if (tagVal == 7) _specialHalo.rectTransform.Rotate(0f, 0f, -155f * deltaTime);
             }
 
             if (_hitFlashTimer > 0f)

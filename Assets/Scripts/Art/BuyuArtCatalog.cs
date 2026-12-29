@@ -229,6 +229,14 @@ namespace BuyuClient.Art
         public const string V4RibbonSectionHeader      = "ui/ui-fidelity-v4/ribbon-section-header";
         public const string V4CardGrandGold            = "ui/ui-fidelity-v4/card-grand-gold";
 
+        // Gameplay-v5 casual zero-grind mechanics art kit (6 transparent PNGs via local Codex gpt-image-2.6-sunburst / max)
+        public const string V5HaloSameSpeciesNet       = "v5/halo-same-species-net";
+        public const string V5VfxDragonLaserBeam       = "v5/vfx-dragon-laser-beam";
+        public const string V5VfxVortexWhirlpool       = "v5/vfx-vortex-whirlpool";
+        public const string V5CardRogueJadeTablet      = "v5/card-rogue-jade-tablet";
+        public const string V5PropGoldenEggIntact      = "v5/prop-golden-egg-intact";
+        public const string V5PropGoldenEggCracked     = "v5/prop-golden-egg-cracked";
+
         public const string ClipMuzzleFlash         = "fx-muzzle-flash";
         public const string ClipCoinFlight          = "fx-coin-flight";
         public const string ClipNetLow              = "fx-net";

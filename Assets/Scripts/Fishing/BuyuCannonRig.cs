@@ -52,6 +52,8 @@ namespace BuyuClient.Fishing
 
         private ulong _guardUntilMs;
         private float _aimAngleDeg;
+        private float _recoilTimer;
+        private const float RecoilDuration = 0.11f;
         private readonly Stack<BuyuClipPlayer> _muzzlePool = new();
         private readonly Stack<BuyuClipPlayer> _reboundPool = new();
 
@@ -342,9 +344,13 @@ namespace BuyuClient.Fishing
 
         public void SetGuardUntil(ulong guardUntilMs) => _guardUntilMs = guardUntilMs;
 
+        /// <summary>4-beat firing feel: snappy 14px barrel kickback with spring-back recovery.</summary>
+        public void TriggerRecoil() => _recoilTimer = RecoilDuration;
+
         /// <summary>10. Plays fx-muzzle-flash aligned to the barrel muzzle and angle.</summary>
         public void PlayMuzzleFlash(RectTransform fxLayer, RectTransform stage)
         {
+            TriggerRecoil();
             if (!_catalog.TryGetClip(BuyuArtCatalog.ClipMuzzleFlash, out var clip)) return;
             SpawnPooledFx(_muzzlePool, 6, fxLayer, "FX_MuzzleFlash", clip, GetMuzzleStagePosition(stage), _aimAngleDeg - 90f);
         }
@@ -402,6 +408,18 @@ namespace BuyuClient.Fishing
         public void TickVisual(ulong serverNowMs)
         {
             if (!IsOccupied) return;
+            if (_recoilTimer > 0f && _cannonBarrel != null)
+            {
+                _recoilTimer = Mathf.Max(0f, _recoilTimer - Time.deltaTime);
+                float ratio = _recoilTimer / RecoilDuration;
+                float kick = -14f * ratio * ratio;
+                float rad = _aimAngleDeg * Mathf.Deg2Rad;
+                _cannonBarrel.rectTransform.anchoredPosition = new Vector2(Mathf.Cos(rad) * kick, Mathf.Sin(rad) * kick);
+            }
+            else if (_cannonBarrel != null && _cannonBarrel.rectTransform.anchoredPosition.sqrMagnitude > 0.01f)
+            {
+                _cannonBarrel.rectTransform.anchoredPosition = Vector2.zero;
+            }
             if (IsLocalSeat && _selfHalo != null)
             {
                 float haloAlpha = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 3.2f);

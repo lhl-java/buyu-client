@@ -182,7 +182,21 @@ namespace BuyuClient.UI
             Capture(1920, 1080, "23-modal-settlement-1920x1080.png");
             ctrl.VisualAuditCloseModals();
 
-            Debug.Log($"[BuyuUiVisualAudit] Captured all 23 live UI renders to {_outDir}");
+            // 24. Gameplay-v5 Free 3-Choose-1 Rogue Perk Draft Modal over Live Table (1920x1080)
+            ctrl.VisualAuditShowPopulatedTable();
+            yield return WaitFrames(2);
+            ctrl.VisualAuditOpenRogueDraftModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "24-modal-rogue-draft-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 25. Gameplay-v5 Free Dragon Palace Golden Egg Mini-Game Modal (1920x1080)
+            ctrl.VisualAuditOpenBonusEggModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "25-modal-bonus-egg-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            Debug.Log($"[BuyuUiVisualAudit] Captured all 25 live UI renders to {_outDir}");
             Finish(0);
         }
 
