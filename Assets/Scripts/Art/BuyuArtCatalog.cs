@@ -237,6 +237,34 @@ namespace BuyuClient.Art
         public const string V5PropGoldenEggIntact      = "v5/prop-golden-egg-intact";
         public const string V5PropGoldenEggCracked     = "v5/prop-golden-egg-cracked";
 
+        // UI-fidelity-v6 1:1 3/4-angle hero cannons, Start koi plaque, glow dais, and unique shop chests (12 PNGs via local Codex max)
+        public const string V6CannonHero1              = "v6/cannon-hero-1";
+        public const string V6CannonHero2              = "v6/cannon-hero-2";
+        public const string V6CannonHero3              = "v6/cannon-hero-3";
+        public const string V6CannonHero4              = "v6/cannon-hero-4";
+        public const string V6CannonHero5              = "v6/cannon-hero-5";
+        public const string V6CannonHero6              = "v6/cannon-hero-6";
+        public const string V6StartPlayPlaque          = "v6/start-play-plaque";
+        public const string V6HeroItemGlowHalo         = "v6/hero-item-glow-halo";
+        public const string V6ShopChoiceBox            = "v6/shop-choice-box";
+        public const string V6ShopBundleGift           = "v6/shop-bundle-gift";
+        public const string V6ShopWeaponSkinBox        = "v6/shop-weapon-skin-box";
+        public const string V6ShopThemeScroll          = "v6/shop-theme-scroll";
+
+        public string GetCannonHeroAssetId(uint cannonId)
+        {
+            string id = cannonId switch
+            {
+                2 => V6CannonHero2,
+                3 => V6CannonHero3,
+                4 => V6CannonHero4,
+                5 => V6CannonHero5,
+                6 => V6CannonHero6,
+                _ => V6CannonHero1,
+            };
+            return HasAsset(id) ? id : GetCannonByIndex(cannonId).barrelAssetId;
+        }
+
         public const string ClipMuzzleFlash         = "fx-muzzle-flash";
         public const string ClipCoinFlight          = "fx-coin-flight";
         public const string ClipNetLow              = "fx-net";

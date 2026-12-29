@@ -313,14 +313,14 @@ namespace BuyuClient.UI
         // ==================== 06-cannons + 07-upgrade (3x2 Grid + Hero Detail Showcase, matching 06-cannons.png) ====================
         public void OpenCannonsPanel(uint selectedCannonId = 0)
         {
-            OpenWindow("仙炮与升阶", true, out var body);
+            OpenWindow("炮 台", true, out var body);
             var prof = _getProfile();
             uint activeId = selectedCannonId > 0 ? selectedCannonId : Math.Max(1u, prof.equipped_cannon);
             if (activeId > (uint)_catalog.Database.cannons.Length) activeId = 1u;
 
-            // Left (0..0.56): 3x2 Cannon Card Grid
-            var grid = BuyuUiToolkit.CreateScrollGridContainer(body, new Vector2(0f, 0.02f), new Vector2(0.56f, 0.98f),
-                new Vector2(246f, 314f), new Vector2(14f, 16f), 3);
+            // Left (0..0.54): 3x2 Full-Art 3/4-Angle Hero Cannon Grid (1:1 matching 06-cannons.png!)
+            var grid = BuyuUiToolkit.CreateScrollGridContainer(body, new Vector2(0f, 0.02f), new Vector2(0.54f, 0.98f),
+                new Vector2(238f, 316f), new Vector2(14f, 16f), 3);
 
             for (int i = 0; i < _catalog.Database.cannons.Length; i++)
             {
@@ -333,82 +333,111 @@ namespace BuyuClient.UI
 
                 var card = BuyuUiToolkit.CreateGridCard(grid, _catalog, isSel, () => OpenCannonsPanel(cid));
 
-                string topTag = isEq ? "★ 已装备" : (st.unlocked ? $"Lv.{st.level} 已解锁" : "未解锁");
-                var tagLbl = BuyuUiToolkit.CreateText(card, "Tag", _catalog.DisplayFont, topTag, 16,
-                    isEq ? BuyuUiToolkit.JadeHighlight : (st.unlocked ? BuyuUiToolkit.InkAmber : BuyuUiToolkit.MutedInk), TextAnchor.MiddleCenter);
-                tagLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.82f);
-                tagLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.94f);
-                tagLbl.rectTransform.offsetMin = tagLbl.rectTransform.offsetMax = Vector2.zero;
+                // HUGE sculpted 3/4-angle hero cannon filling upper 68% of card!
+                var heroArt = BuyuUiToolkit.CreateImage(card, "CannonHero3Q", _catalog.LoadSprite(_catalog.GetCannonHeroAssetId(cid)));
+                heroArt.preserveAspect = true;
+                heroArt.color = st.unlocked ? Color.white : new Color(0.58f, 0.62f, 0.64f, 0.85f);
+                heroArt.rectTransform.anchorMin = heroArt.rectTransform.anchorMax = new Vector2(0.5f, 0.63f);
+                heroArt.rectTransform.sizeDelta = new Vector2(182f, 182f);
 
-                var med = BuyuUiToolkit.CreateItemMedallion(card, _catalog, art.barrelAssetId, 144f);
-                med.anchorMin = med.anchorMax = new Vector2(0.5f, 0.54f);
-                med.anchoredPosition = Vector2.zero;
+                if (!st.unlocked)
+                {
+                    var lockIc = BuyuUiToolkit.CreateImage(heroArt.rectTransform, "LockOverlay", _catalog.LoadSprite("icons/lock"));
+                    lockIc.preserveAspect = true;
+                    lockIc.rectTransform.anchorMin = lockIc.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                    lockIc.rectTransform.sizeDelta = new Vector2(56f, 56f);
+                }
 
-                var nameLbl = BuyuUiToolkit.CreateText(card, "Name", _catalog.DisplayFont, art.name, 21, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 14);
-                nameLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.19f);
-                nameLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.30f);
+                var nameLbl = BuyuUiToolkit.CreateText(card, "Name", _catalog.DisplayFont, art.name, 24, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+                nameLbl.rectTransform.anchorMin = new Vector2(0.06f, 0.19f);
+                nameLbl.rectTransform.anchorMax = new Vector2(0.94f, 0.31f);
                 nameLbl.rectTransform.offsetMin = nameLbl.rectTransform.offsetMax = Vector2.zero;
 
-                var powLbl = BuyuUiToolkit.CreateText(card, "Pow", _catalog.PrimaryFont,
-                    st.unlocked ? $"威力 +{st.power_pct}%" : "碎片解锁", 16, BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter);
-                powLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.08f);
-                powLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.19f);
-                powLbl.rectTransform.offsetMin = powLbl.rectTransform.offsetMax = Vector2.zero;
+                var statusPill = BuyuUiToolkit.CreateImage(card, "StatusPill",
+                    _catalog.LoadSprite(isEq ? BuyuArtCatalog.V3TablePillJade : BuyuArtCatalog.V3RowCleanIvory));
+                BuyuUiToolkit.ApplySlicedHeightScale(statusPill, 32f);
+                statusPill.rectTransform.anchorMin = statusPill.rectTransform.anchorMax = new Vector2(0.5f, 0.105f);
+                statusPill.rectTransform.sizeDelta = new Vector2(142f, 32f);
+                string statusText = isEq ? "已装备" : (st.unlocked ? $"{st.level} 级" : "未解锁");
+                var sTxt = BuyuUiToolkit.CreateText(statusPill.rectTransform, "Txt", _catalog.DisplayFont, statusText, 17,
+                    isEq ? BuyuUiToolkit.LightCream : BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter);
+                if (isEq) BuyuUiToolkit.AddTextShadow(sTxt, 0.80f);
+                BuyuUiToolkit.StretchFull(sTxt.rectTransform);
             }
 
-            // Right (0.58..1.00): Selected Cannon Hero Showcase & Upgrade Panel
+            // Right (0.56..1.00): 1:1 Hero Cannon Showcase + 4 Stat Cards + Twin Big CTAs (matching 06-cannons.png!)
             var selArt = _catalog.Database.cannons[(int)(activeId - 1)];
             var selSt = prof.cannons.FirstOrDefault(c => c.cannon_id == activeId) ??
                         new CannonStateDto { cannon_id = activeId, name = selArt.name, unlocked = activeId == 1, level = 1 };
             bool selEq = prof.equipped_cannon == activeId;
 
-            var detail = BuyuUiToolkit.CreateDetailPanel(body, _catalog, new Vector2(0.58f, 0.02f), new Vector2(1f, 0.98f), Vector2.zero, Vector2.zero);
+            var detail = BuyuUiToolkit.CreateDetailPanel(body, _catalog, new Vector2(0.56f, 0.02f), new Vector2(1f, 0.98f), Vector2.zero, Vector2.zero);
 
-            var heroMed = BuyuUiToolkit.CreateItemMedallion(detail, _catalog, selArt.barrelAssetId, 216f);
-            heroMed.anchorMin = heroMed.anchorMax = new Vector2(0.5f, 0.72f);
-            heroMed.anchoredPosition = Vector2.zero;
-
-            var dTitle = BuyuUiToolkit.CreateText(detail, "DetailName", _catalog.DisplayFont,
-                $"{selArt.name}   ·   {(selSt.unlocked ? $"Lv.{selSt.level}" : "未解锁")}", 28, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 18);
-            dTitle.rectTransform.anchorMin = new Vector2(0.08f, 0.45f);
-            dTitle.rectTransform.anchorMax = new Vector2(0.92f, 0.54f);
+            var dTitle = BuyuUiToolkit.CreateText(detail, "DetailName", _catalog.DisplayFont, selArt.name, 36, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            dTitle.rectTransform.anchorMin = new Vector2(0.14f, 0.85f);
+            dTitle.rectTransform.anchorMax = new Vector2(0.76f, 0.95f);
             dTitle.rectTransform.offsetMin = dTitle.rectTransform.offsetMax = Vector2.zero;
 
-            // Power progress bar
-            var barTrack = BuyuUiToolkit.CreateImage(detail, "PowTrack", _catalog.LoadSprite("ui/hud/progress-track"));
-            BuyuUiToolkit.ApplySlicedHeightScale(barTrack, 22f);
-            barTrack.rectTransform.anchorMin = new Vector2(0.12f, 0.37f);
-            barTrack.rectTransform.anchorMax = new Vector2(0.88f, 0.41f);
-            barTrack.rectTransform.offsetMin = barTrack.rectTransform.offsetMax = Vector2.zero;
+            var eqBadge = BuyuUiToolkit.CreateImage(detail, "HeroStatusBadge",
+                _catalog.LoadSprite(selEq ? BuyuArtCatalog.V3TablePillJade : BuyuArtCatalog.V3RowCleanIvory));
+            BuyuUiToolkit.ApplySlicedHeightScale(eqBadge, 36f);
+            eqBadge.rectTransform.anchorMin = eqBadge.rectTransform.anchorMax = new Vector2(0.84f, 0.90f);
+            eqBadge.rectTransform.sizeDelta = new Vector2(118f, 36f);
+            var eqTxt = BuyuUiToolkit.CreateText(eqBadge.rectTransform, "Txt", _catalog.DisplayFont,
+                selEq ? "已装备" : (selSt.unlocked ? $"Lv.{selSt.level}" : "未解锁"), 18,
+                selEq ? BuyuUiToolkit.LightCream : BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter);
+            if (selEq) BuyuUiToolkit.AddTextShadow(eqTxt, 0.80f);
+            BuyuUiToolkit.StretchFull(eqTxt.rectTransform);
 
-            var barFill = BuyuUiToolkit.CreateImage(barTrack.rectTransform, "PowFill", _catalog.LoadSprite("ui/hud/progress-fill"));
-            barFill.type = Image.Type.Filled;
-            barFill.fillMethod = Image.FillMethod.Horizontal;
-            barFill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            barFill.fillAmount = Mathf.Clamp01(0.22f + selSt.level * 0.14f);
-            BuyuUiToolkit.StretchFull(barFill.rectTransform);
+            // MASSIVE 3/4-angle hero cannon resting on luminous celadon-gold halo dais!
+            var heroStage = BuyuUiToolkit.CreateHeroShowcaseBackdrop(detail, _catalog, _catalog.GetCannonHeroAssetId(activeId), 360f, 310f);
+            heroStage.anchorMin = heroStage.anchorMax = new Vector2(0.5f, 0.61f);
+            heroStage.anchoredPosition = Vector2.zero;
 
-            var dInfo = BuyuUiToolkit.CreateText(detail, "DetailInfo", _catalog.PrimaryFont,
-                $"捕获威力加成：+{selSt.power_pct}%   ·   持有碎片：{prof.shards}\n" +
-                $"专属仙炮弹道与命中爆金光效 · 可在渔场中随时免费一键换炮\n" +
-                $"（全炮均可通过游戏内捕鱼灵币与灵玉碎片免费解锁与升阶）",
-                18, BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 13);
-            dInfo.rectTransform.anchorMin = new Vector2(0.08f, 0.20f);
-            dInfo.rectTransform.anchorMax = new Vector2(0.92f, 0.35f);
-            dInfo.rectTransform.offsetMin = dInfo.rectTransform.offsetMax = Vector2.zero;
+            // 4 Crisp Stat Cards (攻击力 / 射速 / 威力加成 / 碎片) matching 06-cannons.png!
+            var stats = new (string icon, string label, string val)[]
+            {
+                ("icons/cannon",     "威力",   $"+{selSt.power_pct}%"),
+                ("icons/thunder",    "射速",   $"{1.1f + activeId * 0.08f:0.0}×"),
+                ("icons/net",        "范围",   $"{55 + activeId * 5}"),
+                ("icons/jade-shard", "碎片",   $"{prof.shards}"),
+            };
+            for (int s = 0; s < stats.Length; s++)
+            {
+                var stCard = BuyuUiToolkit.CreateGridCard(detail, _catalog, false);
+                float x0 = 0.05f + s * 0.228f;
+                stCard.anchorMin = new Vector2(x0, 0.23f);
+                stCard.anchorMax = new Vector2(x0 + 0.214f, 0.355f);
+                stCard.offsetMin = stCard.offsetMax = Vector2.zero;
+
+                var ic = BuyuUiToolkit.CreateImage(stCard, "Ic", _catalog.LoadSprite(stats[s].icon));
+                ic.preserveAspect = true;
+                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.24f, 0.5f);
+                ic.rectTransform.sizeDelta = new Vector2(36f, 36f);
+
+                var l1 = BuyuUiToolkit.CreateText(stCard, "L", _catalog.PrimaryFont, stats[s].label, 15, BuyuUiToolkit.MutedInk, TextAnchor.MiddleLeft);
+                l1.rectTransform.anchorMin = new Vector2(0.42f, 0.52f);
+                l1.rectTransform.anchorMax = new Vector2(0.95f, 0.88f);
+                l1.rectTransform.offsetMin = l1.rectTransform.offsetMax = Vector2.zero;
+
+                var l2 = BuyuUiToolkit.CreateText(stCard, "V", _catalog.DisplayFont, stats[s].val, 22, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft);
+                l2.rectTransform.anchorMin = new Vector2(0.42f, 0.12f);
+                l2.rectTransform.anchorMax = new Vector2(0.95f, 0.52f);
+                l2.rectTransform.offsetMin = l2.rectTransform.offsetMax = Vector2.zero;
+            }
 
             if (!selSt.unlocked)
             {
                 BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "primary", "解锁并装备",
-                    new Vector2(0.5f, 0.10f), Vector2.zero, () =>
+                    new Vector2(0.5f, 0.105f), Vector2.zero, () =>
                     {
                         _host.StartCoroutine(_metaApi.UnlockCannon(prof.player_id, activeId, r => HandleProfileReply(r, $"已解锁并装备 {selArt.name}！", () => OpenCannonsPanel(activeId)), e => _toast(e)));
-                    }, 0.74f);
+                    }, 0.84f);
             }
             else
             {
-                var eqBtn = BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "secondary", selEq ? "当前已装备" : "装备此炮",
-                    new Vector2(0.30f, 0.10f), Vector2.zero, () =>
+                var eqBtn = BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "primary", selEq ? "已装备" : "装 备",
+                    new Vector2(0.28f, 0.105f), Vector2.zero, () =>
                     {
                         _host.StartCoroutine(_metaApi.UnlockCannon(prof.player_id, activeId, r => HandleProfileReply(r, $"已切换 {selArt.name}", () => OpenCannonsPanel(activeId)), _ =>
                         {
@@ -416,38 +445,38 @@ namespace BuyuClient.UI
                             _setProfile(prof);
                             OpenCannonsPanel(activeId);
                         }));
-                    }, 0.64f);
+                    }, 0.78f);
                 eqBtn.Interactable = !selEq;
 
-                BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "primary", $"升阶 Lv.{selSt.level + 1}",
-                    new Vector2(0.71f, 0.10f), Vector2.zero, () =>
+                BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "secondary", $"升阶 Lv.{selSt.level + 1}",
+                    new Vector2(0.72f, 0.105f), Vector2.zero, () =>
                     {
                         _host.StartCoroutine(_metaApi.UpgradeCannon(prof.player_id, activeId, r => HandleProfileReply(r, $"{selArt.name} 升阶成功！", () => OpenCannonsPanel(activeId)), e => _toast(e)));
-                    }, 0.68f);
+                    }, 0.78f);
             }
         }
 
-        // ==================== 08-skills (3x2 Circular Grid + Equipped Strip + Hero Detail, matching 08-skills.png) ====================
+        // ==================== 08-skills (HUGE Circular Orbs + Hero Halo Showcase, matching 08-skills.png 1:1) ====================
         public void OpenSkillsPanel(int selectedIdx = 0)
         {
-            OpenWindow("六大仙法技能", true, out var body);
+            OpenWindow("技 能", true, out var body);
             var prof = _getProfile();
             var skills = _catalog.Skills;
             int sel = Mathf.Clamp(selectedIdx, 0, Math.Max(0, skills.Count - 1));
 
             string[] descs =
             {
-                "全桌 4 人同步冰封鱼群 5 秒，Boss 与大鱼停止游动，最适合高倍连射！",
-                "释放道家雷网，连锁电击并直接结算多条高倍灵鱼，清群爆金极快！",
-                "召唤「聚鱼灵阵」阵型鱼潮，全桌齐射大丰收，团队收益暴涨！",
-                "开启黄金追踪锁鱼环，炮弹穿透小鱼自动寻的锁定目标鱼！",
-                "在自己炮台展开护持灵盾，10 秒内格挡 Boss 震海并触发振刀反震！",
-                "激流奔涌冲击大范围鱼群，造成范围捕获与 Boss 破甲伤害！",
+                "全桌 4 人同步冰封鱼群 5 秒，Boss 与大鱼停止游动！",
+                "释放道家雷网，连锁电击并结算多条高倍灵鱼！",
+                "召唤「聚鱼灵阵」阵型鱼潮，全桌齐射大丰收！",
+                "开启黄金追踪锁鱼环，炮弹穿透小鱼精准锁定！",
+                "展开护持灵盾 10 秒，格挡 Boss 震海并振刀反震！",
+                "激流奔涌冲击大范围鱼群，清场并重创 Boss！",
             };
 
-            // Left Top (0..0.52, y=0.30..0.98): 3x2 Circular Skill Grid
-            var grid = BuyuUiToolkit.CreateScrollGridContainer(body, new Vector2(0f, 0.30f), new Vector2(0.52f, 0.98f),
-                new Vector2(226f, 224f), new Vector2(14f, 14f), 3);
+            // Left Top (0..0.52, y=0.28..0.98): 3x2 HUGE Circular Skill Medallions
+            var grid = BuyuUiToolkit.CreateScrollGridContainer(body, new Vector2(0f, 0.28f), new Vector2(0.52f, 0.98f),
+                new Vector2(226f, 234f), new Vector2(14f, 14f), 3);
 
             for (int i = 0; i < skills.Count; i++)
             {
@@ -458,24 +487,24 @@ namespace BuyuClient.UI
 
                 var ring = BuyuUiToolkit.CreateImage(card, "Ring", _catalog.LoadSprite(isSel ? BuyuArtCatalog.V3HudCircleActive : BuyuArtCatalog.V3HudCircleIvory));
                 ring.preserveAspect = true;
-                ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = new Vector2(0.5f, 0.61f);
-                ring.rectTransform.sizeDelta = new Vector2(130f, 130f);
+                ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = new Vector2(0.5f, 0.60f);
+                ring.rectTransform.sizeDelta = new Vector2(152f, 152f);
 
                 var ic = BuyuUiToolkit.CreateImage(ring.rectTransform, "Icon", _catalog.LoadSprite(sk.IconAssetId));
                 ic.preserveAspect = true;
                 ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                ic.rectTransform.sizeDelta = new Vector2(98f, 98f);
+                ic.rectTransform.sizeDelta = new Vector2(120f, 120f);
 
-                var nameLbl = BuyuUiToolkit.CreateText(card, "Name", _catalog.DisplayFont, sk.Title, 22,
+                var nameLbl = BuyuUiToolkit.CreateText(card, "Name", _catalog.DisplayFont, sk.Title, 24,
                     isSel ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
-                nameLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.09f);
-                nameLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.25f);
+                nameLbl.rectTransform.anchorMin = new Vector2(0.06f, 0.06f);
+                nameLbl.rectTransform.anchorMax = new Vector2(0.94f, 0.22f);
                 nameLbl.rectTransform.offsetMin = nameLbl.rectTransform.offsetMax = Vector2.zero;
             }
 
-            // Left Bottom (0..0.52, y=0.02..0.28): Active Quick-Bar Showcase matching 08-skills.png
-            var equipBox = BuyuUiToolkit.CreateDetailPanel(body, _catalog, new Vector2(0f, 0.02f), new Vector2(0.52f, 0.27f), Vector2.zero, Vector2.zero);
-            var rib = BuyuUiToolkit.CreateSectionRibbon(equipBox, _catalog, "渔场全技能快捷栏", 280f, 40f);
+            // Left Bottom (0..0.52, y=0.02..0.26): Equipped Quick-Bar Strip matching 08-skills.png
+            var equipBox = BuyuUiToolkit.CreateDetailPanel(body, _catalog, new Vector2(0f, 0.02f), new Vector2(0.52f, 0.26f), Vector2.zero, Vector2.zero);
+            var rib = BuyuUiToolkit.CreateSectionRibbon(equipBox, _catalog, "装备技能", 250f, 40f);
             rib.anchorMin = rib.anchorMax = new Vector2(0.5f, 1f);
             rib.anchoredPosition = new Vector2(0f, -6f);
 
@@ -488,52 +517,52 @@ namespace BuyuClient.UI
                 var sBg = slotBtnGo.GetComponent<Image>();
                 sBg.sprite = _catalog.LoadSprite(i == sel ? BuyuArtCatalog.V3HudCircleActive : BuyuArtCatalog.V3HudCircleIvory);
                 sBg.rectTransform.anchorMin = sBg.rectTransform.anchorMax = new Vector2(0.14f + i * 0.24f, 0.44f);
-                sBg.rectTransform.sizeDelta = new Vector2(74f, 74f);
+                sBg.rectTransform.sizeDelta = new Vector2(82f, 82f);
                 var sIc = BuyuUiToolkit.CreateImage(sBg.rectTransform, "Ic", _catalog.LoadSprite(sk.IconAssetId));
                 sIc.preserveAspect = true;
                 sIc.rectTransform.anchorMin = sIc.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                sIc.rectTransform.sizeDelta = new Vector2(54f, 54f);
-                var sTxt = BuyuUiToolkit.CreateText(sBg.rectTransform, "Lbl", _catalog.DisplayFont, sk.Title, 15, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+                sIc.rectTransform.sizeDelta = new Vector2(62f, 62f);
+                var sTxt = BuyuUiToolkit.CreateText(sBg.rectTransform, "Lbl", _catalog.DisplayFont, sk.Title, 17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
                 sTxt.rectTransform.anchorMin = sTxt.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-                sTxt.rectTransform.anchoredPosition = new Vector2(0f, -14f);
-                sTxt.rectTransform.sizeDelta = new Vector2(82f, 22f);
+                sTxt.rectTransform.anchoredPosition = new Vector2(0f, -15f);
+                sTxt.rectTransform.sizeDelta = new Vector2(88f, 24f);
                 slotBtnGo.GetComponent<Button>().onClick.AddListener(() => OpenSkillsPanel(capI));
             }
 
-            // Right (0.54..1.00): Selected Skill Hero Showcase
+            // Right (0.54..1.00): Selected Skill Hero Showcase with Giant Halo matching 08-skills.png!
             var cur = skills[sel];
             uint bagCount = prof.bag != null && prof.bag.TryGetValue(cur.Key, out var cnt) ? cnt : 0;
             var detail = BuyuUiToolkit.CreateDetailPanel(body, _catalog, new Vector2(0.54f, 0.02f), new Vector2(1f, 0.98f), Vector2.zero, Vector2.zero);
 
-            var dTitle = BuyuUiToolkit.CreateText(detail, "SkillHeroTitle", _catalog.DisplayFont, cur.Title, 36, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            var dTitle = BuyuUiToolkit.CreateText(detail, "SkillHeroTitle", _catalog.DisplayFont, cur.Title, 40, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
             dTitle.rectTransform.anchorMin = new Vector2(0.08f, 0.84f);
-            dTitle.rectTransform.anchorMax = new Vector2(0.92f, 0.94f);
+            dTitle.rectTransform.anchorMax = new Vector2(0.92f, 0.95f);
             dTitle.rectTransform.offsetMin = dTitle.rectTransform.offsetMax = Vector2.zero;
 
-            var heroMed = BuyuUiToolkit.CreateItemMedallion(detail, _catalog, cur.IconAssetId, 240f);
-            heroMed.anchorMin = heroMed.anchorMax = new Vector2(0.5f, 0.62f);
-            heroMed.anchoredPosition = Vector2.zero;
+            var heroHalo = BuyuUiToolkit.CreateHeroShowcaseBackdrop(detail, _catalog, cur.IconAssetId, 340f, 248f);
+            heroHalo.anchorMin = heroHalo.anchorMax = new Vector2(0.5f, 0.60f);
+            heroHalo.anchoredPosition = Vector2.zero;
 
-            var dDesc = BuyuUiToolkit.CreateText(detail, "SkillDesc", _catalog.PrimaryFont, descs[sel % descs.Length], 21, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 14);
-            dDesc.rectTransform.anchorMin = new Vector2(0.08f, 0.30f);
-            dDesc.rectTransform.anchorMax = new Vector2(0.92f, 0.44f);
+            var dDesc = BuyuUiToolkit.CreateText(detail, "SkillDesc", _catalog.DisplayFont, descs[sel % descs.Length], 23, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 16);
+            dDesc.rectTransform.anchorMin = new Vector2(0.08f, 0.27f);
+            dDesc.rectTransform.anchorMax = new Vector2(0.92f, 0.39f);
             dDesc.rectTransform.offsetMin = dDesc.rectTransform.offsetMax = Vector2.zero;
 
             var statPill = BuyuUiToolkit.CreateImage(detail, "StatPill", _catalog.LoadSprite(BuyuArtCatalog.V3RowCleanIvory));
-            BuyuUiToolkit.ApplySlicedHeightScale(statPill, 56f);
-            statPill.rectTransform.anchorMin = statPill.rectTransform.anchorMax = new Vector2(0.5f, 0.21f);
-            statPill.rectTransform.sizeDelta = new Vector2(440f, 56f);
+            BuyuUiToolkit.ApplySlicedHeightScale(statPill, 60f);
+            statPill.rectTransform.anchorMin = statPill.rectTransform.anchorMax = new Vector2(0.5f, 0.185f);
+            statPill.rectTransform.sizeDelta = new Vector2(440f, 60f);
             var statTxt = BuyuUiToolkit.CreateText(statPill.rectTransform, "StatTxt", _catalog.DisplayFont,
-                $"消耗：{cur.CostCoins} 灵币   ·   冷却：{cur.CooldownSec:0} 秒", 20, BuyuUiToolkit.InkAmber, TextAnchor.MiddleCenter);
+                $"消耗：{cur.CostCoins} 灵币   ·   冷却 {cur.CooldownSec:0} 秒", 23, BuyuUiToolkit.InkAmber, TextAnchor.MiddleCenter);
             BuyuUiToolkit.StretchFull(statTxt.rectTransform);
 
             var bagPill = BuyuUiToolkit.CreateImage(detail, "BagTalismanPill", _catalog.LoadSprite(BuyuArtCatalog.V3TablePillJade));
-            BuyuUiToolkit.ApplySlicedHeightScale(bagPill, 42f);
-            bagPill.rectTransform.anchorMin = bagPill.rectTransform.anchorMax = new Vector2(0.5f, 0.10f);
-            bagPill.rectTransform.sizeDelta = new Vector2(390f, 42f);
-            var bagTxt = BuyuUiToolkit.CreateText(bagPill.rectTransform, "BagTxt", _catalog.PrimaryFont,
-                bagCount > 0 ? $"背包仙符：×{bagCount}（释放优先免费抵扣）" : "渔场全技能已就绪，点击底栏即可施放",
-                16, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 12);
+            BuyuUiToolkit.ApplySlicedHeightScale(bagPill, 44f);
+            bagPill.rectTransform.anchorMin = bagPill.rectTransform.anchorMax = new Vector2(0.5f, 0.085f);
+            bagPill.rectTransform.sizeDelta = new Vector2(410f, 44f);
+            var bagTxt = BuyuUiToolkit.CreateText(bagPill.rectTransform, "BagTxt", _catalog.DisplayFont,
+                bagCount > 0 ? $"背包仙符 ×{bagCount}（释放优先免费抵扣）" : "渔场技能栏一键施放 · 零氪畅玩",
+                18, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
             BuyuUiToolkit.AddTextShadow(bagTxt, 0.80f);
             BuyuUiToolkit.StretchFull(bagTxt.rectTransform);
         }
@@ -629,113 +658,148 @@ namespace BuyuClient.UI
 
                 var icon = BuyuUiToolkit.CreateImage(card, "FishThumb", BuyuArtLoader.LoadSprite(clip.frames[0]));
                 icon.preserveAspect = true;
-                icon.color = discovered ? Color.white : new Color(0.28f, 0.34f, 0.36f, 0.82f);
+                // Keep vivid full-color silhouette (gently softened for undiscovered, never ugly black charcoal blobs!)
+                icon.color = discovered ? Color.white : new Color(0.82f, 0.88f, 0.90f, 0.90f);
                 icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.62f);
-                icon.rectTransform.sizeDelta = new Vector2(138f, 94f);
+                icon.rectTransform.sizeDelta = new Vector2(168f, 118f);
 
                 string fishName = clip.name.Replace("·游动", "");
-                var nameLbl = BuyuUiToolkit.CreateText(card, "FishName", _catalog.DisplayFont, fishName, 17, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 12);
-                nameLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.19f);
-                nameLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.34f);
+                var nameLbl = BuyuUiToolkit.CreateText(card, "FishName", _catalog.DisplayFont, fishName, 20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 14);
+                nameLbl.rectTransform.anchorMin = new Vector2(0.06f, 0.19f);
+                nameLbl.rectTransform.anchorMax = new Vector2(0.94f, 0.34f);
                 nameLbl.rectTransform.offsetMin = nameLbl.rectTransform.offsetMax = Vector2.zero;
 
-                string stars = spIdx >= 34 ? "★★★ 传说" : (spIdx >= 20 ? "★★ 珍稀" : "★ 常见");
-                var starLbl = BuyuUiToolkit.CreateText(card, "Stars", _catalog.PrimaryFont,
-                    canClaim ? "★ 可领首捕奖" : stars, 13,
+                string stars = spIdx >= 34 ? "★★★" : (spIdx >= 20 ? "★★☆" : "★☆☆");
+                var starLbl = BuyuUiToolkit.CreateText(card, "Stars", _catalog.DisplayFont,
+                    canClaim ? "★ 领首捕奖" : stars, 18,
                     canClaim ? BuyuUiToolkit.CrimsonInk : BuyuUiToolkit.InkAmber, TextAnchor.MiddleCenter);
-                starLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.06f);
-                starLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.20f);
+                starLbl.rectTransform.anchorMin = new Vector2(0.06f, 0.05f);
+                starLbl.rectTransform.anchorMax = new Vector2(0.94f, 0.20f);
                 starLbl.rectTransform.offsetMin = starLbl.rectTransform.offsetMax = Vector2.zero;
             }
 
-            // Right (0.65..1.00): Live Fish Detail Panel (eliminating modal-over-modal clicks!)
+            // Right (0.65..1.00): 1:1 Fish Hero Showcase matching 09-encyclopedia.png!
             EncyclopediaEntryDto selEntry = null;
             prof.encyclopedia?.TryGetValue(activeSp, out selEntry);
             bool selDisc = selEntry != null && selEntry.caught_count > 0;
 
             var detail = BuyuUiToolkit.CreateDetailPanel(body, _catalog, new Vector2(0.65f, 0f), new Vector2(1f, 0.87f), Vector2.zero, Vector2.zero);
 
+            string selName = selectedClip.name.Replace("·游动", "");
+            string rarityShort = activeSp >= 34 ? "传说" : (activeSp >= 20 ? "珍稀" : "常见");
+            var nameRibbon = BuyuUiToolkit.CreateSectionRibbon(detail, _catalog, selName, 310f, 52f);
+            nameRibbon.anchorMin = nameRibbon.anchorMax = new Vector2(0.42f, 0.915f);
+            nameRibbon.anchoredPosition = Vector2.zero;
+
+            var rarityPill = BuyuUiToolkit.CreateImage(detail, "RarityPill", _catalog.LoadSprite(BuyuArtCatalog.V3TablePillJade));
+            BuyuUiToolkit.ApplySlicedHeightScale(rarityPill, 34f);
+            rarityPill.rectTransform.anchorMin = rarityPill.rectTransform.anchorMax = new Vector2(0.84f, 0.915f);
+            rarityPill.rectTransform.sizeDelta = new Vector2(88f, 34f);
+            var rTxt = BuyuUiToolkit.CreateText(rarityPill.rectTransform, "Txt", _catalog.DisplayFont, rarityShort, 17, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            BuyuUiToolkit.AddTextShadow(rTxt, 0.80f);
+            BuyuUiToolkit.StretchFull(rTxt.rectTransform);
+
             var stageFrame = BuyuUiToolkit.CreateGridCard(detail, _catalog, false);
-            stageFrame.anchorMin = new Vector2(0.07f, 0.49f);
-            stageFrame.anchorMax = new Vector2(0.93f, 0.93f);
+            stageFrame.anchorMin = new Vector2(0.06f, 0.44f);
+            stageFrame.anchorMax = new Vector2(0.94f, 0.85f);
             stageFrame.offsetMin = stageFrame.offsetMax = Vector2.zero;
 
             var seaZone = activeSp >= 34 ? DomainSeaZone.DragonKingPalace : activeSp >= 24 ? DomainSeaZone.AbyssTrench : activeSp >= 14 ? DomainSeaZone.SpiritCoral : DomainSeaZone.ShallowShores;
             var habitatBg = BuyuUiToolkit.CreateImage(stageFrame, "HabitatBg", _catalog.LoadSprite(_catalog.GetSeaSpec(seaZone).SceneAssetId));
-            habitatBg.color = new Color(1f, 1f, 1f, 0.82f);
-            habitatBg.rectTransform.anchorMin = new Vector2(0.05f, 0.07f);
-            habitatBg.rectTransform.anchorMax = new Vector2(0.95f, 0.93f);
+            habitatBg.color = new Color(1f, 1f, 1f, 0.88f);
+            habitatBg.rectTransform.anchorMin = new Vector2(0.04f, 0.06f);
+            habitatBg.rectTransform.anchorMax = new Vector2(0.96f, 0.94f);
             habitatBg.rectTransform.offsetMin = habitatBg.rectTransform.offsetMax = Vector2.zero;
 
             var bigFish = BuyuUiToolkit.CreateImage(stageFrame, "FishBig", BuyuArtLoader.LoadSprite(selectedClip.frames[0]));
             bigFish.preserveAspect = true;
-            bigFish.color = selDisc ? Color.white : new Color(0.22f, 0.28f, 0.32f, 0.88f);
+            bigFish.color = selDisc ? Color.white : new Color(0.90f, 0.95f, 0.96f, 0.96f);
             bigFish.rectTransform.anchorMin = bigFish.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            bigFish.rectTransform.sizeDelta = new Vector2(236f, 160f);
+            bigFish.rectTransform.sizeDelta = new Vector2(315f, 215f);
 
-            string selName = selectedClip.name.Replace("·游动", "");
-            string rarityTag = activeSp >= 34 ? "海域传说 Boss" : (activeSp >= 20 ? "珍稀灵鱼" : "常见灵鱼");
-            var titleLbl = BuyuUiToolkit.CreateText(detail, "SelFishTitle", _catalog.DisplayFont,
-                $"#{activeSp:00} {selName}", 26, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 17);
-            titleLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.38f);
-            titleLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.48f);
-            titleLbl.rectTransform.offsetMin = titleLbl.rectTransform.offsetMax = Vector2.zero;
+            string habitatName = activeSp >= 34 ? "东海龙宫" : activeSp >= 24 ? "玄渊深海" : activeSp >= 14 ? "灵珊瑚礁" : "青澜浅海";
+            string starStr = activeSp >= 34 ? "★★★" : (activeSp >= 20 ? "★★☆" : "★☆☆");
+            var infoRows = new (string k, string v, Color c)[]
+            {
+                ("栖息地", habitatName, BuyuUiToolkit.DarkInk),
+                ("稀有度", $"{starStr}  {rarityShort}", BuyuUiToolkit.InkAmber),
+                ("已捕获", selDisc ? $"{selEntry.caught_count} 次（最高 +{selEntry.best_reward:N0}）" : "0 次（首捕 +15 灵玉）", BuyuUiToolkit.JadeHighlight),
+            };
+            for (int r = 0; r < infoRows.Length; r++)
+            {
+                float yTop = 0.415f - r * 0.082f;
+                var rowBg = BuyuUiToolkit.CreateImage(detail, $"InfoRow_{r}", _catalog.LoadSprite(BuyuArtCatalog.V3RowCleanIvory));
+                BuyuUiToolkit.ApplySlicedHeightScale(rowBg, 44f);
+                rowBg.rectTransform.anchorMin = new Vector2(0.06f, yTop - 0.072f);
+                rowBg.rectTransform.anchorMax = new Vector2(0.94f, yTop);
+                rowBg.rectTransform.offsetMin = rowBg.rectTransform.offsetMax = Vector2.zero;
 
-            string habitatName = activeSp >= 34 ? "东海龙宫 / 深海共斗" : activeSp >= 18 ? "玄渊深海 / 灵珊瑚礁" : "青澜浅海";
-            string statText = selDisc
-                ? $"品阶：{rarityTag}\n栖息海域：{habitatName}\n累计捕获：{selEntry.caught_count} 条 · 最高单次 +{selEntry.best_reward:N0} 灵币"
-                : $"品阶：{rarityTag}\n栖息海域：{habitatName}\n尚未捕获 · 首次捕获解锁 +15 灵玉 +1500 灵币！";
-            var descLbl = BuyuUiToolkit.CreateText(detail, "SelFishDesc", _catalog.PrimaryFont, statText, 18, BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 13);
-            descLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.19f);
-            descLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.37f);
-            descLbl.rectTransform.offsetMin = descLbl.rectTransform.offsetMax = Vector2.zero;
+                var kLbl = BuyuUiToolkit.CreateText(rowBg.rectTransform, "K", _catalog.DisplayFont, infoRows[r].k, 19, BuyuUiToolkit.MutedInk, TextAnchor.MiddleLeft);
+                kLbl.rectTransform.anchorMin = new Vector2(0.06f, 0f);
+                kLbl.rectTransform.anchorMax = new Vector2(0.34f, 1f);
+                kLbl.rectTransform.offsetMin = kLbl.rectTransform.offsetMax = Vector2.zero;
+
+                var vLbl = BuyuUiToolkit.CreateText(rowBg.rectTransform, "V", _catalog.DisplayFont, infoRows[r].v, 19, infoRows[r].c, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 13);
+                vLbl.rectTransform.anchorMin = new Vector2(0.35f, 0f);
+                vLbl.rectTransform.anchorMax = new Vector2(0.96f, 1f);
+                vLbl.rectTransform.offsetMin = vLbl.rectTransform.offsetMax = Vector2.zero;
+            }
 
             if (selDisc && !selEntry.claimed_first)
             {
-                BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "primary", "领首捕奖 (+15灵玉)",
-                    new Vector2(0.5f, 0.10f), Vector2.zero, () =>
+                BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "primary", "领首捕奖 (+15玉)",
+                    new Vector2(0.5f, 0.095f), Vector2.zero, () =>
                     {
                         _host.StartCoroutine(_metaApi.ClaimEncyclopediaFirst(prof.player_id, activeSp, r =>
                         {
                             HandleProfileReply(r, "领取图鉴首捕奖：+15 灵玉，+1500 灵币！", () => OpenEncyclopediaPanel(filter, activeSp));
                         }, e => _toast(e)));
-                    }, 0.68f);
+                    }, 0.78f);
             }
             else
             {
-                var statusBadge = BuyuUiToolkit.CreateImage(detail, "CodexStatusPill", _catalog.LoadSprite(BuyuArtCatalog.V3TablePillJade));
-                BuyuUiToolkit.ApplySlicedHeightScale(statusBadge, 38f);
-                statusBadge.rectTransform.anchorMin = statusBadge.rectTransform.anchorMax = new Vector2(0.5f, 0.10f);
-                statusBadge.rectTransform.sizeDelta = new Vector2(260f, 38f);
-                var sTxt = BuyuUiToolkit.CreateText(statusBadge.rectTransform, "Txt", _catalog.DisplayFont,
-                    selDisc ? "已收录仙海图鉴" : "前往对应海域捕获解锁", 17, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
-                BuyuUiToolkit.AddTextShadow(sTxt, 0.80f);
-                BuyuUiToolkit.StretchFull(sTxt.rectTransform);
+                BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "primary", selDisc ? "已收录图鉴" : "前往捕捞",
+                    new Vector2(0.5f, 0.095f), Vector2.zero, CloseAll, 0.78f);
             }
         }
 
-        // ==================== 11-bag + 12-item-use (5-Col Slot Grid + Right Detail Panel, matching 11-bag.png) ====================
-        public void OpenBagPanel(string selectedItemKey = null)
+        // ==================== 11-bag + 12-item-use (Top Category Tabs + Square Full-Fill Slots + Giant Hero Halo, matching 11-bag.png 1:1!) ====================
+        public void OpenBagPanel(string selectedItemKey = null) => OpenBagPanelCategory("all", selectedItemKey);
+
+        private void OpenBagPanelCategory(string category, string selectedItemKey)
         {
-            OpenWindow("仙渔背包", true, out var body);
+            OpenWindow("背 包", true, out var body);
             var prof = _getProfile();
 
-            var items = new (string key, string shortName, string title, string desc, string icon, bool usable)[]
+            var allItems = new (string key, string cat, string title, string desc, string icon, bool usable)[]
             {
-                ("coin-pouch",  "灵币钱袋", "灵币钱袋", "打开立即获得 2,500 灵币，助你畅玩各海域。", "icons/coin-pouch", true),
-                ("chest",       "仙海宝箱", "仙海宝箱", "开启必得 6,000 灵币 + 12 灵玉碎片（绝无空箱）。", "icons/chest", true),
-                ("pearl",       "东海灵珠", "东海灵珠", "炼化后获得 25 灵玉，可用于明码直购纯外观。", "icons/pearl", true),
-                ("cannon-skin", "流光印",   "仙炮流光印", "转化获得 50 灵玉碎片，用于仙炮升阶。", "icons/cannon-skin", true),
-                ("jade-shard",  "灵玉碎片", "灵玉碎片", "解锁与升阶六大仙炮的核心免费材料。", "icons/jade-shard", false),
-                ("shell",       "东海灵贝", "东海灵贝", "在蓬莱仙市免费兑换灵海纯外观与宝箱。", "icons/shell", false),
-                ("ice",         "冰封仙符", "冰封仙符", "渔场释放「冰封」技能时自动优先免费抵扣。", "icons/ice", false),
-                ("thunder",     "雷网仙符", "雷网仙符", "渔场释放「雷网」技能时自动优先免费抵扣。", "icons/thunder", false),
-                ("net",         "金丝渔网", "金丝渔网", "仙海捕鱼增益道具，助你稳定斩获高倍灵鱼。", "icons/net", false),
-                ("key",         "龙宫秘钥", "龙宫秘钥", "开启得 4,500 灵币 + 20 灵玉 + 10 碎片。", "icons/key", true),
+                ("coin-pouch",  "item", "灵币钱袋",   "打开立即获得 2,500 灵币，助你畅玩各海域。", "icons/coin-pouch", true),
+                ("chest",       "item", "仙海宝箱",   "开启必得 6,000 灵币 + 12 灵玉碎片（绝无空箱）。", "icons/chest", true),
+                ("pearl",       "mat",  "东海灵珠",   "炼化后获得 25 灵玉，可用于明码直购纯外观。", "icons/pearl", true),
+                ("cannon-skin", "mat",  "仙炮流光印", "转化获得 50 灵玉碎片，用于仙炮升阶。", "icons/cannon-skin", true),
+                ("jade-shard",  "mat",  "灵玉碎片",   "解锁与升阶六大仙炮的核心免费材料。", "icons/jade-shard", false),
+                ("shell",       "mat",  "东海灵贝",   "在蓬莱仙市免费兑换灵海纯外观与宝箱。", "icons/shell", false),
+                ("ice",         "item", "冰封仙符",   "渔场释放「冰封」技能时自动优先免费抵扣。", "icons/ice", false),
+                ("thunder",     "item", "雷网仙符",   "渔场释放「雷网」技能时自动优先免费抵扣。", "icons/thunder", false),
+                ("net",         "item", "金丝渔网",   "仙海捕鱼增益道具，助你稳定斩获高倍灵鱼。", "icons/net", false),
+                ("key",         "item", "龙宫秘钥",   "开启得 4,500 灵币 + 20 灵玉 + 10 碎片。", "icons/key", true),
             };
 
+            // Top Category Tabs matching 11-bag.png ("全部" / "道具" / "材料")
+            var bagTabs = new (string k, string lbl)[] { ("all", "全 部"), ("item", "道 具"), ("mat", "材 料") };
+            for (int t = 0; t < bagTabs.Length; t++)
+            {
+                string ck = bagTabs[t].k;
+                var tb = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", bagTabs[t].lbl,
+                    new Vector2(0.095f + t * 0.165f, 0.94f), Vector2.zero, () => OpenBagPanelCategory(ck, null), 0.64f);
+                tb.Selected = string.Equals(category, ck, StringComparison.Ordinal);
+            }
+
+            var items = allItems.Where(it => category == "all" || it.cat == category).ToArray();
+            if (items.Length == 0) items = allItems;
+
             string activeKey = selectedItemKey;
-            if (string.IsNullOrEmpty(activeKey))
+            if (string.IsNullOrEmpty(activeKey) || !items.Any(i => i.key == activeKey))
             {
                 foreach (var it in items)
                 {
@@ -748,9 +812,9 @@ namespace BuyuClient.UI
                 activeKey ??= items[0].key;
             }
 
-            // Left (0..0.58): 5-Column Bag Inventory Grid (15 clean slots matching 11-bag.png)
-            var grid = BuyuUiToolkit.CreateScrollGridContainer(body, new Vector2(0f, 0.02f), new Vector2(0.58f, 0.98f),
-                new Vector2(146f, 148f), new Vector2(14f, 14f), 5);
+            // Left (0..0.57, y=0.02..0.87): 5x3 Square Full-Fill Slots (HUGE icons + crisp corner stack count, ZERO cramped slot label!)
+            var grid = BuyuUiToolkit.CreateScrollGridContainer(body, new Vector2(0f, 0.02f), new Vector2(0.57f, 0.87f),
+                new Vector2(142f, 142f), new Vector2(12f, 12f), 5);
 
             var selItem = items[0];
             uint selCount = 0;
@@ -772,29 +836,20 @@ namespace BuyuClient.UI
                     var ic = BuyuUiToolkit.CreateImage(slotBg.rectTransform, "Icon", _catalog.LoadSprite(it.icon));
                     ic.preserveAspect = true;
                     ic.color = count > 0 ? Color.white : new Color(0.55f, 0.58f, 0.56f, 0.45f);
-                    ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.60f);
-                    ic.rectTransform.sizeDelta = new Vector2(70f, 70f);
-
-                    var nameLbl = BuyuUiToolkit.CreateText(slotBg.rectTransform, "Short", _catalog.PrimaryFont, it.shortName, 14, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 10);
-                    nameLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.12f);
-                    nameLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.28f);
-                    nameLbl.rectTransform.offsetMin = nameLbl.rectTransform.offsetMax = Vector2.zero;
+                    ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.52f);
+                    ic.rectTransform.sizeDelta = new Vector2(104f, 104f);
 
                     if (count > 0)
                     {
-                        var cntBadge = BuyuUiToolkit.CreateImage(slotBg.rectTransform, "CountPill", _catalog.LoadSprite(BuyuArtCatalog.V3TablePillJade));
-                        BuyuUiToolkit.ApplySlicedHeightScale(cntBadge, 24f);
-                        cntBadge.rectTransform.anchorMin = cntBadge.rectTransform.anchorMax = new Vector2(1f, 1f);
-                        cntBadge.rectTransform.pivot = new Vector2(1f, 1f);
-                        cntBadge.rectTransform.anchoredPosition = new Vector2(-8f, -8f);
-                        cntBadge.rectTransform.sizeDelta = new Vector2(54f, 24f);
-                        var cTxt = BuyuUiToolkit.CreateText(cntBadge.rectTransform, "Cnt", _catalog.DisplayFont, $"×{count}", 13, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 9);
-                        BuyuUiToolkit.AddTextShadow(cTxt, 0.80f);
-                        BuyuUiToolkit.StretchFull(cTxt.rectTransform);
+                        var cTxt = BuyuUiToolkit.CreateText(slotBg.rectTransform, "Cnt", _catalog.DisplayFont, $"{count}", 24, BuyuUiToolkit.LightCream, TextAnchor.LowerRight);
+                        BuyuUiToolkit.AddTextOutline(cTxt, 0.95f);
+                        cTxt.rectTransform.anchorMin = new Vector2(0.30f, 0.06f);
+                        cTxt.rectTransform.anchorMax = new Vector2(0.90f, 0.34f);
+                        cTxt.rectTransform.offsetMin = cTxt.rectTransform.offsetMax = Vector2.zero;
                     }
 
                     string capKey = it.key;
-                    slotGo.GetComponent<Button>().onClick.AddListener(() => OpenBagPanel(capKey));
+                    slotGo.GetComponent<Button>().onClick.AddListener(() => OpenBagPanelCategory(category, capKey));
                 }
                 else
                 {
@@ -803,65 +858,62 @@ namespace BuyuClient.UI
                 }
             }
 
-            // Right (0.60..1.00): Selected Item Detail Panel
-            var detail = BuyuUiToolkit.CreateDetailPanel(body, _catalog, new Vector2(0.60f, 0.02f), new Vector2(1f, 0.98f), Vector2.zero, Vector2.zero);
+            // Right (0.59..1.00): 1:1 Hero Item Showcase matching 11-bag.png!
+            var detail = BuyuUiToolkit.CreateDetailPanel(body, _catalog, new Vector2(0.59f, 0.02f), new Vector2(1f, 0.96f), Vector2.zero, Vector2.zero);
 
-            var med = BuyuUiToolkit.CreateItemMedallion(detail, _catalog, selItem.icon, 180f);
-            med.anchorMin = med.anchorMax = new Vector2(0.5f, 0.72f);
-            med.anchoredPosition = Vector2.zero;
+            var heroHalo = BuyuUiToolkit.CreateHeroShowcaseBackdrop(detail, _catalog, selItem.icon, 290f, 204f);
+            heroHalo.anchorMin = heroHalo.anchorMax = new Vector2(0.5f, 0.72f);
+            heroHalo.anchoredPosition = Vector2.zero;
 
-            var dTitle = BuyuUiToolkit.CreateText(detail, "ItemTitle", _catalog.DisplayFont, selItem.title, 28, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
-            dTitle.rectTransform.anchorMin = new Vector2(0.08f, 0.47f);
-            dTitle.rectTransform.anchorMax = new Vector2(0.92f, 0.56f);
+            var dTitle = BuyuUiToolkit.CreateText(detail, "ItemTitle", _catalog.DisplayFont, selItem.title, 36, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            dTitle.rectTransform.anchorMin = new Vector2(0.08f, 0.37f);
+            dTitle.rectTransform.anchorMax = new Vector2(0.92f, 0.47f);
             dTitle.rectTransform.offsetMin = dTitle.rectTransform.offsetMax = Vector2.zero;
 
-            var dCount = BuyuUiToolkit.CreateText(detail, "ItemCount", _catalog.DisplayFont, $"当前持有：× {selCount}", 20,
-                selCount > 0 ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter);
-            dCount.rectTransform.anchorMin = new Vector2(0.08f, 0.39f);
-            dCount.rectTransform.anchorMax = new Vector2(0.92f, 0.47f);
-            dCount.rectTransform.offsetMin = dCount.rectTransform.offsetMax = Vector2.zero;
-
-            var dDesc = BuyuUiToolkit.CreateText(detail, "ItemDesc", _catalog.PrimaryFont, selItem.desc, 19, BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 13);
-            dDesc.rectTransform.anchorMin = new Vector2(0.08f, 0.24f);
-            dDesc.rectTransform.anchorMax = new Vector2(0.92f, 0.38f);
+            var dDesc = BuyuUiToolkit.CreateText(detail, "ItemDesc", _catalog.PrimaryFont, selItem.desc, 20, BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
+            dDesc.rectTransform.anchorMin = new Vector2(0.08f, 0.25f);
+            dDesc.rectTransform.anchorMax = new Vector2(0.92f, 0.37f);
             dDesc.rectTransform.offsetMin = dDesc.rectTransform.offsetMax = Vector2.zero;
+
+            var dCount = BuyuUiToolkit.CreateText(detail, "ItemCount", _catalog.DisplayFont, $"数量：{selCount}", 26,
+                selCount > 0 ? BuyuUiToolkit.CrimsonInk : BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter);
+            dCount.rectTransform.anchorMin = new Vector2(0.08f, 0.17f);
+            dCount.rectTransform.anchorMax = new Vector2(0.92f, 0.25f);
+            dCount.rectTransform.offsetMin = dCount.rectTransform.offsetMax = Vector2.zero;
 
             if (selItem.usable)
             {
                 string capK = selItem.key;
                 string capT = selItem.title;
-                var useBtn = BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "primary", selCount > 0 ? "使用 1 个" : "数量不足",
-                    new Vector2(0.5f, 0.16f), Vector2.zero, () =>
+                var useBtn = BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "primary", selCount > 0 ? "使 用" : "数量不足",
+                    new Vector2(0.29f, 0.095f), Vector2.zero, () =>
                     {
                         BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "道具使用", $"确认使用 1 个 {capT}？", () =>
                         {
                             _host.StartCoroutine(_metaApi.UseBagItem(prof.player_id, capK, 1, r =>
-                                HandleProfileReply(r, r?.message ?? "道具使用成功", () => OpenBagPanel(capK)), e => _toast(e)));
+                                HandleProfileReply(r, r?.message ?? "道具使用成功", () => OpenBagPanelCategory(category, capK)), e => _toast(e)));
                         });
-                    }, 0.72f);
+                    }, 0.78f);
                 useBtn.Interactable = selCount > 0;
+
+                BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "secondary", "获 取",
+                    new Vector2(0.72f, 0.095f), Vector2.zero, () => OpenShopPanel("supplies"), 0.78f);
             }
             else
             {
-                var hintPill = BuyuUiToolkit.CreateImage(detail, "HintPill", _catalog.LoadSprite(BuyuArtCatalog.V3TablePillJade));
-                BuyuUiToolkit.ApplySlicedHeightScale(hintPill, 38f);
-                hintPill.rectTransform.anchorMin = hintPill.rectTransform.anchorMax = new Vector2(0.5f, 0.16f);
-                hintPill.rectTransform.sizeDelta = new Vector2(280f, 38f);
-                var hTxt = BuyuUiToolkit.CreateText(hintPill.rectTransform, "Txt", _catalog.DisplayFont, "自动抵扣 / 兑换材料", 17, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter);
-                BuyuUiToolkit.AddTextShadow(hTxt, 0.80f);
-                BuyuUiToolkit.StretchFull(hTxt.rectTransform);
+                BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "primary", "前往商城兑换",
+                    new Vector2(0.5f, 0.095f), Vector2.zero, () => OpenShopPanel("supplies"), 0.80f);
             }
 
-            // Always show subtle relief action when coins < 500
             if (prof.coins < 500)
             {
                 int rem = Math.Max(0, 21 - prof.relief_claims_this_week);
                 var reliefBtn = BuyuUiToolkit.CreateRegisteredButton(detail, _catalog, "secondary",
-                    rem > 0 ? $"免费灵泉救济 +3,000（剩{rem}次）" : "本周救济已领完",
-                    new Vector2(0.5f, 0.06f), Vector2.zero, () =>
+                    rem > 0 ? $"灵泉救济 +3,000（剩{rem}次）" : "本周救济已领完",
+                    new Vector2(0.5f, 0.02f), Vector2.zero, () =>
                     {
                         _host.StartCoroutine(_metaApi.ClaimDailyRelief(prof.player_id, r =>
-                            HandleProfileReply(r, r?.message ?? "已领取 +3,000 救济灵币！", () => OpenBagPanel(activeKey)), e => _toast(e)));
+                            HandleProfileReply(r, r?.message ?? "已领取 +3,000 救济灵币！", () => OpenBagPanelCategory(category, activeKey)), e => _toast(e)));
                     }, 0.56f);
                 reliefBtn.Interactable = rem > 0;
             }
@@ -1328,18 +1380,14 @@ namespace BuyuClient.UI
             }
         }
 
-        // ==================== 18-shop + 19-purchase (Left Sidebar + 3-Col Commercial Grid, matching 18-shop.png) ====================
+        // ==================== 18-shop + 19-purchase (1:1 Commercial Shop matching 18-shop.png!) ====================
         public void OpenShopPanel(string tab = "supplies")
         {
-            string winTitle = tab == "cosmetics"
-                ? "纯外观直购 · 0数值"
-                : tab == "fair"
-                    ? "良心权益与免广告"
-                    : "蓬莱仙市商城";
+            string winTitle = tab == "cosmetics" ? "纯外观 · 0数值" : tab == "fair" ? "良心权益" : "商 城";
             OpenWindow(winTitle, true, out var body);
             var prof = _getProfile();
 
-            // Left Vertical Sidebar (0..0.19): 3 Sidebar Tabs + Live Wallet Card
+            // Clean Left Sidebar (0..0.19): 3 Bold Tabs + subtle 0-P2W seal at bottom (matching 18-shop.png!)
             var sideGo = new GameObject("ShopSidebar", typeof(RectTransform), typeof(VerticalLayoutGroup));
             sideGo.transform.SetParent(body, false);
             var sideRt = sideGo.GetComponent<RectTransform>();
@@ -1347,41 +1395,58 @@ namespace BuyuClient.UI
             sideRt.anchorMax = new Vector2(0.19f, 0.98f);
             sideRt.offsetMin = sideRt.offsetMax = Vector2.zero;
             var sideVlg = sideGo.GetComponent<VerticalLayoutGroup>();
-            sideVlg.spacing = 14f;
+            sideVlg.spacing = 16f;
             sideVlg.childControlWidth = true;
             sideVlg.childControlHeight = false;
             sideVlg.childForceExpandWidth = true;
             sideVlg.childForceExpandHeight = false;
             sideVlg.padding = new RectOffset(4, 6, 8, 8);
 
-            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, "icons/shop", "仙港物资", tab == "supplies", () => OpenShopPanel("supplies"), 248f, 82f);
-            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, "icons/cannon-skin", "纯外观直购", tab == "cosmetics", () => OpenShopPanel("cosmetics"), 248f, 82f);
-            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, BuyuArtCatalog.IconAdFreeCard, "良心权益", tab == "fair", () => OpenShopPanel("fair"), 248f, 82f);
+            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, "icons/shop", "仙港物资", tab == "supplies", () => OpenShopPanel("supplies"), 248f, 88f);
+            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, "icons/cannon-skin", "纯外观", tab == "cosmetics", () => OpenShopPanel("cosmetics"), 248f, 88f);
+            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, BuyuArtCatalog.IconAdFreeCard, "良心权益", tab == "fair", () => OpenShopPanel("fair"), 248f, 88f);
 
-            var walletPanel = BuyuUiToolkit.CreateDetailPanel(body, _catalog, new Vector2(0f, 0.02f), new Vector2(0.19f, 0.42f), Vector2.zero, Vector2.zero);
-            var wTitle = BuyuUiToolkit.CreateText(walletPanel, "WalletHdr", _catalog.DisplayFont, "仙囊资产", 20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
-            wTitle.rectTransform.anchorMin = new Vector2(0.10f, 0.74f);
-            wTitle.rectTransform.anchorMax = new Vector2(0.90f, 0.90f);
-            wTitle.rectTransform.offsetMin = wTitle.rectTransform.offsetMax = Vector2.zero;
+            var pledgePill = BuyuUiToolkit.CreateImage(body, "ZeroGachaSeal", _catalog.LoadSprite(BuyuArtCatalog.V3TablePillJade));
+            BuyuUiToolkit.ApplySlicedHeightScale(pledgePill, 40f);
+            pledgePill.rectTransform.anchorMin = pledgePill.rectTransform.anchorMax = new Vector2(0.095f, 0.08f);
+            pledgePill.rectTransform.sizeDelta = new Vector2(230f, 40f);
+            var pTxt = BuyuUiToolkit.CreateText(pledgePill.rectTransform, "Txt", _catalog.DisplayFont, "0数值 · 绝不抽卡", 17, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            BuyuUiToolkit.AddTextShadow(pTxt, 0.80f);
+            BuyuUiToolkit.StretchFull(pTxt.rectTransform);
 
-            var wInfo = BuyuUiToolkit.CreateText(walletPanel, "WalletInfo", _catalog.PrimaryFont,
-                $"灵币：{prof.coins:N0}\n灵玉：{prof.jade:N0}\n灵贝：{prof.shells:N0}\n碎片：{prof.shards:N0}",
-                17, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 12);
-            wInfo.rectTransform.anchorMin = new Vector2(0.14f, 0.24f);
-            wInfo.rectTransform.anchorMax = new Vector2(0.88f, 0.72f);
-            wInfo.rectTransform.offsetMin = wInfo.rectTransform.offsetMax = Vector2.zero;
+            // Top-Right Currency Bar inside Modal matching 18-shop.png (灵币 + 灵玉 + 灵贝)
+            var curBar = BuyuUiToolkit.CreateImage(body, "ShopCurrencyBar", _catalog.LoadSprite(BuyuArtCatalog.V3RowCleanIvory));
+            BuyuUiToolkit.ApplySlicedHeightScale(curBar, 48f);
+            curBar.rectTransform.anchorMin = new Vector2(0.21f, 0.915f);
+            curBar.rectTransform.anchorMax = new Vector2(1f, 0.99f);
+            curBar.rectTransform.offsetMin = curBar.rectTransform.offsetMax = Vector2.zero;
 
-            var wPledge = BuyuUiToolkit.CreateText(walletPanel, "WalletPledge", _catalog.DisplayFont, "0 数值 · 绝不抽卡", 14, BuyuUiToolkit.JadeHighlight, TextAnchor.MiddleCenter);
-            wPledge.rectTransform.anchorMin = new Vector2(0.08f, 0.08f);
-            wPledge.rectTransform.anchorMax = new Vector2(0.92f, 0.22f);
-            wPledge.rectTransform.offsetMin = wPledge.rectTransform.offsetMax = Vector2.zero;
+            var curSpecs = new (string icon, string label, long val, float x)[]
+            {
+                ("icons/coin",  "灵币", prof.coins,  0.04f),
+                ("icons/jade",  "灵玉", prof.jade,   0.37f),
+                ("icons/shell", "灵贝", prof.shells, 0.70f),
+            };
+            for (int c = 0; c < curSpecs.Length; c++)
+            {
+                var cIc = BuyuUiToolkit.CreateImage(curBar.rectTransform, $"CurIc_{c}", _catalog.LoadSprite(curSpecs[c].icon));
+                cIc.preserveAspect = true;
+                cIc.rectTransform.anchorMin = cIc.rectTransform.anchorMax = new Vector2(curSpecs[c].x + 0.03f, 0.5f);
+                cIc.rectTransform.sizeDelta = new Vector2(32f, 32f);
 
-            // Right Content Panel (0.21..1.00)
+                var cLbl = BuyuUiToolkit.CreateText(curBar.rectTransform, $"CurLbl_{c}", _catalog.DisplayFont,
+                    $"{curSpecs[c].label}  {curSpecs[c].val:N0}", 21, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft);
+                cLbl.rectTransform.anchorMin = new Vector2(curSpecs[c].x + 0.065f, 0f);
+                cLbl.rectTransform.anchorMax = new Vector2(curSpecs[c].x + 0.31f, 1f);
+                cLbl.rectTransform.offsetMin = cLbl.rectTransform.offsetMax = Vector2.zero;
+            }
+
+            // Right Content Panel (0.21..1.00, y=0..0.90)
             var rightHostGo = new GameObject("ShopRightHost", typeof(RectTransform));
             rightHostGo.transform.SetParent(body, false);
             var rightHost = rightHostGo.GetComponent<RectTransform>();
             rightHost.anchorMin = new Vector2(0.21f, 0f);
-            rightHost.anchorMax = new Vector2(1f, 1f);
+            rightHost.anchorMax = new Vector2(1f, 0.90f);
             rightHost.offsetMin = rightHost.offsetMax = Vector2.zero;
 
             if (tab == "cosmetics")
@@ -1403,29 +1468,35 @@ namespace BuyuClient.UI
             }
 
             var grid = BuyuUiToolkit.CreateScrollGridContainer(rightHost, Vector2.zero, Vector2.one,
-                new Vector2(350f, 330f), new Vector2(16f, 16f), 3);
+                new Vector2(352f, 294f), new Vector2(16f, 12f), 3);
 
             foreach (var item in shop)
             {
                 var card = BuyuUiToolkit.CreateGridCard(grid, _catalog, false);
-                var med = BuyuUiToolkit.CreateItemMedallion(card, _catalog, item.icon_id, 128f);
-                med.anchorMin = med.anchorMax = new Vector2(0.5f, 0.72f);
+                var med = BuyuUiToolkit.CreateHeroShowcaseBackdrop(card, _catalog, item.icon_id, 138f, 122f);
+                med.anchorMin = med.anchorMax = new Vector2(0.5f, 0.70f);
                 med.anchoredPosition = Vector2.zero;
 
-                var titleLbl = BuyuUiToolkit.CreateText(card, "Title", _catalog.DisplayFont, item.title, 21, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 14);
-                titleLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.40f);
-                titleLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.51f);
+                var titleLbl = BuyuUiToolkit.CreateText(card, "Title", _catalog.DisplayFont, item.title, 23, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+                titleLbl.rectTransform.anchorMin = new Vector2(0.06f, 0.37f);
+                titleLbl.rectTransform.anchorMax = new Vector2(0.94f, 0.49f);
                 titleLbl.rectTransform.offsetMin = titleLbl.rectTransform.offsetMax = Vector2.zero;
 
-                var descLbl = BuyuUiToolkit.CreateText(card, "Desc", _catalog.PrimaryFont, item.description, 15, BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
-                descLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.24f);
-                descLbl.rectTransform.anchorMax = new Vector2(0.92f, 0.40f);
-                descLbl.rectTransform.offsetMin = descLbl.rectTransform.offsetMax = Vector2.zero;
-
+                string curIcon = item.currency == "jade" ? "icons/jade" : item.currency == "shells" ? "icons/shell" : "icons/coin";
                 string curLabel = item.currency == "jade" ? "灵玉" : item.currency == "shells" ? "灵贝" : "灵币";
+                var pIc = BuyuUiToolkit.CreateImage(card, "PriceIc", _catalog.LoadSprite(curIcon));
+                pIc.preserveAspect = true;
+                pIc.rectTransform.anchorMin = pIc.rectTransform.anchorMax = new Vector2(0.32f, 0.295f);
+                pIc.rectTransform.sizeDelta = new Vector2(26f, 26f);
+
+                var pLbl = BuyuUiToolkit.CreateText(card, "Price", _catalog.DisplayFont, $"{item.price:N0} {curLabel}", 20, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft);
+                pLbl.rectTransform.anchorMin = new Vector2(0.40f, 0.235f);
+                pLbl.rectTransform.anchorMax = new Vector2(0.90f, 0.355f);
+                pLbl.rectTransform.offsetMin = pLbl.rectTransform.offsetMax = Vector2.zero;
+
                 var captured = item;
-                BuyuUiToolkit.CreateRegisteredButton(card, _catalog, "primary", $"{item.price:N0} {curLabel} 购买",
-                    new Vector2(0.5f, 0.12f), Vector2.zero, () =>
+                BuyuUiToolkit.CreateRegisteredButton(card, _catalog, "primary", "购 买",
+                    new Vector2(0.5f, 0.125f), Vector2.zero, () =>
                     {
                         BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "购买确认",
                             $"消耗 {captured.price:N0} {curLabel} 购买 {captured.title}？", () =>
@@ -1433,8 +1504,22 @@ namespace BuyuClient.UI
                                 _host.StartCoroutine(_metaApi.BuyShopItem(prof.player_id, captured.id, 1, r =>
                                     HandleProfileReply(r, $"已购入 {captured.title}！", () => OpenShopPanel("supplies")), e => _toast(e)));
                             }, "确认购买");
-                    }, 0.56f);
+                    }, 0.66f);
             }
+        }
+
+        private string ResolveShopHeroArtId(string itemId, string fallbackIconId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return fallbackIconId;
+            if (itemId.Contains("choice") && _catalog.HasAsset(BuyuArtCatalog.V6ShopChoiceBox))
+                return BuyuArtCatalog.V6ShopChoiceBox;
+            if (itemId.Contains("weapon") || itemId.Contains("sword") || itemId.Contains("ruyi") || itemId.Contains("spear"))
+                return _catalog.HasAsset(BuyuArtCatalog.V6ShopWeaponSkinBox) ? BuyuArtCatalog.V6ShopWeaponSkinBox : fallbackIconId;
+            if (itemId.Contains("room") || itemId.Contains("banquet") || itemId.Contains("theme") || itemId.Contains("celebrat"))
+                return _catalog.HasAsset(BuyuArtCatalog.V6ShopThemeScroll) ? BuyuArtCatalog.V6ShopThemeScroll : fallbackIconId;
+            if (itemId.Contains("bundle") && _catalog.HasAsset(BuyuArtCatalog.V6ShopBundleGift))
+                return BuyuArtCatalog.V6ShopBundleGift;
+            return fallbackIconId;
         }
 
         private void RenderCosmeticsShopTab(RectTransform body, PlayerProfileDto prof)
@@ -1448,9 +1533,9 @@ namespace BuyuClient.UI
             bool hasLightCard = prof.light_card_expires_at_ms > nowMs;
 
             var grid = BuyuUiToolkit.CreateScrollGridContainer(body, Vector2.zero, Vector2.one,
-                new Vector2(350f, 344f), new Vector2(16f, 16f), 3);
+                new Vector2(352f, 294f), new Vector2(16f, 12f), 3);
 
-            // 0. Seasonal 4-Choose-1 Choice Boxes (rendered as showcase cards)
+            // 0. Seasonal 4-Choose-1 Choice Boxes (unique crimson-gold chest art, clean 1-line button!)
             if (allowIap && mon.choice_boxes != null)
             {
                 foreach (var box in mon.choice_boxes)
@@ -1460,36 +1545,41 @@ namespace BuyuClient.UI
                     bool soldOut = box.limit_count > 0 && bought >= box.limit_count;
                     var card = BuyuUiToolkit.CreateGridCard(grid, _catalog, !soldOut);
 
-                    var tag = BuyuUiToolkit.CreateText(card, "Tag", _catalog.DisplayFont, $"节庆自选匣 · 限购 {bought}/{box.limit_count}", 15, BuyuUiToolkit.CrimsonInk, TextAnchor.MiddleCenter);
-                    tag.rectTransform.anchorMin = new Vector2(0.08f, 0.85f);
-                    tag.rectTransform.anchorMax = new Vector2(0.92f, 0.94f);
+                    var tag = BuyuUiToolkit.CreateText(card, "Tag", _catalog.DisplayFont, $"四选一自选匣 · 限购 {bought}/{box.limit_count}", 15, BuyuUiToolkit.CrimsonInk, TextAnchor.MiddleCenter);
+                    tag.rectTransform.anchorMin = new Vector2(0.06f, 0.87f);
+                    tag.rectTransform.anchorMax = new Vector2(0.94f, 0.96f);
                     tag.rectTransform.offsetMin = tag.rectTransform.offsetMax = Vector2.zero;
 
-                    var med = BuyuUiToolkit.CreateItemMedallion(card, _catalog, box.icon_id, 118f);
-                    med.anchorMin = med.anchorMax = new Vector2(0.5f, 0.65f);
+                    var med = BuyuUiToolkit.CreateHeroShowcaseBackdrop(card, _catalog, ResolveShopHeroArtId(box.id, box.icon_id), 132f, 120f);
+                    med.anchorMin = med.anchorMax = new Vector2(0.5f, 0.66f);
                     med.anchoredPosition = Vector2.zero;
 
-                    var title = BuyuUiToolkit.CreateText(card, "Title", _catalog.DisplayFont, box.title, 20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 13);
-                    title.rectTransform.anchorMin = new Vector2(0.08f, 0.36f);
-                    title.rectTransform.anchorMax = new Vector2(0.92f, 0.46f);
+                    var title = BuyuUiToolkit.CreateText(card, "Title", _catalog.DisplayFont, "新春四选一外观匣", 21, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+                    title.rectTransform.anchorMin = new Vector2(0.06f, 0.36f);
+                    title.rectTransform.anchorMax = new Vector2(0.94f, 0.46f);
                     title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
 
-                    var desc = BuyuUiToolkit.CreateText(card, "Desc", _catalog.PrimaryFont, $"原价{box.original_price} → 特惠{box.price}灵玉 · 0数值自选", 14, BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 10);
-                    desc.rectTransform.anchorMin = new Vector2(0.08f, 0.24f);
-                    desc.rectTransform.anchorMax = new Vector2(0.92f, 0.35f);
-                    desc.rectTransform.offsetMin = desc.rectTransform.offsetMax = Vector2.zero;
+                    var pIc = BuyuUiToolkit.CreateImage(card, "PIc", _catalog.LoadSprite("icons/jade"));
+                    pIc.preserveAspect = true;
+                    pIc.rectTransform.anchorMin = pIc.rectTransform.anchorMax = new Vector2(0.32f, 0.285f);
+                    pIc.rectTransform.sizeDelta = new Vector2(24f, 24f);
+                    var pLbl = BuyuUiToolkit.CreateText(card, "PLbl", _catalog.DisplayFont, $"{box.price} 灵玉", 19, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft);
+                    pLbl.rectTransform.anchorMin = new Vector2(0.39f, 0.225f);
+                    pLbl.rectTransform.anchorMax = new Vector2(0.90f, 0.345f);
+                    pLbl.rectTransform.offsetMin = pLbl.rectTransform.offsetMax = Vector2.zero;
 
                     var capBox = box;
                     var cBtn = BuyuUiToolkit.CreateRegisteredButton(card, _catalog, soldOut ? "secondary" : "primary",
-                        soldOut ? "已购满" : $"四选一 · {box.price}玉",
-                        new Vector2(0.5f, 0.12f), Vector2.zero, () => OpenChoiceBoxPickerModal(prof, mon, capBox), 0.56f);
+                        soldOut ? "已购满" : "任选 1 件",
+                        new Vector2(0.5f, 0.125f), Vector2.zero, () => OpenChoiceBoxPickerModal(prof, mon, capBox), 0.62f);
                     cBtn.Interactable = !soldOut;
                 }
             }
 
-            // 1. Discounted 0-Stat Pure Cosmetic Bundles
+            // 1. Discounted 0-Stat Pure Cosmetic Bundles (unique Codex artwork per bundle!)
             if (mon.bundles != null)
             {
+                int bIdx = 0;
                 foreach (var bundle in mon.bundles)
                 {
                     int ownedCount = 0;
@@ -1498,46 +1588,58 @@ namespace BuyuClient.UI
                             if (prof.owned_cosmetics.Contains(cid)) ownedCount++;
                     bool allOwned = bundle.cosmetic_ids != null && bundle.cosmetic_ids.Count > 0 && ownedCount >= bundle.cosmetic_ids.Count;
                     string curLabel = bundle.currency == "shells" ? "灵贝" : "灵玉";
+                    string curIcon = bundle.currency == "shells" ? "icons/shell" : "icons/jade";
+
+                    string artKey = bIdx == 0 ? BuyuArtCatalog.V6ShopBundleGift
+                        : bIdx == 1 ? BuyuArtCatalog.V6ShopThemeScroll
+                        : BuyuArtCatalog.V6ShopWeaponSkinBox;
+                    bIdx++;
+                    if (!_catalog.HasAsset(artKey)) artKey = bundle.icon_id;
 
                     var card = BuyuUiToolkit.CreateGridCard(grid, _catalog, false);
 
-                    var tag = BuyuUiToolkit.CreateText(card, "Tag", _catalog.DisplayFont, $"组合包 {10 - bundle.discount_pct / 10} 折 · 战力+0", 15, BuyuUiToolkit.JadeHighlight, TextAnchor.MiddleCenter);
-                    tag.rectTransform.anchorMin = new Vector2(0.08f, 0.85f);
-                    tag.rectTransform.anchorMax = new Vector2(0.92f, 0.94f);
+                    var tag = BuyuUiToolkit.CreateText(card, "Tag", _catalog.DisplayFont, $"8折组合包 · 战力 +0", 15, BuyuUiToolkit.JadeHighlight, TextAnchor.MiddleCenter);
+                    tag.rectTransform.anchorMin = new Vector2(0.06f, 0.87f);
+                    tag.rectTransform.anchorMax = new Vector2(0.94f, 0.96f);
                     tag.rectTransform.offsetMin = tag.rectTransform.offsetMax = Vector2.zero;
 
-                    var med = BuyuUiToolkit.CreateItemMedallion(card, _catalog, bundle.icon_id, 118f);
-                    med.anchorMin = med.anchorMax = new Vector2(0.5f, 0.65f);
+                    var med = BuyuUiToolkit.CreateHeroShowcaseBackdrop(card, _catalog, artKey, 132f, 120f);
+                    med.anchorMin = med.anchorMax = new Vector2(0.5f, 0.66f);
                     med.anchoredPosition = Vector2.zero;
 
-                    var title = BuyuUiToolkit.CreateText(card, "Title", _catalog.DisplayFont, bundle.title, 20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 13);
-                    title.rectTransform.anchorMin = new Vector2(0.08f, 0.36f);
-                    title.rectTransform.anchorMax = new Vector2(0.92f, 0.46f);
+                    string shortTitle = bundle.title.Replace("（8折）", "").Replace("(8折)", "");
+                    var title = BuyuUiToolkit.CreateText(card, "Title", _catalog.DisplayFont, shortTitle, 20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
+                    title.rectTransform.anchorMin = new Vector2(0.06f, 0.36f);
+                    title.rectTransform.anchorMax = new Vector2(0.94f, 0.46f);
                     title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
 
-                    var desc = BuyuUiToolkit.CreateText(card, "Desc", _catalog.PrimaryFont, $"原价{bundle.original_price} → 折后{bundle.bundle_price}{curLabel}（已拥自动扣减）", 14, BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 10);
-                    desc.rectTransform.anchorMin = new Vector2(0.08f, 0.24f);
-                    desc.rectTransform.anchorMax = new Vector2(0.92f, 0.35f);
-                    desc.rectTransform.offsetMin = desc.rectTransform.offsetMax = Vector2.zero;
+                    var pIc = BuyuUiToolkit.CreateImage(card, "PIc", _catalog.LoadSprite(curIcon));
+                    pIc.preserveAspect = true;
+                    pIc.rectTransform.anchorMin = pIc.rectTransform.anchorMax = new Vector2(0.30f, 0.285f);
+                    pIc.rectTransform.sizeDelta = new Vector2(24f, 24f);
+                    var pLbl = BuyuUiToolkit.CreateText(card, "PLbl", _catalog.DisplayFont, $"{bundle.bundle_price} {curLabel}", 19, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft);
+                    pLbl.rectTransform.anchorMin = new Vector2(0.37f, 0.225f);
+                    pLbl.rectTransform.anchorMax = new Vector2(0.90f, 0.345f);
+                    pLbl.rectTransform.offsetMin = pLbl.rectTransform.offsetMax = Vector2.zero;
 
                     var capBundle = bundle;
                     var bBtn = BuyuUiToolkit.CreateRegisteredButton(card, _catalog, allOwned ? "secondary" : "primary",
-                        allOwned ? "已齐套" : $"折后直购 {bundle.bundle_price}{curLabel}",
-                        new Vector2(0.5f, 0.12f), Vector2.zero, () =>
+                        allOwned ? "已齐套" : "购 买",
+                        new Vector2(0.5f, 0.125f), Vector2.zero, () =>
                         {
                             BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "纯外观组合包确认",
-                                $"购入「{capBundle.title}」（{10 - capBundle.discount_pct / 10} 折优惠，已拥有单品自动折减差价，战力加成 = {capBundle.combat_bonus}）？", () =>
+                                $"购入「{capBundle.title}」（{10 - capBundle.discount_pct / 10} 折，已拥自动折减差价，战力加成 = {capBundle.combat_bonus}）？", () =>
                                 {
                                     _host.StartCoroutine(_metaApi.BuyCosmeticBundle(prof.player_id, capBundle.id, r =>
                                         HandleProfileReply(r, r?.message ?? $"已购入组合包「{capBundle.title}」！", () => OpenShopPanel("cosmetics")),
                                         e => _toast(e)));
                                 }, "确认购入");
-                        }, 0.56f);
+                        }, 0.62f);
                     bBtn.Interactable = !allOwned;
                 }
             }
 
-            // 2. Individual 0-Stat Pure Cosmetics Cards
+            // 2. Individual 0-Stat Pure Cosmetics Cards (clean 2-button footer: 试穿 + 购买, zero 9px 3-button cramming!)
             foreach (var cos in mon.cosmetics)
             {
                 bool owned = prof.owned_cosmetics != null && prof.owned_cosmetics.Contains(cos.id);
@@ -1549,29 +1651,34 @@ namespace BuyuClient.UI
                 bool inTrial = !owned && trialExp > nowMs;
                 bool trialUsed = prof.cosmetic_trial_used != null && prof.cosmetic_trial_used.Contains(cos.id);
                 string curLabel = cos.currency == "shells" ? "灵贝" : "灵玉";
+                string curIcon = cos.currency == "shells" ? "icons/shell" : "icons/jade";
 
                 var card = BuyuUiToolkit.CreateGridCard(grid, _catalog, equipped);
 
                 string badgeText = equipped ? "★ 已佩戴 · 0数值" : (cos.shared_for_table ? "全桌共享 · 0数值" : (inTrial ? $"试用中 剩{Math.Max(1L, (trialExp - nowMs) / 60000L)}分" : "明码直购 · 0数值"));
-                var tag = BuyuUiToolkit.CreateText(card, "Tag", _catalog.DisplayFont, badgeText, 14,
+                var tag = BuyuUiToolkit.CreateText(card, "Tag", _catalog.DisplayFont, badgeText, 15,
                     equipped || cos.shared_for_table ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.InkAmber, TextAnchor.MiddleCenter);
-                tag.rectTransform.anchorMin = new Vector2(0.08f, 0.85f);
-                tag.rectTransform.anchorMax = new Vector2(0.92f, 0.94f);
+                tag.rectTransform.anchorMin = new Vector2(0.06f, 0.87f);
+                tag.rectTransform.anchorMax = new Vector2(0.94f, 0.96f);
                 tag.rectTransform.offsetMin = tag.rectTransform.offsetMax = Vector2.zero;
 
-                var med = BuyuUiToolkit.CreateItemMedallion(card, _catalog, cos.icon_id, 114f);
+                var med = BuyuUiToolkit.CreateHeroShowcaseBackdrop(card, _catalog, ResolveShopHeroArtId(cos.id, cos.icon_id), 130f, 118f);
                 med.anchorMin = med.anchorMax = new Vector2(0.5f, 0.66f);
                 med.anchoredPosition = Vector2.zero;
 
-                var title = BuyuUiToolkit.CreateText(card, "Title", _catalog.DisplayFont, cos.title, 19, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 13);
-                title.rectTransform.anchorMin = new Vector2(0.08f, 0.37f);
-                title.rectTransform.anchorMax = new Vector2(0.92f, 0.47f);
+                var title = BuyuUiToolkit.CreateText(card, "Title", _catalog.DisplayFont, cos.title, 20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
+                title.rectTransform.anchorMin = new Vector2(0.06f, 0.36f);
+                title.rectTransform.anchorMax = new Vector2(0.94f, 0.46f);
                 title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
 
-                var desc = BuyuUiToolkit.CreateText(card, "Desc", _catalog.PrimaryFont, cos.description, 13, BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 10);
-                desc.rectTransform.anchorMin = new Vector2(0.08f, 0.25f);
-                desc.rectTransform.anchorMax = new Vector2(0.92f, 0.37f);
-                desc.rectTransform.offsetMin = desc.rectTransform.offsetMax = Vector2.zero;
+                var pIc = BuyuUiToolkit.CreateImage(card, "PIc", _catalog.LoadSprite(curIcon));
+                pIc.preserveAspect = true;
+                pIc.rectTransform.anchorMin = pIc.rectTransform.anchorMax = new Vector2(0.32f, 0.285f);
+                pIc.rectTransform.sizeDelta = new Vector2(24f, 24f);
+                var pLbl = BuyuUiToolkit.CreateText(card, "PLbl", _catalog.DisplayFont, $"{cos.price} {curLabel}", 19, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft);
+                pLbl.rectTransform.anchorMin = new Vector2(0.39f, 0.225f);
+                pLbl.rectTransform.anchorMax = new Vector2(0.90f, 0.345f);
+                pLbl.rectTransform.offsetMin = pLbl.rectTransform.offsetMax = Vector2.zero;
 
                 var captured = cos;
                 if (!owned)
@@ -1579,7 +1686,7 @@ namespace BuyuClient.UI
                     bool useAdRetrial = trialUsed && !hasLightCard && allowAd;
                     string trialLbl = inTrial ? "试用中" : useAdRetrial ? (hasAdFree ? "免广续" : "激励试") : "试穿1h";
                     var trialBtn = BuyuUiToolkit.CreateRegisteredButton(card, _catalog, "secondary", trialLbl,
-                        new Vector2(allowGift ? 0.21f : 0.28f, 0.12f), Vector2.zero, () =>
+                        new Vector2(0.28f, 0.125f), Vector2.zero, () =>
                         {
                             if (useAdRetrial)
                             {
@@ -1604,18 +1711,11 @@ namespace BuyuClient.UI
                                 _host.StartCoroutine(_metaApi.StartCosmeticTrial(prof.player_id, captured.id, r =>
                                     HandleProfileReply(r, r?.message ?? $"已开启「{captured.title}」1 小时免费试穿！", () => OpenShopPanel("cosmetics")), e => _toast(e)));
                             }
-                        }, 0.40f);
+                        }, 0.48f);
                     trialBtn.Interactable = !inTrial;
 
-                    if (allowGift)
-                    {
-                        BuyuUiToolkit.CreateRegisteredButton(card, _catalog, "secondary", "赠礼",
-                            new Vector2(0.50f, 0.12f), Vector2.zero, () =>
-                                OpenGiftTargetModal(prof, captured.id, captured.title, captured.price, curLabel, () => OpenShopPanel("cosmetics")), 0.38f);
-                    }
-
-                    BuyuUiToolkit.CreateRegisteredButton(card, _catalog, "primary", $"{cos.price}{curLabel}",
-                        new Vector2(allowGift ? 0.79f : 0.72f, 0.12f), Vector2.zero, () =>
+                    BuyuUiToolkit.CreateRegisteredButton(card, _catalog, "primary", "购 买",
+                        new Vector2(0.72f, 0.125f), Vector2.zero, () =>
                         {
                             BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "纯外观明码直购",
                                 $"消耗 {captured.price:N0} {curLabel} 直接购买「{captured.title}」？\n承诺：combat_bonus == {captured.combat_bonus}，绝无抽卡。", () =>
@@ -1624,25 +1724,25 @@ namespace BuyuClient.UI
                                         HandleProfileReply(r, r?.message ?? $"已购买并佩戴「{captured.title}」！", () => OpenShopPanel("cosmetics")),
                                         e => _toast(e)));
                                 }, "确认直购");
-                        }, 0.44f);
+                        }, 0.48f);
                 }
                 else
                 {
                     if (allowGift)
                     {
                         BuyuUiToolkit.CreateRegisteredButton(card, _catalog, "secondary", "赠好友",
-                            new Vector2(0.30f, 0.12f), Vector2.zero, () =>
-                                OpenGiftTargetModal(prof, captured.id, captured.title, captured.price, curLabel, () => OpenShopPanel("cosmetics")), 0.42f);
+                            new Vector2(0.28f, 0.125f), Vector2.zero, () =>
+                                OpenGiftTargetModal(prof, captured.id, captured.title, captured.price, curLabel, () => OpenShopPanel("cosmetics")), 0.48f);
                     }
                     BuyuUiToolkit.CreateRegisteredButton(card, _catalog, equipped ? "secondary" : "primary",
-                        equipped ? "卸下" : "佩戴",
-                        new Vector2(allowGift ? 0.72f : 0.50f, 0.12f), Vector2.zero, () =>
+                        equipped ? "卸 下" : "佩 戴",
+                        new Vector2(allowGift ? 0.72f : 0.50f, 0.125f), Vector2.zero, () =>
                         {
                             string nextId = equipped ? "" : captured.id;
                             _host.StartCoroutine(_metaApi.EquipCosmetic(prof.player_id, captured.slot, nextId, r =>
                                 HandleProfileReply(r, r?.message ?? "外观状态已更新！", () => OpenShopPanel("cosmetics")),
                                 e => _toast(e)));
-                        }, 0.46f);
+                        }, 0.50f);
                 }
             }
         }
@@ -2791,57 +2891,94 @@ namespace BuyuClient.UI
             }
 
             var audio = BuyuAudioEngine.Instance;
-            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0.21f, 0f), new Vector2(1f, 0.98f), Vector2.zero, Vector2.zero, 10f);
-            AddVolumeSliderRow(list, "icons/sound", "主音量大小", audio != null ? audio.MasterVolume : 1f, v => { if (audio != null) audio.MasterVolume = v; });
-            AddVolumeSliderRow(list, "icons/music", "背景音乐音量（五声音阶雅乐）", audio != null ? audio.MusicVolume : 0.85f, v => { if (audio != null) audio.MusicVolume = v; });
-            AddVolumeSliderRow(list, "icons/sound", "捕鱼与技能音效音量", audio != null ? audio.SfxVolume : 0.90f, v => { if (audio != null) audio.SfxVolume = v; });
-            AddSettingRow(list, "icons/music", "背景音乐开关", audio == null || audio.MusicEnabled, v => { if (audio != null) audio.MusicEnabled = v; });
-            AddSettingRow(list, "icons/sound", "捕鱼与技能音效开关", audio == null || audio.SfxEnabled, v => { if (audio != null) audio.SfxEnabled = v; });
-            AddSettingRow(list, "icons/vibration", "爆金与 Boss 震海震动反馈（移动端）", audio == null || audio.VibrationEnabled, v => { if (audio != null) audio.VibrationEnabled = v; });
-            AddSettingRow(list, "icons/settings", "柔和画面（减弱震海与闪光护眼）", audio != null && audio.ReduceFlashAndShake, v => { if (audio != null) audio.ReduceFlashAndShake = v; });
-            AddSettingRow(list, "icons/settings", "原生端优先 WebSocket（WebGL/小游戏强制 WS）", _getPreferWebSocket(), v => _setPreferWebSocket(v));
+            // Clean 6-row layout fitting 100% inside the modal with ZERO bottom clipping + bottom Restore/Save buttons (matching 24-settings.png 1:1!)
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0.21f, 0.16f), new Vector2(1f, 0.98f), Vector2.zero, Vector2.zero, 10f);
+            AddVolumeSliderRow(list, "icons/sound", "主音量", audio != null ? audio.MasterVolume : 1f, v => { if (audio != null) audio.MasterVolume = v; });
+            AddVolumeSliderRow(list, "icons/music", "音乐", audio != null ? audio.MusicVolume : 0.85f, v => { if (audio != null) audio.MusicVolume = v; });
+            AddVolumeSliderRow(list, "icons/sound", "音效", audio != null ? audio.SfxVolume : 0.90f, v => { if (audio != null) audio.SfxVolume = v; });
+            AddSettingRow(list, "icons/vibration", "震动", audio == null || audio.VibrationEnabled, v => { if (audio != null) audio.VibrationEnabled = v; });
+            AddSettingRow(list, "icons/settings", "柔和画面（减弱震海与闪光）", audio != null && audio.ReduceFlashAndShake, v => { if (audio != null) audio.ReduceFlashAndShake = v; });
+            AddSettingRow(list, "icons/settings", "原生端优先 WebSocket", _getPreferWebSocket(), v => _setPreferWebSocket(v));
+
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", "恢复默认",
+                new Vector2(0.45f, 0.075f), Vector2.zero, () =>
+                {
+                    if (audio != null)
+                    {
+                        audio.MasterVolume = 1f;
+                        audio.MusicVolume = 0.85f;
+                        audio.SfxVolume = 0.90f;
+                        audio.MusicEnabled = true;
+                        audio.SfxEnabled = true;
+                        audio.VibrationEnabled = true;
+                        audio.ReduceFlashAndShake = false;
+                    }
+                    _toast("已恢复默认音画设置");
+                    OpenSettingsPanel(false);
+                }, 0.78f);
+
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "保存设置",
+                new Vector2(0.76f, 0.075f), Vector2.zero, () =>
+                {
+                    _toast("设置已自动保存生效");
+                    CloseAll();
+                }, 0.82f);
         }
 
         private void AddVolumeSliderRow(RectTransform list, string iconId, string title, float initialVol, Action<float> onChanged)
         {
-            var row = BuyuUiToolkit.CreateListRow(list, _catalog, 88f);
+            var row = BuyuUiToolkit.CreateListRow(list, _catalog, 82f);
             var icon = BuyuUiToolkit.CreateImage(row, "Icon", _catalog.LoadSprite(iconId));
             icon.preserveAspect = true;
             icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            icon.rectTransform.anchoredPosition = new Vector2(56f, 0f);
-            icon.rectTransform.sizeDelta = new Vector2(48f, 48f);
+            icon.rectTransform.anchoredPosition = new Vector2(54f, 0f);
+            icon.rectTransform.sizeDelta = new Vector2(44f, 44f);
 
-            var lbl = BuyuUiToolkit.CreateText(row, "Title", _catalog.DisplayFont, title, 21, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 14);
+            var lbl = BuyuUiToolkit.CreateText(row, "Title", _catalog.DisplayFont, title, 24, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft);
             lbl.rectTransform.anchorMin = Vector2.zero;
-            lbl.rectTransform.anchorMax = new Vector2(0.45f, 1f);
-            lbl.rectTransform.offsetMin = new Vector2(98f, 8f);
-            lbl.rectTransform.offsetMax = new Vector2(-8f, -8f);
+            lbl.rectTransform.anchorMax = new Vector2(0.32f, 1f);
+            lbl.rectTransform.offsetMin = new Vector2(94f, 6f);
+            lbl.rectTransform.offsetMax = new Vector2(-8f, -6f);
 
             var slider = BuyuUiToolkit.CreateJadeSlider(row, _catalog, initialVol, onChanged, out _);
             var sRt = slider.GetComponent<RectTransform>();
-            sRt.anchorMin = new Vector2(0.47f, 0.14f);
-            sRt.anchorMax = new Vector2(0.96f, 0.86f);
+            sRt.anchorMin = new Vector2(0.33f, 0.10f);
+            sRt.anchorMax = new Vector2(0.96f, 0.90f);
             sRt.offsetMin = sRt.offsetMax = Vector2.zero;
         }
 
         private void AddSettingRow(RectTransform list, string iconId, string title, bool initial, Action<bool> onChanged)
         {
-            var row = BuyuUiToolkit.CreateListRow(list, _catalog, 84f);
+            var row = BuyuUiToolkit.CreateListRow(list, _catalog, 80f);
             var icon = BuyuUiToolkit.CreateImage(row, "Icon", _catalog.LoadSprite(iconId));
             icon.preserveAspect = true;
             icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            icon.rectTransform.anchoredPosition = new Vector2(56f, 0f);
-            icon.rectTransform.sizeDelta = new Vector2(48f, 48f);
+            icon.rectTransform.anchoredPosition = new Vector2(54f, 0f);
+            icon.rectTransform.sizeDelta = new Vector2(44f, 44f);
 
-            var lbl = BuyuUiToolkit.CreateText(row, "Title", _catalog.PrimaryFont, title, 21, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 14);
+            var lbl = BuyuUiToolkit.CreateText(row, "Title", _catalog.DisplayFont, title, 23, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 16);
             lbl.rectTransform.anchorMin = Vector2.zero;
-            lbl.rectTransform.anchorMax = new Vector2(0.76f, 1f);
-            lbl.rectTransform.offsetMin = new Vector2(98f, 8f);
-            lbl.rectTransform.offsetMax = new Vector2(-10f, -8f);
+            lbl.rectTransform.anchorMax = new Vector2(0.72f, 1f);
+            lbl.rectTransform.offsetMin = new Vector2(94f, 6f);
+            lbl.rectTransform.offsetMax = new Vector2(-10f, -6f);
+
+            var stateLbl = BuyuUiToolkit.CreateText(row, "StateTxt", _catalog.DisplayFont, initial ? "开" : "关", 22,
+                initial ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.MutedInk, TextAnchor.MiddleCenter);
+            stateLbl.rectTransform.anchorMin = new Vector2(0.90f, 0f);
+            stateLbl.rectTransform.anchorMax = new Vector2(0.97f, 1f);
+            stateLbl.rectTransform.offsetMin = stateLbl.rectTransform.offsetMax = Vector2.zero;
 
             BuyuRegisteredControl toggle = null;
             toggle = BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "toggle", string.Empty,
-                new Vector2(0.89f, 0.5f), Vector2.zero, () => onChanged(toggle.Selected), 0.88f);
+                new Vector2(0.83f, 0.5f), Vector2.zero, () =>
+                {
+                    if (stateLbl != null)
+                    {
+                        stateLbl.text = toggle.Selected ? "开" : "关";
+                        stateLbl.color = toggle.Selected ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.MutedInk;
+                    }
+                    onChanged(toggle.Selected);
+                }, 0.98f);
             toggle.Selected = initial;
         }
 

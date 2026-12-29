@@ -514,6 +514,7 @@ namespace BuyuClient.UI
             img.sprite = catalog.LoadSprite(rowId);
             ApplySlicedHeightScale(img, height);
             img.raycastTarget = false;
+            img.rectTransform.sizeDelta = new Vector2(0f, height);
             var le = rowGo.GetComponent<LayoutElement>();
             le.minHeight = height;
             le.preferredHeight = height;
@@ -688,26 +689,46 @@ namespace BuyuClient.UI
             return ring.rectTransform;
         }
 
+        public static RectTransform CreateHeroShowcaseBackdrop(Transform parent, BuyuArtCatalog catalog, string iconId, float haloSize, float itemSize)
+        {
+            var halo = CreateImage(parent, "HeroGlowHalo",
+                catalog.LoadSprite(catalog.HasAsset(BuyuArtCatalog.V6HeroItemGlowHalo) ? BuyuArtCatalog.V6HeroItemGlowHalo : BuyuArtCatalog.V3ItemMedallionGold));
+            halo.preserveAspect = true;
+            halo.rectTransform.sizeDelta = new Vector2(haloSize, haloSize);
+
+            if (!string.IsNullOrEmpty(iconId) && catalog.HasAsset(iconId))
+            {
+                var ic = CreateImage(halo.rectTransform, "HeroArt", catalog.LoadSprite(iconId));
+                ic.preserveAspect = true;
+                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0.5f, 0.54f);
+                ic.rectTransform.anchoredPosition = Vector2.zero;
+                ic.rectTransform.sizeDelta = new Vector2(itemSize, itemSize);
+            }
+            return halo.rectTransform;
+        }
+
         public static Slider CreateJadeSlider(Transform parent, BuyuArtCatalog catalog, float initial01, Action<float> onChanged, out Text readoutLabel)
         {
             var rootGo = new GameObject("JadeSlider", typeof(RectTransform), typeof(Slider));
             rootGo.transform.SetParent(parent, false);
             var rootRt = rootGo.GetComponent<RectTransform>();
 
+            // Thick emerald-gold slider track matching 24-settings.png (no razor-thin height squashing!)
             var bg = CreateImage(rootRt, "Track", catalog.LoadSprite("ui/hud/progress-track"));
-            ApplySlicedHeightScale(bg, 24f);
+            bg.type = Image.Type.Sliced;
+            bg.pixelsPerUnitMultiplier = 2.0f;
             bg.rectTransform.anchorMin = new Vector2(0f, 0.5f);
             bg.rectTransform.anchorMax = new Vector2(0.84f, 0.5f);
             bg.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            bg.rectTransform.sizeDelta = new Vector2(0f, 24f);
+            bg.rectTransform.sizeDelta = new Vector2(0f, 40f);
 
             var fillAreaGo = new GameObject("FillArea", typeof(RectTransform));
             fillAreaGo.transform.SetParent(bg.rectTransform, false);
             var fillAreaRt = fillAreaGo.GetComponent<RectTransform>();
             fillAreaRt.anchorMin = Vector2.zero;
             fillAreaRt.anchorMax = Vector2.one;
-            fillAreaRt.offsetMin = new Vector2(6f, 4f);
-            fillAreaRt.offsetMax = new Vector2(-6f, -4f);
+            fillAreaRt.offsetMin = new Vector2(12f, 9f);
+            fillAreaRt.offsetMax = new Vector2(-12f, -9f);
 
             var fillImg = CreateImage(fillAreaRt, "Fill", catalog.LoadSprite("ui/hud/progress-fill"));
             fillImg.type = Image.Type.Sliced;
@@ -718,15 +739,15 @@ namespace BuyuClient.UI
             var handleAreaRt = handleAreaGo.GetComponent<RectTransform>();
             handleAreaRt.anchorMin = Vector2.zero;
             handleAreaRt.anchorMax = Vector2.one;
-            handleAreaRt.offsetMin = new Vector2(18f, 0f);
-            handleAreaRt.offsetMax = new Vector2(-18f, 0f);
+            handleAreaRt.offsetMin = new Vector2(20f, 0f);
+            handleAreaRt.offsetMax = new Vector2(-20f, 0f);
 
             var handleImg = CreateImage(handleAreaRt, "TaijiHandle", catalog.LoadSprite("ui/additions/slider-thumb-normal"));
             handleImg.preserveAspect = true;
             handleImg.raycastTarget = true;
-            handleImg.rectTransform.sizeDelta = new Vector2(44f, 44f);
+            handleImg.rectTransform.sizeDelta = new Vector2(46f, 46f);
 
-            readoutLabel = CreateText(rootRt, "ValueReadout", catalog.DisplayFont, $"{Mathf.RoundToInt(initial01 * 100f)}", 22, DarkInk, TextAnchor.MiddleCenter);
+            readoutLabel = CreateText(rootRt, "ValueReadout", catalog.DisplayFont, $"{Mathf.RoundToInt(initial01 * 100f)}", 24, DarkInk, TextAnchor.MiddleCenter);
             readoutLabel.rectTransform.anchorMin = new Vector2(0.86f, 0f);
             readoutLabel.rectTransform.anchorMax = new Vector2(1f, 1f);
             readoutLabel.rectTransform.offsetMin = readoutLabel.rectTransform.offsetMax = Vector2.zero;
@@ -831,6 +852,9 @@ namespace BuyuClient.UI
             var t = go.GetComponent<Text>();
             t.font = font;
             t.fontSize = fontSize;
+            // Commercial calligraphy weight: bold stroke on titles, buttons, headers & crisp high-contrast labels (R4 fix)
+            if (fontSize >= 18 || color == LightCream || color == WarmGold)
+                t.fontStyle = FontStyle.Bold;
             t.text = text;
             t.color = color;
             t.alignment = align;

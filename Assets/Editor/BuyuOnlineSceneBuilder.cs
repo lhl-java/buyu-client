@@ -251,6 +251,20 @@ namespace BuyuClient.Editor
                     BuyuArtCatalog.V5CardRogueJadeTablet,
                     BuyuArtCatalog.V5PropGoldenEggIntact,
                     BuyuArtCatalog.V5PropGoldenEggCracked,
+
+                    // All 12 ui-fidelity-v6 1:1 3/4 hero cannons, Start koi plaque, glow halo, and unique shop chests
+                    BuyuArtCatalog.V6CannonHero1,
+                    BuyuArtCatalog.V6CannonHero2,
+                    BuyuArtCatalog.V6CannonHero3,
+                    BuyuArtCatalog.V6CannonHero4,
+                    BuyuArtCatalog.V6CannonHero5,
+                    BuyuArtCatalog.V6CannonHero6,
+                    BuyuArtCatalog.V6StartPlayPlaque,
+                    BuyuArtCatalog.V6HeroItemGlowHalo,
+                    BuyuArtCatalog.V6ShopChoiceBox,
+                    BuyuArtCatalog.V6ShopBundleGift,
+                    BuyuArtCatalog.V6ShopWeaponSkinBox,
+                    BuyuArtCatalog.V6ShopThemeScroll,
                 };
                 foreach (var id in requiredIds)
                 {
