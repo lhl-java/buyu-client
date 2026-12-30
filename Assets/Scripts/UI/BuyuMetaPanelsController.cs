@@ -8,6 +8,7 @@ using BuyuClient.Fishing;
 using BuyuClient.Net;
 using BuyuClient.Platform;
 using BuyuClient.Proto.Fishing;
+using BuyuClient.Theme;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -48,6 +49,9 @@ namespace BuyuClient.UI
         public Action<string> ApplyOfflineTableTheme { get; set; }
         public Func<ulong> GetActiveRoomId { get; set; }
         public Action<string> TriggerOfflineCelebration { get; set; }
+        public Action OnOpenWorkshopAndBlitzHub { get; set; }
+        public Action OnReplayInteractiveTutorial { get; set; }
+        public Func<string> GetLastBlitzDuelCode { get; set; }
 
         private RectTransform _activeModal;
         private RectTransform _activeSubModal;
@@ -233,11 +237,17 @@ namespace BuyuClient.UI
                     }
                 }, 0.62f);
             BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", "开好友私密桌",
-                new Vector2(0.56f, 0.06f), Vector2.zero, () => OpenCreatePrivateRoomModal(initialSea), 0.64f);
+                new Vector2(0.53f, 0.06f), Vector2.zero, () => OpenCreatePrivateRoomModal(initialSea), 0.58f);
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "⚡6位码工坊/90s爽局",
+                new Vector2(0.71f, 0.06f), Vector2.zero, () =>
+                {
+                    CloseAll();
+                    OnOpenWorkshopAndBlitzHub?.Invoke();
+                }, 0.58f);
 
-            var liveStatus = BuyuUiToolkit.CreateText(body, "LiveRoomStatus", _catalog.PrimaryFont, "正在同步在线公开房间...", 16, BuyuUiToolkit.MutedInk, TextAnchor.MiddleRight);
-            liveStatus.rectTransform.anchorMin = new Vector2(0.68f, 0.01f);
-            liveStatus.rectTransform.anchorMax = new Vector2(0.98f, 0.11f);
+            var liveStatus = BuyuUiToolkit.CreateText(body, "LiveRoomStatus", _catalog.PrimaryFont, "正在同步在线公开房间...", 15, BuyuUiToolkit.MutedInk, TextAnchor.MiddleRight);
+            liveStatus.rectTransform.anchorMin = new Vector2(0.80f, 0.01f);
+            liveStatus.rectTransform.anchorMax = new Vector2(0.99f, 0.11f);
             liveStatus.rectTransform.offsetMin = liveStatus.rectTransform.offsetMax = Vector2.zero;
 
             _host.StartCoroutine(_gatewayApi.GetRooms((uint)initialSea, resp =>
@@ -1511,6 +1521,8 @@ namespace BuyuClient.UI
         private string ResolveShopHeroArtId(string itemId, string fallbackIconId)
         {
             if (string.IsNullOrEmpty(itemId)) return fallbackIconId;
+            if (itemId.Contains("pet") && !string.IsNullOrEmpty(fallbackIconId) && _catalog.HasAsset(fallbackIconId))
+                return fallbackIconId;
             if (itemId.Contains("choice") && _catalog.HasAsset(BuyuArtCatalog.V6ShopChoiceBox))
                 return BuyuArtCatalog.V6ShopChoiceBox;
             if (itemId.Contains("weapon") || itemId.Contains("sword") || itemId.Contains("ruyi") || itemId.Contains("spear"))
@@ -1598,16 +1610,18 @@ namespace BuyuClient.UI
 
                     var card = BuyuUiToolkit.CreateGridCard(grid, _catalog, false);
 
-                    var tag = BuyuUiToolkit.CreateText(card, "Tag", _catalog.DisplayFont, $"8折组合包 · 战力 +0", 15, BuyuUiToolkit.JadeHighlight, TextAnchor.MiddleCenter);
+                    string foldText = bundle.discount_pct == 15 ? "8.5折缺口补齐" : $"{(100 - bundle.discount_pct) / 10.0:0.#}折组合包";
+                    var tag = BuyuUiToolkit.CreateText(card, "Tag", _catalog.DisplayFont, $"{foldText} · 战力 +0", 15, BuyuUiToolkit.JadeHighlight, TextAnchor.MiddleCenter);
                     tag.rectTransform.anchorMin = new Vector2(0.06f, 0.87f);
                     tag.rectTransform.anchorMax = new Vector2(0.94f, 0.96f);
                     tag.rectTransform.offsetMin = tag.rectTransform.offsetMax = Vector2.zero;
 
-                    var med = BuyuUiToolkit.CreateHeroShowcaseBackdrop(card, _catalog, artKey, 132f, 120f);
+                    string heroBundleArt = bundle.id.Contains("pet") && _catalog.HasAsset(bundle.icon_id) ? bundle.icon_id : artKey;
+                    var med = BuyuUiToolkit.CreateHeroShowcaseBackdrop(card, _catalog, heroBundleArt, 132f, 120f);
                     med.anchorMin = med.anchorMax = new Vector2(0.5f, 0.66f);
                     med.anchoredPosition = Vector2.zero;
 
-                    string shortTitle = bundle.title.Replace("（8折）", "").Replace("(8折)", "");
+                    string shortTitle = bundle.title.Replace("（8折）", "").Replace("(8折)", "").Replace("（8.5 折缺口补齐）", "");
                     var title = BuyuUiToolkit.CreateText(card, "Title", _catalog.DisplayFont, shortTitle, 20, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 15);
                     title.rectTransform.anchorMin = new Vector2(0.06f, 0.36f);
                     title.rectTransform.anchorMax = new Vector2(0.94f, 0.46f);
@@ -1624,40 +1638,62 @@ namespace BuyuClient.UI
 
                     var capBundle = bundle;
                     var bBtn = BuyuUiToolkit.CreateRegisteredButton(card, _catalog, allOwned ? "secondary" : "primary",
-                        allOwned ? "已齐套" : "购 买",
+                        allOwned ? "已齐套" : "补齐直购",
                         new Vector2(0.5f, 0.125f), Vector2.zero, () =>
                         {
-                            BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "纯外观组合包确认",
-                                $"购入「{capBundle.title}」（{10 - capBundle.discount_pct / 10} 折，已拥自动折减差价，战力加成 = {capBundle.combat_bonus}）？", () =>
-                                {
-                                    _host.StartCoroutine(_metaApi.BuyCosmeticBundle(prof.player_id, capBundle.id, r =>
-                                        HandleProfileReply(r, r?.message ?? $"已购入组合包「{capBundle.title}」！", () => OpenShopPanel("cosmetics")),
-                                        e => _toast(e)));
-                                }, "确认购入");
+                            _host.StartCoroutine(_metaApi.GetBundleQuote(prof.player_id, capBundle.id, qResp =>
+                            {
+                                var q = qResp?.quote;
+                                long quoted = q != null ? q.quoted_price : capBundle.bundle_price;
+                                string sig = q != null ? q.quote_signature : "";
+                                BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "Steam 式缺口折算报价确认",
+                                    $"购入「{capBundle.title}」？\n已拥单品自动扣减后实付：{quoted:N0} {curLabel}（原总价 {capBundle.original_price:N0}，战力加成 = {capBundle.combat_bonus}，含防并发报价签名）。", () =>
+                                    {
+                                        _host.StartCoroutine(_metaApi.BuyCosmeticBundleWithQuote(prof.player_id, capBundle.id, quoted, sig, r =>
+                                            HandleProfileReply(r, r?.message ?? $"已补齐「{capBundle.title}」！", () => OpenShopPanel("cosmetics")),
+                                            e => _toast(e)));
+                                    }, "确认补齐");
+                            }, _ =>
+                            {
+                                BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "纯外观组合包确认",
+                                    $"购入「{capBundle.title}」（已拥自动折减差价，战力加成 = {capBundle.combat_bonus}）？", () =>
+                                    {
+                                        _host.StartCoroutine(_metaApi.BuyCosmeticBundle(prof.player_id, capBundle.id, r =>
+                                            HandleProfileReply(r, r?.message ?? $"已购入组合包「{capBundle.title}」！", () => OpenShopPanel("cosmetics")),
+                                            e => _toast(e)));
+                                    }, "确认购入");
+                            }));
                         }, 0.62f);
                     bBtn.Interactable = !allOwned;
                 }
             }
 
-            // 2. Individual 0-Stat Pure Cosmetics Cards (clean 2-button footer: 试穿 + 购买, zero 9px 3-button cramming!)
+            // 2. Individual 0-Stat Pure Cosmetics & Companion Pets Cards (Axis ① 1-match free trial + Axis ③ Friend Gifting)
             foreach (var cos in mon.cosmetics)
             {
-                bool owned = prof.owned_cosmetics != null && prof.owned_cosmetics.Contains(cos.id);
+                bool isFreeDefaultPet = cos.price <= 0 || cos.id == "cos_pet_default_xuangui";
+                bool owned = isFreeDefaultPet || (prof.owned_cosmetics != null && prof.owned_cosmetics.Contains(cos.id));
                 string eqId = null;
                 prof.equipped_cosmetics?.TryGetValue(cos.slot, out eqId);
+                if (string.IsNullOrEmpty(eqId) && cos.slot == "companion_pet") eqId = "cos_pet_default_xuangui";
                 bool equipped = owned && string.Equals(eqId, cos.id, StringComparison.Ordinal);
                 long trialExp = 0;
                 prof.active_cosmetic_trials?.TryGetValue(cos.id, out trialExp);
-                bool inTrial = !owned && trialExp > nowMs;
-                bool trialUsed = prof.cosmetic_trial_used != null && prof.cosmetic_trial_used.Contains(cos.id);
+                bool inMatchTrial = !owned && prof.active_match_trial_list != null && prof.active_match_trial_list.Any(e => e != null && e.cosmetic_id == cos.id);
+                bool matchTrialUsed = prof.match_trial_used != null && prof.match_trial_used.Contains(cos.id);
+                bool inTrial = !owned && (inMatchTrial || trialExp > nowMs);
+                bool trialUsed = matchTrialUsed && (prof.cosmetic_trial_used != null && prof.cosmetic_trial_used.Contains(cos.id));
                 string curLabel = cos.currency == "shells" ? "灵贝" : "灵玉";
                 string curIcon = cos.currency == "shells" ? "icons/shell" : "icons/jade";
 
-                var card = BuyuUiToolkit.CreateGridCard(grid, _catalog, equipped);
+                var card = BuyuUiToolkit.CreateGridCard(grid, _catalog, equipped || inMatchTrial);
 
-                string badgeText = equipped ? "★ 已佩戴 · 0数值" : (cos.shared_for_table ? "全桌共享 · 0数值" : (inTrial ? $"试用中 剩{Math.Max(1L, (trialExp - nowMs) / 60000L)}分" : "明码直购 · 0数值"));
+                string badgeText = isFreeDefaultPet ? "全员免费伴宠 · 0数值"
+                    : equipped ? "★ 已佩戴 · 0数值"
+                    : inMatchTrial ? "★ 本局免费试带中（结算回收）"
+                    : (cos.shared_for_table ? "全桌共享 · 0数值" : (inTrial ? $"试用中 剩{Math.Max(1L, (trialExp - nowMs) / 60000L)}分" : "明码直购 · 0数值"));
                 var tag = BuyuUiToolkit.CreateText(card, "Tag", _catalog.DisplayFont, badgeText, 15,
-                    equipped || cos.shared_for_table ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.InkAmber, TextAnchor.MiddleCenter);
+                    equipped || inMatchTrial || cos.shared_for_table || isFreeDefaultPet ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.InkAmber, TextAnchor.MiddleCenter);
                 tag.rectTransform.anchorMin = new Vector2(0.06f, 0.87f);
                 tag.rectTransform.anchorMax = new Vector2(0.94f, 0.96f);
                 tag.rectTransform.offsetMin = tag.rectTransform.offsetMax = Vector2.zero;
@@ -1675,20 +1711,26 @@ namespace BuyuClient.UI
                 pIc.preserveAspect = true;
                 pIc.rectTransform.anchorMin = pIc.rectTransform.anchorMax = new Vector2(0.32f, 0.285f);
                 pIc.rectTransform.sizeDelta = new Vector2(24f, 24f);
-                var pLbl = BuyuUiToolkit.CreateText(card, "PLbl", _catalog.DisplayFont, $"{cos.price} {curLabel}", 19, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft);
+                var pLbl = BuyuUiToolkit.CreateText(card, "PLbl", _catalog.DisplayFont, isFreeDefaultPet ? "全员免费赠送" : $"{cos.price} {curLabel}", 19, BuyuUiToolkit.InkAmber, TextAnchor.MiddleLeft);
                 pLbl.rectTransform.anchorMin = new Vector2(0.39f, 0.225f);
-                pLbl.rectTransform.anchorMax = new Vector2(0.90f, 0.345f);
+                pLbl.rectTransform.anchorMax = new Vector2(0.94f, 0.345f);
                 pLbl.rectTransform.offsetMin = pLbl.rectTransform.offsetMax = Vector2.zero;
 
                 var captured = cos;
                 if (!owned)
                 {
-                    bool useAdRetrial = trialUsed && !hasLightCard && allowAd;
-                    string trialLbl = inTrial ? "试用中" : useAdRetrial ? (hasAdFree ? "免广续" : "激励试") : "试穿1h";
+                    bool canMatchTrial = !matchTrialUsed;
+                    bool useAdRetrial = !canMatchTrial && trialUsed && !hasLightCard && allowAd;
+                    string trialLbl = inTrial ? "试带中" : canMatchTrial ? "试带1局" : useAdRetrial ? (hasAdFree ? "免广续" : "激励试") : "试穿1h";
                     var trialBtn = BuyuUiToolkit.CreateRegisteredButton(card, _catalog, "secondary", trialLbl,
                         new Vector2(0.28f, 0.125f), Vector2.zero, () =>
                         {
-                            if (useAdRetrial)
+                            if (canMatchTrial)
+                            {
+                                _host.StartCoroutine(_metaApi.StartMatchTrial(prof.player_id, captured.id, r =>
+                                    HandleProfileReply(r, r?.message ?? $"已开启「{captured.title}」1 局免费试带（结算自动回收）！", () => OpenShopPanel("cosmetics")), e => _toast(e)));
+                            }
+                            else if (useAdRetrial)
                             {
                                 var plat = PlatformServiceRegistry.Active;
                                 if (hasAdFree || plat.MonetizationTier == PlatformMonetizationTier.BuyToPlayPlusDlc)
@@ -1728,17 +1770,18 @@ namespace BuyuClient.UI
                 }
                 else
                 {
-                    if (allowGift)
+                    bool canGift = allowGift && !isFreeDefaultPet;
+                    if (canGift)
                     {
                         BuyuUiToolkit.CreateRegisteredButton(card, _catalog, "secondary", "赠好友",
                             new Vector2(0.28f, 0.125f), Vector2.zero, () =>
                                 OpenGiftTargetModal(prof, captured.id, captured.title, captured.price, curLabel, () => OpenShopPanel("cosmetics")), 0.48f);
                     }
                     BuyuUiToolkit.CreateRegisteredButton(card, _catalog, equipped ? "secondary" : "primary",
-                        equipped ? "卸 下" : "佩 戴",
-                        new Vector2(allowGift ? 0.72f : 0.50f, 0.125f), Vector2.zero, () =>
+                        equipped ? (isFreeDefaultPet ? "默认伴宠" : "卸 下") : "佩 戴",
+                        new Vector2(canGift ? 0.72f : 0.50f, 0.125f), Vector2.zero, () =>
                         {
-                            string nextId = equipped ? "" : captured.id;
+                            string nextId = equipped && !isFreeDefaultPet ? "" : captured.id;
                             _host.StartCoroutine(_metaApi.EquipCosmetic(prof.player_id, captured.slot, nextId, r =>
                                 HandleProfileReply(r, r?.message ?? "外观状态已更新！", () => OpenShopPanel("cosmetics")),
                                 e => _toast(e)));
@@ -2891,8 +2934,60 @@ namespace BuyuClient.UI
             }
 
             var audio = BuyuAudioEngine.Instance;
-            // Clean 6-row layout fitting 100% inside the modal with ZERO bottom clipping + bottom Restore/Save buttons (matching 24-settings.png 1:1!)
+            var prof = _getProfile();
+            var tm = BuyuThemeManager.Instance;
             var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0.21f, 0.16f), new Vector2(1f, 0.98f), Vector2.zero, Vector2.zero, 10f);
+
+            // V6 Row 1: 1-Client 3-Theme Live Switcher (dao_q / coc_cartoon / native)
+            AddActionRow(list, "icons/cannon-skin",
+                $"美术画风：{BuyuThemeManager.ToThemeDisplayName(tm.ActiveTheme)}",
+                tm.IsSingleThemeLocked ? "单包锁定" : "一键换肤",
+                () =>
+                {
+                    if (tm.IsSingleThemeLocked) { _toast("当前为单画风物理裁剪构建包"); return; }
+                    ThemeId next = tm.ActiveTheme == ThemeId.DaoQ ? ThemeId.CocCartoon
+                                 : tm.ActiveTheme == ThemeId.CocCartoon ? ThemeId.Native
+                                 : ThemeId.DaoQ;
+                    tm.SetTheme(next);
+                    if (prof != null)
+                        _host.StartCoroutine(_metaApi.UpdateTutorialAndPrefs(prof.player_id, "", 0, tm.ActiveThemeKey, "", _ => { }, _ => { }));
+                    _toast($"已实时切换画风为【{BuyuThemeManager.ToThemeDisplayName(next)}】（逻辑/碰撞/鱼道 100% 同桌互通）");
+                    OpenSettingsPanel(false);
+                });
+
+            // V6 Row 2: Independent Landscape (1920x1080) / Portrait (1080x1920) UI Switcher
+            AddActionRow(list, "icons/settings",
+                tm.ActiveOrientation == UiOrientation.Portrait ? "界面朝向：竖屏版独立 UI (1080×1920)" : "界面朝向：横屏版独立 UI (1920×1080)",
+                tm.ActiveOrientation == UiOrientation.Portrait ? "切横屏版" : "切竖屏版",
+                () =>
+                {
+                    var nextO = tm.ActiveOrientation == UiOrientation.Portrait ? UiOrientation.Landscape : UiOrientation.Portrait;
+                    tm.SetOrientation(nextO);
+                    string oStr = nextO == UiOrientation.Portrait ? "portrait" : "landscape";
+                    if (prof != null)
+                        _host.StartCoroutine(_metaApi.UpdateTutorialAndPrefs(prof.player_id, "", 0, "", oStr, _ => { }, _ => { }));
+                    _toast(nextO == UiOrientation.Portrait ? "已切换至竖屏独立 UI（每控件显式锚点生效）" : "已切换至横屏独立 UI（1920×1080 scale=1.000）");
+                    OpenSettingsPanel(false);
+                });
+
+            // V6 Row 3: Zero-Preach 45s Non-Blocking Interactive Tutorial Replay
+            AddActionRow(list, "icons/book",
+                "45 秒首局互动实操引导（非阻断气泡 · 随时跳过）",
+                "重温引导",
+                () =>
+                {
+                    BuyuInteractiveTutorialOverlay.MarkLocalAndCloudState(false);
+                    if (prof != null)
+                    {
+                        prof.tutorial_completed = false;
+                        prof.tutorial_skipped = false;
+                        _host.StartCoroutine(_metaApi.UpdateTutorialAndPrefs(prof.player_id, "reset", 0, "", "", _ => { }, _ => { }));
+                    }
+                    CloseAll();
+                    OnReplayInteractiveTutorial?.Invoke();
+                    _toast("已开启 45 秒非阻断实操引导重温（进桌即刻体验）");
+                });
+
             AddVolumeSliderRow(list, "icons/sound", "主音量", audio != null ? audio.MasterVolume : 1f, v => { if (audio != null) audio.MasterVolume = v; });
             AddVolumeSliderRow(list, "icons/music", "音乐", audio != null ? audio.MusicVolume : 0.85f, v => { if (audio != null) audio.MusicVolume = v; });
             AddVolumeSliderRow(list, "icons/sound", "音效", audio != null ? audio.SfxVolume : 0.90f, v => { if (audio != null) audio.SfxVolume = v; });
@@ -2923,6 +3018,25 @@ namespace BuyuClient.UI
                     _toast("设置已自动保存生效");
                     CloseAll();
                 }, 0.82f);
+        }
+
+        private void AddActionRow(RectTransform list, string iconId, string title, string buttonText, Action onClick)
+        {
+            var row = BuyuUiToolkit.CreateListRow(list, _catalog, 80f);
+            var icon = BuyuUiToolkit.CreateImage(row, "Icon", _catalog.LoadSprite(iconId));
+            icon.preserveAspect = true;
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            icon.rectTransform.anchoredPosition = new Vector2(54f, 0f);
+            icon.rectTransform.sizeDelta = new Vector2(44f, 44f);
+
+            var lbl = BuyuUiToolkit.CreateText(row, "Title", _catalog.DisplayFont, title, 21, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 14);
+            lbl.rectTransform.anchorMin = Vector2.zero;
+            lbl.rectTransform.anchorMax = new Vector2(0.73f, 1f);
+            lbl.rectTransform.offsetMin = new Vector2(94f, 6f);
+            lbl.rectTransform.offsetMax = new Vector2(-10f, -6f);
+
+            BuyuUiToolkit.CreateRegisteredButton(row, _catalog, "secondary", buttonText,
+                new Vector2(0.86f, 0.5f), Vector2.zero, onClick, 0.56f);
         }
 
         private void AddVolumeSliderRow(RectTransform list, string iconId, string title, float initialVol, Action<float> onChanged)
@@ -3102,19 +3216,43 @@ namespace BuyuClient.UI
                 rLbl.rectTransform.offsetMin = rLbl.rectTransform.offsetMax = Vector2.zero;
             }
 
-            // Bottom Action Row matching 26-settlement.png
-            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", "复制趣味战报",
-                new Vector2(0.36f, 0.055f), Vector2.zero, () =>
+            // Bottom Action Row matching 26-settlement.png + V6 6-Char Same-Seed Duel Code (PKxxxx) & Companion Pet Co-Frame!
+            string duelCode = GetLastBlitzDuelCode != null ? GetLastBlitzDuelCode() : null;
+            if (string.IsNullOrEmpty(duelCode))
+            {
+                uint hash = (uint)((report.CoinsWon * 31 + report.TotalCaught * 131 + (long)prof.player_id) & 0xFFFF);
+                duelCode = $"PK{hash:X4}";
+            }
+            string activePetId = "cos_pet_default_xuangui";
+            if (prof.equipped_cosmetics != null && prof.equipped_cosmetics.TryGetValue("companion_pet", out var eqPet) && !string.IsNullOrEmpty(eqPet))
+                activePetId = eqPet;
+            string petArtKey = activePetId switch
+            {
+                "cos_pet_fortune_koi" => "themes/shared/pet-fortune-koi",
+                "cos_pet_jade_qilin"  => "themes/shared/pet-jade-qilin",
+                "cos_pet_crystal_kun" => "themes/shared/pet-crystal-kun",
+                _                     => "themes/shared/pet-xuangui",
+            };
+            if (_catalog.HasAsset(petArtKey))
+            {
+                var petCameo = BuyuUiToolkit.CreateImage(body, "SettlementCompanionPetCameo", _catalog.LoadSprite(petArtKey));
+                petCameo.preserveAspect = true;
+                petCameo.rectTransform.anchorMin = petCameo.rectTransform.anchorMax = new Vector2(0.22f, 0.21f);
+                petCameo.rectTransform.sizeDelta = new Vector2(106f, 106f);
+            }
+
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", $"复制挑衅码 {duelCode}",
+                new Vector2(0.35f, 0.055f), Vector2.zero, () =>
                 {
                     ulong roomId = GetActiveRoomId != null ? GetActiveRoomId() : 0;
                     string roomHint = roomId > 0 ? $"（房号 #{roomId}）" : "";
-                    string card = $"【灵海仙渔·0氪公平开黑战报】{prof.display_name} 斩获「{funTitle}」！本局狂揽 +{report.CoinsWon:N0} 灵币（捕获 {report.TotalCaught} 条）{roomHint}，能振刀反震龙王、3 分钟一局随时停，来同桌一起爆金！";
+                    string card = $"【灵海仙渔·同图挑衅战报】{prof.display_name} 斩获「{funTitle}」狂揽 +{report.CoinsWon:N0} 灵币{roomHint}！输入 6 位同种子挑衅码【{duelCode}】复刻同图鱼潮正面比拼！";
                     GUIUtility.systemCopyBuffer = card;
-                    _toast("趣味战报已复制，快发好友/微信群拉人同桌开黑！");
+                    _toast($"已复制 6 位同图挑衅码【{duelCode}】与战报，发好友一键复刻对决！");
                 }, 0.72f);
 
             BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "返回仙港",
-                new Vector2(0.64f, 0.055f), Vector2.zero, () => { CloseAll(); onDone?.Invoke(); }, 0.72f);
+                new Vector2(0.65f, 0.055f), Vector2.zero, () => { CloseAll(); onDone?.Invoke(); }, 0.72f);
         }
 
         public static string ComputeFunTableTitle(uint totalCaught, long coinsWon, uint shotsFired, long netCoins)

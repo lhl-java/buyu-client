@@ -422,8 +422,34 @@ namespace BuyuClient.Art
             return asset;
         }
 
-        public bool HasAsset(string id) => _assets.ContainsKey(id);
-        public Sprite LoadSprite(string assetId) => BuyuArtLoader.LoadSprite(GetAsset(assetId));
+        public bool HasAsset(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            if (_assets.ContainsKey(id)) return true;
+            string resolved = BuyuClient.Theme.BuyuThemeManager.Instance.ResolveAssetId(id);
+            return !string.IsNullOrEmpty(resolved) && _assets.ContainsKey(resolved);
+        }
+
+        public Sprite LoadSprite(string assetId)
+        {
+            string resolvedId = BuyuClient.Theme.BuyuThemeManager.Instance.ResolveAssetId(assetId);
+            string themeKey = BuyuClient.Theme.BuyuThemeManager.Instance.ActiveThemeKey;
+
+            // Priority 1: Unity SpriteAtlas V2 Icon & UI Common Atlas (`SpriteAtlas.GetSprite(key)`)
+            var atlasSpr = BuyuSpriteAtlasRegistry.TryGetSprite(themeKey, resolvedId);
+            if (atlasSpr != null) return atlasSpr;
+            if (!string.Equals(resolvedId, assetId, StringComparison.Ordinal))
+            {
+                atlasSpr = BuyuSpriteAtlasRegistry.TryGetSprite(themeKey, assetId);
+                if (atlasSpr != null) return atlasSpr;
+            }
+
+            // Priority 2: Theme-resolved catalog asset (e.g. 1680x944 / 960x1056 shells & 1920x1080 sea maps)
+            if (!string.IsNullOrEmpty(resolvedId) && _assets.TryGetValue(resolvedId, out var themedAsset))
+                return BuyuArtLoader.LoadSprite(themedAsset);
+
+            return BuyuArtLoader.LoadSprite(GetAsset(assetId));
+        }
 
         public ArtClip GetClip(string clipId)
         {

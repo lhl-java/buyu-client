@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.U2D;
+
+namespace BuyuClient.Art
+{
+    /// <summary>
+    /// Runtime-only Unity SpriteAtlas V2 Icon & UI Common lookup registry.
+    /// Strictly adheres to V2 separation (zero Editor types in runtime code) and caches
+    /// SpriteAtlas.GetSprite(key) results to eliminate runtime clone GC allocations.
+    /// </summary>
+    public static class BuyuSpriteAtlasRegistry
+    {
+        private static bool _initialized;
+        private static readonly Dictionary<string, SpriteAtlas> LoadedAtlases = new(StringComparer.Ordinal);
+        private static readonly Dictionary<string, Sprite> CachedSprites = new(StringComparer.Ordinal);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        public static void EnsureInitialized()
+        {
+            if (_initialized) return;
+            _initialized = true;
+            SpriteAtlasManager.atlasRequested -= HandleAtlasRequested;
+            SpriteAtlasManager.atlasRequested += HandleAtlasRequested;
+        }
+
+        private static void HandleAtlasRequested(string tag, Action<SpriteAtlas> callback)
+        {
+            var atlas = LoadAtlas(tag);
+            if (atlas != null)
+                callback?.Invoke(atlas);
+        }
+
+        public static SpriteAtlas LoadAtlas(string atlasName)
+        {
+            if (string.IsNullOrEmpty(atlasName)) return null;
+            if (LoadedAtlases.TryGetValue(atlasName, out var cached) && cached != null)
+                return cached;
+
+            var atlas = Resources.Load<SpriteAtlas>("Buyu/Atlases/" + atlasName);
+            if (atlas != null)
+                LoadedAtlases[atlasName] = atlas;
+            return atlas;
+        }
+
+        public static string NormalizeAtlasSpriteKey(string assetId)
+        {
+            if (string.IsNullOrEmpty(assetId)) return string.Empty;
+            return assetId.Trim().Replace("/", "__");
+        }
+
+        public static Sprite TryGetSprite(string themeKey, string assetId)
+        {
+            EnsureInitialized();
+            if (string.IsNullOrEmpty(assetId)) return null;
+            string tKey = string.IsNullOrEmpty(themeKey) ? "dao_q" : themeKey;
+            string spriteKey = NormalizeAtlasSpriteKey(assetId);
+            string cacheKey = tKey + "::" + spriteKey;
+            if (CachedSprites.TryGetValue(cacheKey, out var hit) && hit != null)
+                return hit;
+
+            // Search Icons atlas first for icon/*, skills/*, pets/*, then UI_Common atlas
+            bool preferIcons = assetId.StartsWith("icons/", StringComparison.Ordinal) ||
+                               assetId.StartsWith("skills/", StringComparison.Ordinal) ||
+                               assetId.Contains("/pet-", StringComparison.Ordinal);
+
+            string firstAtlas = preferIcons ? $"Atlas_Icons_{tKey}" : $"Atlas_UI_Common_{tKey}";
+            string secondAtlas = preferIcons ? $"Atlas_UI_Common_{tKey}" : $"Atlas_Icons_{tKey}";
+
+            var spr = QueryAtlas(firstAtlas, spriteKey) ?? QueryAtlas(secondAtlas, spriteKey);
+            if (spr == null && !string.Equals(tKey, "dao_q", StringComparison.Ordinal))
+            {
+                // Shared gameplay icons (coin, jade, skills) fall back cleanly to dao_q shared icon atlas when present
+                spr = QueryAtlas("Atlas_Icons_dao_q", spriteKey);
+            }
+            if (spr != null)
+            {
+                spr.hideFlags = HideFlags.DontSave;
+                CachedSprites[cacheKey] = spr;
+            }
+            return spr;
+        }
+
+        private static Sprite QueryAtlas(string atlasName, string spriteKey)
+        {
+            var atlas = LoadAtlas(atlasName);
+            if (atlas == null || atlas.spriteCount <= 0) return null;
+            return atlas.GetSprite(spriteKey);
+        }
+
+        public static void ClearCache()
+        {
+            foreach (var spr in CachedSprites.Values)
+            {
+                if (spr == null) continue;
+                if (Application.isPlaying) UnityEngine.Object.Destroy(spr);
+                else UnityEngine.Object.DestroyImmediate(spr);
+            }
+            CachedSprites.Clear();
+            LoadedAtlases.Clear();
+        }
+    }
+}

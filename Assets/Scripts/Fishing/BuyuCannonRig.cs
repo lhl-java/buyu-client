@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Buyu;
+using BuyuClient.Animation;
 using BuyuClient.Art;
+using BuyuClient.Theme;
 using BuyuClient.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -49,6 +51,8 @@ namespace BuyuClient.Fishing
         private Image _cannonBarrel;
         private RectTransform _muzzle;
         private Image _guardShieldOverlay;
+        private BuyuSkeletalCharacterRig _companionRig;
+        private string _companionPetCosmeticId = "cos_pet_default_xuangui";
 
         private ulong _guardUntilMs;
         private float _aimAngleDeg;
@@ -205,6 +209,12 @@ namespace BuyuClient.Fishing
             _abilityBadge.preserveAspect = true;
             _abilityBadge.rectTransform.anchoredPosition = new Vector2(-14f, -6f);
             _abilityBadge.rectTransform.sizeDelta = new Vector2(34f, 34f);
+
+            // V6 0-Stat Companion Pet 2D Multi-Bone Skeletal Rig (100% free default 玄龟 or equipped pet, canonical foot pivot!)
+            _companionRig = BuyuSkeletalCharacterRig.CreateCompanionRig(
+                turretRt, catalog,
+                new Vector2(sideSign * -92f, IsTopSeat ? -36f : -42f),
+                baseScale: 0.88f);
 
             // High-contrast DarkInk name + coin icon + InkAmber coin value strictly inside cream interior (clear of local jade crown rim!)
             _nameLabel = BuyuUiToolkit.CreateText(plateRt, "Name", catalog.DisplayFont, "", 16, BuyuUiToolkit.DarkInk, TextAnchor.MiddleLeft, bestFit: true, minBestFit: 11);
@@ -445,6 +455,31 @@ namespace BuyuClient.Fishing
             }
         }
 
+        private void OnEnable()
+        {
+            BuyuThemeManager.Instance.OnThemeOrOrientationChanged += HandleThemeChanged;
+        }
+
+        private void OnDisable()
+        {
+            BuyuThemeManager.Instance.OnThemeOrOrientationChanged -= HandleThemeChanged;
+        }
+
+        private void HandleThemeChanged(ThemeId theme, UiOrientation _)
+        {
+            if (_catalog == null) return;
+            ApplyCannonArt(CannonId);
+            _companionRig?.ApplySkin(theme, _companionPetCosmeticId);
+        }
+
+        public void SetCompanionPetCosmetic(string petCosmeticId)
+        {
+            _companionPetCosmeticId = string.IsNullOrEmpty(petCosmeticId) ? "cos_pet_default_xuangui" : petCosmeticId;
+            _companionRig?.ApplySkin(BuyuThemeManager.Instance.ActiveTheme, _companionPetCosmeticId);
+        }
+
+        public void PlayCompanionCheer() => _companionRig?.PlayCheerBurst();
+
         private void ApplyCannonArt(uint cannonId)
         {
             CannonId = Math.Max(1u, cannonId);
@@ -453,12 +488,12 @@ namespace BuyuClient.Fishing
             var barrelAsset = _catalog.GetAsset(cannon.barrelAssetId);
 
             const float scale = 0.66f;
-            _cannonBase.sprite = BuyuArtLoader.LoadSprite(baseAsset);
+            _cannonBase.sprite = _catalog.LoadSprite(cannon.baseAssetId);
             _cannonBase.rectTransform.pivot = new Vector2(baseAsset.pivotX, 1f - baseAsset.pivotY);
             _cannonBase.rectTransform.sizeDelta = new Vector2(baseAsset.displayWidth, baseAsset.displayHeight) * scale;
             _cannonBase.rectTransform.localRotation = IsTopSeat ? Quaternion.Euler(0f, 0f, 180f) : Quaternion.identity;
 
-            _cannonBarrel.sprite = BuyuArtLoader.LoadSprite(barrelAsset);
+            _cannonBarrel.sprite = _catalog.LoadSprite(cannon.barrelAssetId);
             _cannonBarrel.rectTransform.pivot = new Vector2(barrelAsset.pivotX, 1f - barrelAsset.pivotY);
             _cannonBarrel.rectTransform.sizeDelta = new Vector2(barrelAsset.displayWidth, barrelAsset.displayHeight) * scale;
 

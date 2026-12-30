@@ -7,6 +7,7 @@ using BuyuClient.Audio;
 using BuyuClient.Net;
 using BuyuClient.Platform;
 using BuyuClient.Proto.Fishing;
+using BuyuClient.Theme;
 using BuyuClient.UI;
 using Google.Protobuf;
 using Newtonsoft.Json;
@@ -114,6 +115,27 @@ namespace BuyuClient.Fishing
         private Text _loadingTipLabel;
         private GameObject _lobbyRoot;
         private GameObject _tableRoot;
+        private Image _startHarborBg;
+        private Image _lobbyHarborBg;
+        private Image _lobbyProfileImg;
+        private Image _lobbyNavDockImg;
+        private readonly List<RectTransform> _lobbySeaCardRoots = new();
+        private readonly List<Image> _lobbySeaCardShells = new();
+        private readonly List<Image> _lobbyTopPillsAndMedallions = new();
+        private readonly List<RectTransform> _lobbyDockButtons = new();
+        private readonly List<RectTransform> _lobbyDockLabels = new();
+        private Image _tableTopHeaderImg;
+        private Image _tableBottomDockImg;
+        private Image _tableRightDockImg;
+        private RectTransform _tableSafeHudRt;
+        private BuyuCoopResonanceHudWidget _coopResonanceWidget;
+        private BuyuInteractiveTutorialOverlay _tutorialOverlay;
+        private RectTransform _workshopModal;
+        private uint _coopResonancePct;
+        private bool _inBlitz90s;
+        private float _blitzTimerSec;
+        private string _lastBlitzDuelCode = "";
+        private bool _forceReplayTutorialNextTable;
 
         private RectTransform _stageRect;
         private RectTransform _worldShakeRoot;
@@ -386,11 +408,23 @@ namespace BuyuClient.Fishing
                 ApplyOfflineTableTheme = themeId => ApplySharedRoomTheme(themeId, devDisplayName),
                 GetActiveRoomId = () => _activeRoomId,
                 TriggerOfflineCelebration = PlayOfflineCelebrationSpectacle,
+                OnOpenWorkshopAndBlitzHub = OpenWorkshopAndBlitzModal,
+                OnReplayInteractiveTutorial = () =>
+                {
+                    _forceReplayTutorialNextTable = true;
+                    if (_inTable && _tableSafeHudRt != null)
+                        AttachOrRefreshTutorialOverlay(forceReplay: true);
+                    else
+                        EnterSeaOffline(DomainSeaZone.ShallowShores);
+                },
+                GetLastBlitzDuelCode = () => _lastBlitzDuelCode,
             };
 
+            BuyuThemeManager.Instance.OnThemeOrOrientationChanged += HandleThemeOrOrientationChanged;
             BuildStartUI();
             BuildLobbyUI();
             BuildTableUI();
+            ApplyActiveThemeAndOrientation(BuyuThemeManager.Instance.ActiveTheme, BuyuThemeManager.Instance.ActiveOrientation);
             _ready = true;
             ShowStartScreen();
 
@@ -433,6 +467,9 @@ namespace BuyuClient.Fishing
             devPortraitIndex = p.portrait_index;
             if (_audio != null)
                 _audio.UseFestiveGuzhengSfx = string.Equals(GetActiveCosmeticForSlot("sfx_pack"), "cos_sfx_guzheng_gold", StringComparison.Ordinal);
+            string petId = GetActiveCosmeticForSlot("companion_pet") ?? "cos_pet_default_xuangui";
+            if (_seatRigs[_localSeatIndex] != null)
+                _seatRigs[_localSeatIndex].SetCompanionPetCosmetic(petId);
             RefreshLobbyHud();
             RefreshCannonHud();
         }
@@ -440,11 +477,27 @@ namespace BuyuClient.Fishing
         private static List<string> CollectCoreBootArtPaths(ArtDatabase db)
         {
             var list = new List<string>(420);
+            string activeTheme = BuyuThemeManager.Instance.ActiveThemeKey;
+            bool singleTheme = BuyuThemeManager.Instance.IsSingleThemeLocked;
+            string orientFilter = "";
+#if GAME_ORIENTATION_LANDSCAPE && !GAME_ORIENTATION_BOTH
+            orientFilter = "landscape";
+#elif GAME_ORIENTATION_PORTRAIT && !GAME_ORIENTATION_BOTH
+            orientFilter = "portrait";
+#endif
             if (db.assets != null)
             {
                 foreach (var a in db.assets)
                 {
                     if (a == null || string.IsNullOrEmpty(a.file)) continue;
+                    if (singleTheme && a.file.StartsWith("assets/themes/", StringComparison.Ordinal) &&
+                        !a.file.StartsWith($"assets/themes/{activeTheme}/", StringComparison.Ordinal) &&
+                        !a.file.StartsWith("assets/themes/shared/", StringComparison.Ordinal))
+                        continue;
+                    if (orientFilter == "landscape" && a.file.Contains("/ui/portrait/", StringComparison.Ordinal))
+                        continue;
+                    if (orientFilter == "portrait" && a.file.Contains("/ui/landscape/modal-shell", StringComparison.Ordinal))
+                        continue;
                     // Defer non-FX fish animation frames until entering a sea so WebGL boots 4x faster
                     if (string.Equals(a.category, "animations", StringComparison.Ordinal) &&
                         !a.file.Contains("/dao-child/") && !a.file.Contains("/fx-"))
@@ -545,6 +598,7 @@ namespace BuyuClient.Fishing
 
         private void OnDestroy()
         {
+            BuyuThemeManager.Instance.OnThemeOrOrientationChanged -= HandleThemeOrOrientationChanged;
             if (_session != null && _session.FishingLink != null)
                 _session.FishingLink.OnRoomFrame -= HandleRoomFrame;
         }
@@ -665,6 +719,7 @@ namespace BuyuClient.Fishing
             var bg = CreateImage(_startRoot.transform, "StartHarborBg");
             bg.sprite = _catalog.LoadSprite(_catalog.GetHarborSceneId());
             StretchFull(bg.rectTransform);
+            _startHarborBg = bg;
 
             var safe = new GameObject("StartSafe", typeof(RectTransform), typeof(BuyuSafeAreaFitter));
             safe.transform.SetParent(_startRoot.transform, false);
@@ -744,6 +799,7 @@ namespace BuyuClient.Fishing
             var harborBg = CreateImage(_lobbyRoot.transform, "HarborBackdrop");
             harborBg.sprite = _catalog.LoadSprite(_catalog.GetHarborSceneId());
             StretchFull(harborBg.rectTransform);
+            _lobbyHarborBg = harborBg;
 
             var lobbySafe = new GameObject("LobbySafeHud", typeof(RectTransform), typeof(BuyuSafeAreaFitter));
             lobbySafe.transform.SetParent(_lobbyRoot.transform, false);
@@ -759,6 +815,7 @@ namespace BuyuClient.Fishing
             var profImg = profGo.GetComponent<Image>();
             profImg.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3LobbyProfileScroll);
             profImg.type = Image.Type.Simple;
+            _lobbyProfileImg = profImg;
             var profRt = profImg.rectTransform;
             profRt.anchorMin = profRt.anchorMax = new Vector2(0f, 1f);
             profRt.pivot = new Vector2(0f, 1f);
@@ -810,9 +867,10 @@ namespace BuyuClient.Fishing
             _lobbyProgressFill.fillAmount = 0.65f;
             BuyuUiToolkit.PlaceTopLeftRect(_lobbyProgressFill.rectTransform, new[] { textStartX + 2, 85, 232, 10 });
 
-            // 2) Top-Right Currency Pills + Sculpted Circular Quick Medallions (clean 1:1 matching 03-lobby.png, zero middle clutter!)
-            _lobbyJadeLabel = CreateLobbyV3CurrencyPill(lobbySafeRt, "icons/jade", "灵玉", new Vector2(-748f, -28f), () => _panels.OpenShopPanel("supplies"));
-            _lobbyShardsLabel = CreateLobbyV3CurrencyPill(lobbySafeRt, "icons/jade-shard", "碎片", new Vector2(-506f, -28f), () => _panels.OpenBagPanel());
+            // 2) Top-Right Currency Pills + Sculpted Circular Quick Medallions (including V6 6-Char Workshop & 90s Blitz Hub!)
+            _lobbyJadeLabel = CreateLobbyV3CurrencyPill(lobbySafeRt, "icons/jade", "灵玉", new Vector2(-842f, -28f), () => _panels.OpenShopPanel("supplies"));
+            _lobbyShardsLabel = CreateLobbyV3CurrencyPill(lobbySafeRt, "icons/jade-shard", "碎片", new Vector2(-600f, -28f), () => _panels.OpenBagPanel());
+            CreateLobbyTopMedallion(lobbySafeRt, "LobbyTopWorkshop", BuyuArtCatalog.AbilityDaShengShenTong, "工坊爽局", new Vector2(-492f, -14f), OpenWorkshopAndBlitzModal);
             CreateLobbyTopMedallion(lobbySafeRt, "LobbyTopTournament", BuyuArtCatalog.IconTournamentCup, "大奖赛", new Vector2(-398f, -14f), () => _panels.OpenTournamentPanel(false));
             CreateLobbyTopMedallion(lobbySafeRt, "LobbyTopRotation", "icons/shell", "周轮换", new Vector2(-304f, -14f), () => _panels.OpenRotationAndSealPanel());
             CreateLobbyTopMedallion(lobbySafeRt, "LobbyTopRooms", "icons/friend", "开黑房", new Vector2(-210f, -14f), () => _panels.OpenRoomsPanel(DomainSeaZone.ShallowShores));
@@ -880,6 +938,8 @@ namespace BuyuClient.Fishing
                 shell.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3LobbySeaCardFrame);
                 shell.type = Image.Type.Simple;
                 StretchFull(shell.rectTransform);
+                _lobbySeaCardRoots.Add(cardRt);
+                _lobbySeaCardShells.Add(shell);
 
                 // 4c) Bold Calligraphic Daoist Sea Title centered in the top jade crest (unobstructed fish art below — matching 03-lobby.png!)
                 var title = BuyuUiToolkit.CreateText(cardRt, "Title", _catalog.DisplayFont, spec.Title, 29, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 18);
@@ -897,6 +957,7 @@ namespace BuyuClient.Fishing
             var navRail = CreateImage(lobbySafeRt, "LobbyNavDock");
             navRail.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3LobbyBottomDock);
             navRail.type = Image.Type.Simple;
+            _lobbyNavDockImg = navRail;
             var navRt = navRail.rectTransform;
             navRt.anchorMin = navRt.anchorMax = new Vector2(0.5f, 0f);
             navRt.pivot = new Vector2(0.5f, 0f);
@@ -929,6 +990,7 @@ namespace BuyuClient.Fishing
             var pill = CreateImage(parent, $"Pill_{iconId}");
             pill.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3LobbyCurrencyPill);
             pill.type = Image.Type.Simple;
+            _lobbyTopPillsAndMedallions.Add(pill);
             pill.rectTransform.anchorMin = pill.rectTransform.anchorMax = new Vector2(1f, 1f);
             pill.rectTransform.pivot = new Vector2(1f, 1f);
             pill.rectTransform.anchoredPosition = topRightPos;
@@ -963,6 +1025,7 @@ namespace BuyuClient.Fishing
             var bg = go.GetComponent<Image>();
             bg.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3LobbyTopMedallion);
             bg.type = Image.Type.Simple;
+            _lobbyTopPillsAndMedallions.Add(bg);
             var rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);
@@ -1014,6 +1077,8 @@ namespace BuyuClient.Fishing
             lbl.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             lbl.rectTransform.anchoredPosition = new Vector2(centerX, -124f);
             lbl.rectTransform.sizeDelta = new Vector2(114f, 32f);
+            _lobbyDockButtons.Add(rt);
+            _lobbyDockLabels.Add(lbl.rectTransform);
 
             go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
         }
@@ -1108,6 +1173,7 @@ namespace BuyuClient.Fishing
             hudSafe.transform.SetParent(_stageRect, false);
             var hudSafeRt = hudSafe.GetComponent<RectTransform>();
             StretchFull(hudSafeRt);
+            _tableSafeHudRt = hudSafeRt;
 
             // Shared room theme badge docked cleanly on left open ocean margin below Faction Bond badge (zero top-bar tassel clipping!)
             var themePill = CreateImage(hudSafeRt, "SharedRoomThemePill");
@@ -1151,6 +1217,7 @@ namespace BuyuClient.Fishing
             var topHeader = CreateImage(hudSafeRt, "TopHudHeaderBar");
             topHeader.sprite = _catalog.LoadSprite(BuyuArtCatalog.TableTopHeaderBar);
             topHeader.type = Image.Type.Simple;
+            _tableTopHeaderImg = topHeader;
             var topRt = topHeader.rectTransform;
             topRt.anchorMin = topRt.anchorMax = new Vector2(0.5f, 1f);
             topRt.pivot = new Vector2(0.5f, 1f);
@@ -1374,6 +1441,8 @@ namespace BuyuClient.Fishing
             rightDock.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3RightTacticalDock);
             rightDock.type = Image.Type.Sliced;
             rightDock.pixelsPerUnitMultiplier = 1f;
+            _tableRightDockImg = rightDock;
+            _coopResonanceWidget = BuyuCoopResonanceHudWidget.Create(hudSafeRt, _catalog, TriggerCoopDragonSoulUltimate);
             var rdRt = rightDock.rectTransform;
             rdRt.anchorMin = rdRt.anchorMax = new Vector2(1f, 0.51f);
             rdRt.pivot = new Vector2(1f, 0.5f);
@@ -1406,6 +1475,7 @@ namespace BuyuClient.Fishing
             var rail = CreateImage(hudSafeRt, "BottomRail");
             rail.sprite = _catalog.LoadSprite(BuyuArtCatalog.TableBottomControlDock);
             rail.type = Image.Type.Simple;
+            _tableBottomDockImg = rail;
             var railRt = rail.rectTransform;
             railRt.anchorMin = railRt.anchorMax = new Vector2(0.5f, 0f);
             railRt.pivot = new Vector2(0.5f, 0f);
@@ -1767,9 +1837,18 @@ namespace BuyuClient.Fishing
             if (_tableSeaTitleLabel != null)
                 _tableSeaTitleLabel.text = spec.Title;
             if (_roomBadgeLabel != null)
-                _roomBadgeLabel.text = _offlineMode
-                    ? $"离线试玩 · {spec.MinBet}-{spec.MaxBet}倍"
-                    : (_inPrivateRoom ? $"私密桌 #{_activeRoomId} · {spec.MinBet}-{spec.MaxBet}倍" : $"房间 #{_activeRoomId} · {spec.MinBet}-{spec.MaxBet}倍");
+                _roomBadgeLabel.text = _inBlitz90s
+                    ? $"⚡90秒极速高潮局 · 剩 {Mathf.CeilToInt(_blitzTimerSec)}s"
+                    : (_offlineMode
+                        ? $"离线试玩 · {spec.MinBet}-{spec.MaxBet}倍"
+                        : (_inPrivateRoom ? $"私密桌 #{_activeRoomId} · {spec.MinBet}-{spec.MaxBet}倍" : $"房间 #{_activeRoomId} · {spec.MinBet}-{spec.MaxBet}倍"));
+            _coopResonancePct = _inBlitz90s ? 45u : 25u;
+            _coopResonanceWidget?.SetProgress(_coopResonancePct, _inBlitz90s);
+            string activePet = GetActiveCosmeticForSlot("companion_pet") ?? "cos_pet_default_xuangui";
+            for (int i = 0; i < 4; i++)
+                _seatRigs[i]?.SetCompanionPetCosmetic(i == _localSeatIndex ? activePet : "cos_pet_default_xuangui");
+            AttachOrRefreshTutorialOverlay(forceReplay: _forceReplayTutorialNextTable);
+            _forceReplayTutorialNextTable = false;
             RefreshLobbyHud();
             RefreshCannonHud();
         }
@@ -2422,7 +2501,18 @@ namespace BuyuClient.Fishing
                     int coinBurst = cap.IsBoss ? 10 : (cap.RewardCoins >= shooterBet * 15 ? 6 : 3);
                     if (goldRainFx) coinBurst += 3;
                     SpawnFlyingCoins(pos, seatPos, coinBurst);
-                    if (cap.PlayerId == devPlayerId) AdvanceOnboardingStep(caught: true);
+                    if (cap.PlayerId == devPlayerId)
+                    {
+                        AdvanceOnboardingStep(caught: true);
+                        _tutorialOverlay?.NotifyPlayerFiredOrCaught();
+                        if (cap.IsBoss || cap.RewardCoins >= shooterBet * 15)
+                            _seatRigs[seatIdx]?.PlayCompanionCheer();
+                        if (_coopResonancePct < 100u)
+                        {
+                            _coopResonancePct = Math.Min(100u, _coopResonancePct + (_inBlitz90s ? 18u : 12u));
+                            _coopResonanceWidget?.SetProgress(_coopResonancePct, _inBlitz90s);
+                        }
+                    }
 
                     if (cap.TriggeredSpecial == FishSpecialTag.FishSpecialNone)
                     {
@@ -2524,6 +2614,12 @@ namespace BuyuClient.Fishing
                 _localCoins = sk.RemainingCoins;
                 RefreshCannonHud();
                 AdvanceOnboardingStep(skillUsed: true);
+                _tutorialOverlay?.NotifyPlayerCastSkillOrGuard();
+                if (_coopResonancePct < 100u)
+                {
+                    _coopResonancePct = Math.Min(100u, _coopResonancePct + 20u);
+                    _coopResonanceWidget?.SetProgress(_coopResonancePct, _inBlitz90s);
+                }
                 if (sk.UsedBagItem)
                     SetStatus("已自动消耗背包仙符释放技能（免扣灵币）！");
             }
@@ -2560,11 +2656,26 @@ namespace BuyuClient.Fishing
         {
             if (_rootCanvasScaler != null && Screen.height > 0)
             {
-                float targetMatch = ((float)Screen.width / Screen.height) < (16f / 9f - 0.01f) ? 0f : 1f;
+                bool portraitUi = BuyuThemeManager.Instance.ActiveOrientation == UiOrientation.Portrait;
+                Vector2 targetRef = portraitUi ? new Vector2(1080f, 1920f) : new Vector2(1920f, 1080f);
+                if (_rootCanvasScaler.referenceResolution != targetRef)
+                    _rootCanvasScaler.referenceResolution = targetRef;
+                float targetMatch = portraitUi ? 0f : (((float)Screen.width / Screen.height) < (16f / 9f - 0.01f) ? 0f : 1f);
                 if (!Mathf.Approximately(_rootCanvasScaler.matchWidthOrHeight, targetMatch))
                     _rootCanvasScaler.matchWidthOrHeight = targetMatch;
             }
             if (!_ready || !_inTable) return;
+            if (_inBlitz90s && _blitzTimerSec > 0f)
+            {
+                _blitzTimerSec = Mathf.Max(0f, _blitzTimerSec - Time.unscaledDeltaTime);
+                if (_roomBadgeLabel != null)
+                    _roomBadgeLabel.text = $"⚡90秒极速高潮局 · 剩 {Mathf.CeilToInt(_blitzTimerSec)}s";
+                if (_blitzTimerSec <= 0f)
+                {
+                    _inBlitz90s = false;
+                    FinishBlitz90sMatch();
+                }
+            }
 
             ulong nowMs = NowServerMs;
             float rawDt = Time.unscaledDeltaTime;
@@ -3167,6 +3278,7 @@ namespace BuyuClient.Fishing
             if (isLocal)
             {
                 AdvanceOnboardingStep(shot: true);
+                _tutorialOverlay?.NotifyPlayerFiredOrCaught();
                 string bfx = GetActiveCosmeticForSlot("bullet_fx");
                 if (bfx == "cos_fx_gold_ingot_rain") img.color = new Color(1f, 0.92f, 0.56f, 1f);
                 else if (bfx == "cos_fx_jade_lightning") img.color = new Color(0.62f, 1f, 0.88f, 1f);
@@ -3287,6 +3399,7 @@ namespace BuyuClient.Fishing
             var spec = _catalog.GetSeaSpec(_currentSea);
             long step = Math.Max(1u, spec.MinBet);
             _localBet = (uint)Math.Clamp(_localBet + delta * step, spec.MinBet, spec.MaxBet);
+            _tutorialOverlay?.NotifyPlayerPickedPerkOrAdjustedBet();
             SendCannonSwitch();
         }
 
@@ -3739,6 +3852,28 @@ namespace BuyuClient.Fishing
                             SetStatus($"★ 恭喜同桌 {em.DisplayName} 在龙宫砸金蛋免费抱走 +{payout:N0} 灵币！");
                         break;
                     }
+                    case "event:coop_resonance_ready":
+                    {
+                        _coopResonancePct = 100u;
+                        _coopResonanceWidget?.SetProgress(100u, _inBlitz90s);
+                        SetStatus("★ 全桌【四海龙魂合击阵】共鸣已满！点击右侧共鸣徽章即刻触发 1+1>3 满屏清场！");
+                        break;
+                    }
+                    case "event:dragon_soul_ultimate":
+                    {
+                        string partners = obj["partners"]?.ToString() ?? $"{em.DisplayName} + 灵汐小玄龟";
+                        long bonus = obj["coins"]?.Value<long>() ?? (_localBet * 36L);
+                        PlayDragonSoulUltimateSpectacle(partners, bonus, null);
+                        break;
+                    }
+                    case "event:slow_brain_directive":
+                    {
+                        string tactic = obj["tactic"]?.ToString() ?? "";
+                        string line = obj["line"]?.ToString() ?? "";
+                        if (!string.IsNullOrEmpty(line))
+                            SetStatus($"【双脑军师·{tactic}】{em.DisplayName}：{line}");
+                        break;
+                    }
                 }
             }
             catch (Exception ex)
@@ -3749,6 +3884,7 @@ namespace BuyuClient.Fishing
 
         private void AddActiveRoguePerkTitle(string title)
         {
+            _tutorialOverlay?.NotifyPlayerPickedPerkOrAdjustedBet();
             if (!_activeRoguePerkTitles.Contains(title))
                 _activeRoguePerkTitles.Add(title);
             if (_roguePerkLabel != null)
@@ -4062,6 +4198,399 @@ namespace BuyuClient.Fishing
                 onDismiss: () => _cloneVoteModal = null);
         }
 
+        private void HandleThemeOrOrientationChanged(ThemeId theme, UiOrientation orientation)
+        {
+            if (_catalog == null) return;
+            ApplyActiveThemeAndOrientation(theme, orientation);
+        }
+
+        private void ApplyActiveThemeAndOrientation(ThemeId theme, UiOrientation orientation)
+        {
+            if (_catalog == null || _rootCanvasScaler == null) return;
+            bool portrait = orientation == UiOrientation.Portrait;
+            var manifest = BuyuThemeManager.Instance.GetLayoutManifest(orientation);
+
+            _rootCanvasScaler.referenceResolution = new Vector2(manifest.referenceWidth, manifest.referenceHeight);
+            _rootCanvasScaler.matchWidthOrHeight = portrait ? 0f : 1f;
+
+            // Hot-swap full-bleed backdrops
+            if (_startHarborBg != null) _startHarborBg.sprite = _catalog.LoadSprite(_catalog.GetHarborSceneId());
+            if (_lobbyHarborBg != null) _lobbyHarborBg.sprite = _catalog.LoadSprite(_catalog.GetHarborSceneId());
+            if (_seaBackdrop != null) _seaBackdrop.sprite = _catalog.LoadSprite(_catalog.GetSeaSpec(_currentSea).SceneAssetId);
+
+            // Hot-swap Lobby chrome & apply independent Landscape (1x4) vs Portrait (2x2) Per-UI Explicit Anchors!
+            if (_lobbyProfileImg != null)
+            {
+                _lobbyProfileImg.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3LobbyProfileScroll);
+                BuyuThemeManager.ApplyExplicitNodeAnchor(_lobbyProfileImg.rectTransform, manifest, "TopLeftProfile");
+            }
+            for (int i = 0; i < _lobbySeaCardRoots.Count; i++)
+            {
+                var cardRt = _lobbySeaCardRoots[i];
+                if (cardRt == null) continue;
+                if (i < _lobbySeaCardShells.Count && _lobbySeaCardShells[i] != null)
+                    _lobbySeaCardShells[i].sprite = _catalog.LoadSprite(BuyuArtCatalog.V3LobbySeaCardFrame);
+
+                if (portrait)
+                {
+                    int col = i % 2;
+                    int row = i / 2;
+                    cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 1f);
+                    cardRt.pivot = new Vector2(0.5f, 1f);
+                    cardRt.localScale = Vector3.one * 0.84f;
+                    cardRt.anchoredPosition = new Vector2(col == 0 ? -236f : 236f, row == 0 ? -316f : -916f);
+                }
+                else
+                {
+                    float[] xs = { -630f, -210f, 210f, 630f };
+                    cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 1f);
+                    cardRt.pivot = new Vector2(0.5f, 1f);
+                    cardRt.localScale = Vector3.one;
+                    cardRt.anchoredPosition = new Vector2(xs[i % 4], -182f);
+                }
+            }
+            if (_lobbyNavDockImg != null)
+            {
+                _lobbyNavDockImg.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3LobbyBottomDock);
+                var navRt = _lobbyNavDockImg.rectTransform;
+                if (portrait)
+                {
+                    BuyuThemeManager.ApplyExplicitNodeAnchor(navRt, manifest, "BottomControlDock");
+                    float startX = 76f;
+                    float pitch = 105f;
+                    for (int i = 0; i < _lobbyDockButtons.Count; i++)
+                    {
+                        if (_lobbyDockButtons[i] != null)
+                        {
+                            _lobbyDockButtons[i].localScale = Vector3.one * 0.82f;
+                            _lobbyDockButtons[i].anchoredPosition = new Vector2(startX + i * pitch, -58f);
+                        }
+                        if (i < _lobbyDockLabels.Count && _lobbyDockLabels[i] != null)
+                            _lobbyDockLabels[i].anchoredPosition = new Vector2(startX + i * pitch, -134f);
+                    }
+                }
+                else
+                {
+                    navRt.anchorMin = navRt.anchorMax = new Vector2(0.5f, 0f);
+                    navRt.pivot = new Vector2(0.5f, 0f);
+                    navRt.anchoredPosition = new Vector2(0f, 8f);
+                    navRt.sizeDelta = new Vector2(1660f, 172f);
+                    for (int i = 0; i < _lobbyDockButtons.Count; i++)
+                    {
+                        if (_lobbyDockButtons[i] != null)
+                        {
+                            _lobbyDockButtons[i].localScale = Vector3.one;
+                            _lobbyDockButtons[i].anchoredPosition = new Vector2(200f + i * 157.5f, -48f);
+                        }
+                        if (i < _lobbyDockLabels.Count && _lobbyDockLabels[i] != null)
+                            _lobbyDockLabels[i].anchoredPosition = new Vector2(200f + i * 157.5f, -124f);
+                    }
+                }
+            }
+
+            // Reposition Lobby Top-Right Pills & Medallions cleanly into 2 compact rows in Portrait (avoiding top-right mini-game capsule!)
+            for (int i = 0; i < _lobbyTopPillsAndMedallions.Count; i++)
+            {
+                var img = _lobbyTopPillsAndMedallions[i];
+                if (img == null) continue;
+                img.sprite = _catalog.LoadSprite(i < 2 ? BuyuArtCatalog.V3LobbyCurrencyPill : BuyuArtCatalog.V3LobbyTopMedallion);
+                if (portrait)
+                {
+                    if (i < 2)
+                        img.rectTransform.anchoredPosition = new Vector2(-24f - (1 - i) * 242f, -142f);
+                    else
+                        img.rectTransform.anchoredPosition = new Vector2(-22f - (7 - i) * 90f, -214f);
+                }
+                else
+                {
+                    Vector2[] landPos =
+                    {
+                        new(-842f, -28f), new(-600f, -28f),
+                        new(-492f, -14f), new(-398f, -14f), new(-304f, -14f),
+                        new(-210f, -14f), new(-116f, -14f), new(-22f, -14f),
+                    };
+                    if (i < landPos.Length)
+                        img.rectTransform.anchoredPosition = landPos[i];
+                }
+            }
+
+            // Hot-swap Table HUD chrome & apply independent Landscape vs Portrait Per-UI Explicit Anchors!
+            if (_tableTopHeaderImg != null)
+            {
+                _tableTopHeaderImg.sprite = _catalog.LoadSprite(BuyuArtCatalog.TableTopHeaderBar);
+                if (portrait)
+                {
+                    _tableTopHeaderImg.rectTransform.localScale = Vector3.one * 0.66f;
+                    _tableTopHeaderImg.rectTransform.anchoredPosition = new Vector2(0f, -12f);
+                }
+                else
+                {
+                    _tableTopHeaderImg.rectTransform.localScale = Vector3.one;
+                    _tableTopHeaderImg.rectTransform.anchoredPosition = new Vector2(0f, -2f);
+                }
+            }
+            if (_tableBottomDockImg != null)
+            {
+                _tableBottomDockImg.sprite = _catalog.LoadSprite(BuyuArtCatalog.TableBottomControlDock);
+                _tableBottomDockImg.rectTransform.anchoredPosition = new Vector2(0f, portrait ? 16f : 4f);
+            }
+            if (_tableRightDockImg != null)
+            {
+                _tableRightDockImg.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3RightTacticalDock);
+                _tableRightDockImg.rectTransform.anchoredPosition = new Vector2(portrait ? -8f : -10f, portrait ? 54f : 0f);
+            }
+            _coopResonanceWidget?.ApplyOrientationAnchor(null, orientation);
+
+            Vector2[] seatAnchors = portrait
+                ? new Vector2[] { new(0.24f, 0.135f), new(0.76f, 0.135f), new(0.24f, 0.80f), new(0.76f, 0.80f) }
+                : new Vector2[] { new(0.195f, 0.105f), new(0.805f, 0.105f), new(0.215f, 0.728f), new(0.785f, 0.728f) };
+            for (int i = 0; i < 4; i++)
+            {
+                if (_seatRigs[i]?.RootRect != null)
+                {
+                    _seatRigs[i].RootRect.anchorMin = _seatRigs[i].RootRect.anchorMax = seatAnchors[i];
+                    _seatRigs[i].RootRect.localScale = Vector3.one * (portrait ? 0.82f : 1f);
+                }
+            }
+        }
+
+        private void AttachOrRefreshTutorialOverlay(bool forceReplay)
+        {
+            if (_tableSafeHudRt == null || _catalog == null) return;
+            bool done = _profile != null && (_profile.tutorial_completed || _profile.tutorial_skipped);
+            _tutorialOverlay = BuyuInteractiveTutorialOverlay.AttachIfNeeded(
+                _tableSafeHudRt, _catalog, done, forceReplay,
+                (action, step) =>
+                {
+                    if (_profile != null)
+                    {
+                        _profile.tutorial_step = step;
+                        if (action == "skip") { _profile.tutorial_skipped = true; _profile.tutorial_completed = true; }
+                        else if (action == "complete") { _profile.tutorial_completed = true; }
+                    }
+                    if (_metaApi != null)
+                        StartCoroutine(_metaApi.UpdateTutorialAndPrefs(devPlayerId, action, step, "", "", _ => { }, _ => { }));
+                });
+        }
+
+        private void TriggerCoopDragonSoulUltimate()
+        {
+            if (_coopResonancePct < 100u && !_offlineMode)
+            {
+                SetStatus($"【四海龙魂合击阵】当前共鸣 {_coopResonancePct}% · 与队友或免费伴宠小玄龟继续开火/施法即可蓄满！");
+                return;
+            }
+            _tutorialOverlay?.NotifyPlayerTriggeredUltimateOrSword();
+            if (_offlineMode)
+            {
+                string partner = "青云渔仙 + 灵汐小玄龟(伴宠协同)";
+                var swept = new List<ulong>();
+                long bonus = _localBet * 38L;
+                foreach (var kv in _fishes)
+                {
+                    if (kv.Value != null && !kv.Value.IsBoss && !kv.Value.Capturing)
+                    {
+                        swept.Add(kv.Key);
+                        bonus += _localBet * 6L;
+                        if (swept.Count >= 8) break;
+                    }
+                }
+                _localCoins += bonus;
+                RefreshCannonHud();
+                PlayDragonSoulUltimateSpectacle(partner, bonus, swept);
+                return;
+            }
+            StartCoroutine(_metaApi.TriggerCoopUltimate(_activeRoomId, devPlayerId, resp =>
+            {
+                if (resp == null || resp.code != 0 || resp.result == null)
+                {
+                    SetStatus(resp?.error ?? "合体绝招尚未蓄满");
+                    return;
+                }
+                PlayDragonSoulUltimateSpectacle(resp.result.partner_summary, resp.result.total_bonus_coins, resp.result.swept_fish_ids);
+            }, err => SetStatus($"合体绝招请求失败: {err}")));
+        }
+
+        private void PlayDragonSoulUltimateSpectacle(string partnerSummary, long bonusCoins, List<ulong> sweptIds)
+        {
+            _coopResonancePct = 0u;
+            _coopResonanceWidget?.SetProgress(0u, _inBlitz90s);
+            _audio?.PlayJackpot();
+            _audio?.PlayShockwave();
+            TriggerHitstop(0.048f);
+            AddScreenShake(0.88f);
+            _seatRigs[_localSeatIndex]?.PlayCompanionCheer();
+            BuyuDragonSoulUltimateFx.Play(_popupLayer, _catalog, partnerSummary, bonusCoins);
+
+            Vector2 seatPos = _seatRigs[_localSeatIndex].GetTurretStagePosition(_stageRect);
+            if (sweptIds != null)
+            {
+                foreach (ulong fid in sweptIds)
+                {
+                    if (_fishes.TryGetValue(fid, out var f) && f != null)
+                    {
+                        _fishes.Remove(fid);
+                        SpawnFlyingCoins(f.GetBodyCenterStagePosition(), seatPos, 4);
+                        f.PlayCapture(() => { if (f != null) Destroy(f.gameObject); });
+                    }
+                }
+            }
+            SetStatus($"★ 【四海龙魂合击阵】1+1>3 满屏清场！({partnerSummary}) 狂揽 +{bonusCoins:N0} 灵币！");
+        }
+
+        public void OpenWorkshopAndBlitzModal()
+        {
+            _panels?.CloseAll();
+            if (_workshopModal != null) { Destroy(_workshopModal.gameObject); _workshopModal = null; }
+
+            var templates = PveWorkshopTemplateDto.CreateBuiltInDefaults();
+            var providers = new List<FreeLlmProviderStatusDto>();
+
+            void RenderHub()
+            {
+                if (_workshopModal != null) Destroy(_workshopModal.gameObject);
+                _workshopModal = BuyuSignatureV6Modals.OpenWorkshopAndBlitzHub(
+                    _overlayRoot, _catalog, templates, providers,
+                    code =>
+                    {
+                        if (string.IsNullOrWhiteSpace(code)) { SetStatus("请输入 6 位码（如 WKZGL1 / RMxxxx / PKxxxx）"); return; }
+                        JoinBySixCharCodeOnlineOrOffline(code);
+                    },
+                    (seaZone, duelCode) => StartBlitz90sOnlineOrOffline(seaZone, duelCode),
+                    customTpl =>
+                    {
+                        StartCoroutine(_metaApi.SaveWorkshopTemplate(devPlayerId, devDisplayName, customTpl, resp =>
+                        {
+                            string code = resp != null && !string.IsNullOrEmpty(resp.template_code) ? resp.template_code : "WKDIY1";
+                            GUIUtility.systemCopyBuffer = code;
+                            SetStatus($"已生成 6 位创意工坊分享码【{code}】（已自动复制），正在开黑入桌...");
+                            JoinBySixCharCodeOnlineOrOffline(code);
+                        }, _ =>
+                        {
+                            GUIUtility.systemCopyBuffer = "WKDIY1";
+                            if (_workshopModal != null) { Destroy(_workshopModal.gameObject); _workshopModal = null; }
+                            EnterSeaOffline(DomainSeaZone.SpiritCoral);
+                            SetStatus("离线体验：已生成 6 位工坊分享码【WKDIY1】（已复制）并按自创规则进入渔场！");
+                        }));
+                    },
+                    () => { if (_workshopModal != null) { Destroy(_workshopModal.gameObject); _workshopModal = null; } });
+            }
+
+            RenderHub();
+            StartCoroutine(_metaApi.ListWorkshopTemplates(r =>
+            {
+                if (r?.templates != null && r.templates.Count > 0) { templates = r.templates; if (_workshopModal != null) RenderHub(); }
+            }, _ => { }));
+            StartCoroutine(_metaApi.GetFreeLlmStatus(r =>
+            {
+                if (r?.providers != null && r.providers.Count > 0) { providers = r.providers; if (_workshopModal != null) RenderHub(); }
+            }, _ => { }));
+        }
+
+        private void JoinBySixCharCodeOnlineOrOffline(string code)
+        {
+            if (_workshopModal != null) { Destroy(_workshopModal.gameObject); _workshopModal = null; }
+            StartCoroutine(_metaApi.JoinBySixCharCode(devPlayerId, devDisplayName, devPortraitIndex, code, resp =>
+            {
+                if (resp == null || resp.code != 0)
+                {
+                    SetStatus(resp?.error ?? $"6位码 {code} 无效");
+                    return;
+                }
+                ConnectWithSixCharAssignment(resp);
+            }, _ =>
+            {
+                _inBlitz90s = code.StartsWith("PK", StringComparison.OrdinalIgnoreCase);
+                _blitzTimerSec = _inBlitz90s ? 90f : 0f;
+                EnterSeaOffline(DomainSeaZone.SpiritCoral);
+                SetStatus($"离线预览 · 已按 6 位码【{code}】直达双脑拟人 PVE 挑战桌！");
+            }));
+        }
+
+        private void StartBlitz90sOnlineOrOffline(uint seaZone, string duelCode)
+        {
+            if (_workshopModal != null) { Destroy(_workshopModal.gameObject); _workshopModal = null; }
+            StartCoroutine(_metaApi.StartBlitz90s(devPlayerId, devDisplayName, devPortraitIndex, seaZone, duelCode, resp =>
+            {
+                if (resp == null || resp.code != 0)
+                {
+                    SetStatus(resp?.error ?? "开启 90 秒极速高潮局失败");
+                    return;
+                }
+                _inBlitz90s = true;
+                _blitzTimerSec = resp.duration_sec > 0 ? resp.duration_sec : 90f;
+                ConnectWithSixCharAssignment(resp);
+            }, _ =>
+            {
+                _inBlitz90s = true;
+                _blitzTimerSec = 90f;
+                _localFeverUntilMs = NowServerMs + 10000UL;
+                EnterSeaOffline((DomainSeaZone)Math.Max(1u, seaZone));
+                SetStatus("⚡ 90秒极速爆金高潮局开启！开局满仙气狂暴 + 双倍鱼潮节奏！");
+            }));
+        }
+
+        private void ConnectWithSixCharAssignment(SixCharJoinResponse resp)
+        {
+            var sea = (DomainSeaZone)Math.Max(1u, resp.sea_zone);
+            _currentSea = sea;
+            _offlineMode = false;
+            _activeRoomId = resp.room_id;
+            _localSeatIndex = resp.seat_index;
+            if (resp.duration_sec > 0)
+            {
+                _inBlitz90s = true;
+                _blitzTimerSec = resp.duration_sec;
+            }
+            OpenTableBackdrop(sea);
+            var kind = GetActiveTransportKind();
+            int port = (int)(kind == TransportKind.WebSocket ? resp.battle_ws_port : resp.battle_tcp_port);
+            var endpoint = new TransportEndpoint(kind, resp.battle_host, port, "/ws", resp.battle_ws_tls);
+            byte[] payload = Convert.FromBase64String(resp.ticket_payload ?? string.Empty);
+            byte[] sig = Convert.FromBase64String(resp.ticket_signature ?? string.Empty);
+            var assignment = new FishingTicketAssignment(resp.room_id, resp.sea_zone, resp.seat_index, endpoint, payload, sig, resp.ticket_deadline_sec);
+            var verifyReq = new FishingTokenVerifyRequest
+            {
+                RoomId = resp.room_id,
+                PlayerId = devPlayerId,
+                DisplayName = devDisplayName,
+                PortraitIndex = devPortraitIndex,
+                TicketPayload = ByteString.CopyFrom(payload),
+                TicketSignature = ByteString.CopyFrom(sig),
+            };
+            SetStatus(resp.message ?? $"已通过 6 位码【{resp.room_code}】秒入房间 #{resp.room_id}！");
+            _session.FishingLink.ConnectToRoom(assignment, verifyReq.ToByteArray());
+        }
+
+        private void FinishBlitz90sMatch()
+        {
+            if (!_offlineMode && _activeRoomId > 0)
+            {
+                StartCoroutine(_metaApi.SettleBlitz90s(_activeRoomId, devPlayerId, resp =>
+                {
+                    if (resp?.result != null)
+                    {
+                        _lastBlitzDuelCode = resp.duel_code ?? resp.result.duel_code ?? "";
+                        if (resp.profile != null) ApplyProfileDto(resp.profile);
+                        LeaveTableToLobby();
+                    }
+                }, _ => LeaveTableToLobby()));
+                return;
+            }
+            _lastBlitzDuelCode = $"PK{(uint)(_localCoins & 0xFFFF):X4}";
+            var sampleReport = new FishingLeaveTableResponse
+            {
+                TotalCaught = 28,
+                ShotsFired = 54,
+                CoinsSpent = 1080,
+                CoinsWon = 4680,
+                ShardsGained = 10,
+                ShellsGained = 6,
+                FinalCoins = _localCoins,
+            };
+            _panels.OpenSettlementPanel(sampleReport, ShowLobby);
+        }
+
 #if UNITY_EDITOR
         /// <summary>Editor-only visual audit helper to inspect Start, Lobby, Table (populated multiplayer HUD), and Modal screens.</summary>
         public bool IsVisualAuditReady => _ready;
@@ -4142,6 +4671,11 @@ namespace BuyuClient.Fishing
         public void VisualAuditCloseModals()
         {
             _panels?.CloseAll();
+            if (_workshopModal != null)
+            {
+                Destroy(_workshopModal.gameObject);
+                _workshopModal = null;
+            }
             if (_cloneVoteModal != null)
             {
                 Destroy(_cloneVoteModal.gameObject);
@@ -4169,6 +4703,32 @@ namespace BuyuClient.Fishing
                 new() { id = "boss_breaker", title = "斩龙破甲", tag = "首领特攻", desc = "对海域 Boss 伤害 +22%，破绽期连击更畅快" },
             };
             _rogueDraftModal = BuyuRogueDraftModal.Show(_overlayRoot, _catalog, sample, _ => { _rogueDraftModal = null; });
+        }
+
+        public void VisualAuditSetThemeAndOrientation(ThemeId theme, UiOrientation orientation)
+        {
+            BuyuThemeManager.Instance.SetTheme(theme);
+            BuyuThemeManager.Instance.SetOrientation(orientation);
+            ApplyActiveThemeAndOrientation(theme, orientation);
+        }
+
+        public void VisualAuditOpenWorkshopModal()
+        {
+            VisualAuditCloseModals();
+            OpenWorkshopAndBlitzModal();
+        }
+
+        public void VisualAuditShowTutorialAndResonanceTable(bool triggerDragonSoulSpectacle)
+        {
+            VisualAuditShowPopulatedTable();
+            _coopResonancePct = 100u;
+            _coopResonanceWidget?.SetProgress(100u, true);
+            AttachOrRefreshTutorialOverlay(forceReplay: true);
+            if (triggerDragonSoulSpectacle)
+            {
+                if (_tutorialOverlay != null) Destroy(_tutorialOverlay.gameObject);
+                BuyuDragonSoulUltimateFx.Play(_popupLayer, _catalog, "青云渔仙 + 天蓬招财君 + 灵汐小玄龟", 12800);
+            }
         }
 
         public void VisualAuditOpenBonusEggModal()

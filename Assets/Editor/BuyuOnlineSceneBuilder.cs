@@ -7,10 +7,12 @@ using BuyuClient.Fishing;
 using BuyuClient.Net;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.U2D;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.U2D;
 
 namespace BuyuClient.Editor
 {
@@ -399,6 +401,65 @@ namespace BuyuClient.Editor
                 if (Resources.Load<TextAsset>("Buyu/ui-fidelity-v4-layout") == null)
                     throw new InvalidDataException("Missing Resources/Buyu/ui-fidelity-v4-layout.json");
 
+                // Validate all 3 themes (dao_q / coc_cartoon / native) Landscape & Portrait explicit anchor manifests + homologous slices
+                foreach (string tk in new[] { "dao_q", "coc_cartoon", "native" })
+                {
+                    if (Resources.Load<TextAsset>($"Buyu/Themes/{tk}/layout.landscape") == null)
+                        throw new InvalidDataException($"Missing Resources/Buyu/Themes/{tk}/layout.landscape.json");
+                    if (Resources.Load<TextAsset>($"Buyu/Themes/{tk}/layout.portrait") == null)
+                        throw new InvalidDataException($"Missing Resources/Buyu/Themes/{tk}/layout.portrait.json");
+                    foreach (string pk in new[] { "top-header", "modal-shell", "bottom-dock" })
+                    {
+                        if (catalog.LoadSprite($"themes/{tk}/ui/portrait/{pk}") == null)
+                            throw new InvalidDataException($"Missing portrait slice: themes/{tk}/ui/portrait/{pk}");
+                        checkedSprites++;
+                    }
+                    foreach (string bk in new[] { "rig-pet-head", "rig-pet-body", "rig-pet-left-arm", "rig-pet-right-arm", "rig-pet-tail" })
+                    {
+                        if (catalog.LoadSprite($"themes/{tk}/characters/{bk}") == null)
+                            throw new InvalidDataException($"Missing 2D skeletal bone sprite: themes/{tk}/characters/{bk}");
+                        checkedSprites++;
+                    }
+                }
+                foreach (string petSlug in new[] { "pet-xuangui", "pet-fortune-koi", "pet-jade-qilin", "pet-crystal-kun" })
+                {
+                    if (catalog.LoadSprite($"themes/shared/{petSlug}") == null)
+                        throw new InvalidDataException($"Missing companion pet sprite: themes/shared/{petSlug}");
+                    checkedSprites++;
+                }
+
+                // Generate, pack & strictly verify Unity SpriteAtlas V2 per manage-sprite-atlas Final Step!
+                BuyuSpriteAtlasPrebuildGenerator.GenerateThemeAtlasesForBuild("all", packPreview: true);
+                var readBackPackerMode = EditorSettings.spritePackerMode;
+                if (readBackPackerMode != SpritePackerMode.SpriteAtlasV2)
+                    throw new InvalidOperationException($"Expected SpritePackerMode.SpriteAtlasV2, read back {readBackPackerMode}");
+
+                var atlasReadbacks = new System.Collections.Generic.List<string>();
+                foreach (string tk in new[] { "dao_q", "coc_cartoon", "native" })
+                {
+                    foreach (string bucket in new[] { "Icons", "UI_Common" })
+                    {
+                        string atlasPath = $"{BuyuSpriteAtlasPrebuildGenerator.AtlasResourcesRoot}/Atlas_{bucket}_{tk}.spriteatlasv2";
+                        var runtimeAtlas = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(atlasPath);
+                        if (runtimeAtlas == null)
+                            throw new InvalidDataException($"Missing generated SpriteAtlas V2: {atlasPath}");
+                        SpriteAtlasUtility.PackAtlases(new[] { runtimeAtlas }, EditorUserBuildSettings.activeBuildTarget, false);
+                        int sc = runtimeAtlas.spriteCount;
+                        if (sc <= 0)
+                            throw new InvalidDataException($"SpriteAtlas V2 packed 0 sprites: {atlasPath} (mode={readBackPackerMode})");
+
+                        string stageFolder = $"{BuyuSpriteAtlasPrebuildGenerator.StagingRoot}/{tk}/{bucket}";
+                        string[] sampleGuids = AssetDatabase.FindAssets("t:Sprite", new[] { stageFolder });
+                        if (sampleGuids.Length == 0)
+                            throw new InvalidDataException($"No staged sprites found in {stageFolder}");
+                        var sampleSpr = AssetDatabase.LoadAssetAtPath<Sprite>(AssetDatabase.GUIDToAssetPath(sampleGuids[0]));
+                        bool canBind = sampleSpr != null && runtimeAtlas.CanBindTo(sampleSpr);
+                        if (!canBind)
+                            throw new InvalidDataException($"SpriteAtlas.CanBindTo returned false for {atlasPath} -> {sampleSpr?.name}");
+                        atlasReadbacks.Add($"Atlas_{bucket}_{tk}:spriteCount={sc},canBind={canBind}");
+                    }
+                }
+
                 // Ensure lightweight UI/BuyuWaterCaustics material exists in Resources so it ships in all 5 builds
                 var waterShader = Shader.Find("UI/BuyuWaterCaustics");
                 if (waterShader == null)
@@ -414,7 +475,7 @@ namespace BuyuClient.Editor
                 string reportPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Logs", "BuyuOnlineValidation.txt");
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
                 File.WriteAllText(reportPath,
-                    $"OK\nScene={MainScenePath}\nRenderPipeline={GraphicsSettings.defaultRenderPipeline.name}\nCheckedStaticSprites={checkedSprites}\nCheckedMultiplayerClipFrames={checkedMpFrames}\nCheckedMultiplayerV2Frames={checkedV2Frames}\nCheckedMultiplayerV3Frames={checkedV3Frames}\nTotalAssetsInDb={catalog.Database.assets.Length}\nTotalClipsInDb={catalog.Database.clips.Length}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nPortraitsAndHeroes={catalog.TotalPortraitCount}\nUiFamilies={uiFamilies.Length}\n");
+                    $"OK\nScene={MainScenePath}\nRenderPipeline={GraphicsSettings.defaultRenderPipeline.name}\nSpritePackerMode={readBackPackerMode}\nSpriteAtlases={string.Join("; ", atlasReadbacks)}\nCheckedStaticSprites={checkedSprites}\nCheckedMultiplayerClipFrames={checkedMpFrames}\nCheckedMultiplayerV2Frames={checkedV2Frames}\nCheckedMultiplayerV3Frames={checkedV3Frames}\nTotalAssetsInDb={catalog.Database.assets.Length}\nTotalClipsInDb={catalog.Database.clips.Length}\nFishSpecies={catalog.FishSwimClips.Count}\nCannons={catalog.Database.cannons.Length}\nSkills={catalog.Skills.Count}\nPortraitsAndHeroes={catalog.TotalPortraitCount}\nUiFamilies={uiFamilies.Length}\n");
                 Debug.Log($"[Buyu] Full multiplayer-v3 integration validation PASSED (staticSprites={checkedSprites}, v1Frames={checkedMpFrames}/70, v2Frames={checkedV2Frames}/8, v3Frames={checkedV3Frames}/8, totalAssets={catalog.Database.assets.Length}, totalClips={catalog.Database.clips.Length}).");
             }
             catch (Exception ex)

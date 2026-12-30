@@ -470,6 +470,156 @@ namespace BuyuClient.Net
     }
 
     [Serializable]
+    public sealed class PveWorkshopTemplateDto
+    {
+        public string code;
+        public string title;
+        public ulong creator_id;
+        public string creator_name;
+        public uint sea_zone = 2;
+        public string bot_personality = "tactical_coop";
+        public float tide_pace_mult = 1.15f;
+        public float boss_rage_mult = 1.10f;
+        public float super_weapon_mult = 1.20f;
+        public bool enable_free_llm_advisor = true;
+        public string fun_mutator = "none";
+
+        public static List<PveWorkshopTemplateDto> CreateBuiltInDefaults() => new()
+        {
+            new() { code = "WK8L2P", title = "卧龙军师·快慢双脑智斗局", creator_name = "官方精选工坊", sea_zone = 2, bot_personality = "tactical_coop", tide_pace_mult = 1.15f, boss_rage_mult = 1.10f, super_weapon_mult = 1.20f, enable_free_llm_advisor = true },
+            new() { code = "WK9B4M", title = "满屏锦鲤·超武连环爽局", creator_name = "主播整活精选", sea_zone = 2, bot_personality = "balanced", tide_pace_mult = 1.35f, boss_rage_mult = 1.00f, super_weapon_mult = 1.55f, enable_free_llm_advisor = true, fun_mutator = "giant_golden_koi" },
+            new() { code = "WK3Z7R", title = "东海怒涛·高频弹反斩龙局", creator_name = "硬核挑战工坊", sea_zone = 4, bot_personality = "aggressive_boss", tide_pace_mult = 1.20f, boss_rage_mult = 1.45f, super_weapon_mult = 1.25f, enable_free_llm_advisor = true, fun_mutator = "double_vortex" },
+        };
+    }
+
+    [Serializable]
+    public sealed class FreeLlmProviderStatusDto
+    {
+        public string id;
+        public bool enabled;
+        public bool has_key_or_local;
+        public string resolved_model;
+        public bool cooling_down;
+        public string last_error;
+    }
+
+    [Serializable]
+    public sealed class WorkshopListResponse
+    {
+        public int code;
+        public string error;
+        public List<PveWorkshopTemplateDto> templates = new();
+    }
+
+    [Serializable]
+    public sealed class WorkshopSaveResponse
+    {
+        public int code;
+        public string error;
+        public string message;
+        public string template_code;
+        public PveWorkshopTemplateDto template;
+    }
+
+    [Serializable]
+    public sealed class FreeLlmStatusResponse
+    {
+        public int code;
+        public List<FreeLlmProviderStatusDto> providers = new();
+    }
+
+    [Serializable]
+    public sealed class SixCharJoinResponse
+    {
+        public int code;
+        public string error;
+        public string share_kind;
+        public string message;
+        public ulong room_id;
+        public string room_code;
+        public uint sea_zone;
+        public uint seat_index;
+        public int duration_sec;
+        public string duel_challenger;
+        public long duel_target_score;
+        public string battle_host;
+        public uint battle_tcp_port;
+        public uint battle_ws_port;
+        public bool battle_ws_tls;
+        public string ticket_payload;
+        public string ticket_signature;
+        public long ticket_deadline_sec;
+    }
+
+    [Serializable]
+    public sealed class CoopUltimateResultDto
+    {
+        public ulong room_id;
+        public uint trigger_seat;
+        public string partner_summary;
+        public int swept_fish_count;
+        public uint boss_armor_damage;
+        public long total_bonus_coins;
+        public string highlight_title;
+        public List<ulong> swept_fish_ids = new();
+    }
+
+    [Serializable]
+    public sealed class CoopUltimateResponse
+    {
+        public int code;
+        public string error;
+        public string message;
+        public CoopUltimateResultDto result;
+    }
+
+    [Serializable]
+    public sealed class BlitzSettleResultDto
+    {
+        public ulong room_id;
+        public long final_score;
+        public long target_score;
+        public bool beat_challenger;
+        public string challenger_name;
+        public long leisure_reward_coins;
+        public string duel_code;
+        public long seed;
+        public string summary_headline;
+    }
+
+    [Serializable]
+    public sealed class BlitzSettleResponse
+    {
+        public int code;
+        public string error;
+        public string duel_code;
+        public BlitzSettleResultDto result;
+        public List<string> expired_match_trials = new();
+        public PlayerProfileDto profile;
+    }
+
+    [Serializable]
+    public sealed class BundleQuoteDto
+    {
+        public string bundle_id;
+        public string title;
+        public string currency;
+        public int discount_pct;
+        public long original_total;
+        public long missing_orig_total;
+        public long quoted_price;
+        public string quote_signature;
+    }
+
+    [Serializable]
+    public sealed class BundleQuoteResponse
+    {
+        public int code;
+        public string error;
+        public BundleQuoteDto quote;
+    }
+
+    [Serializable]
     public sealed class BonusEggActionResponse
     {
         public int code;
@@ -570,6 +720,15 @@ namespace BuyuClient.Net
         public uint tournament_wins;
         public uint tournament_played;
         public uint best_tournament_round;
+        public List<string> match_trial_used = new();
+        public List<EquippedCosmeticEntryDto> active_match_trial_list = new();
+        public List<string> last_expired_match_trials = new();
+        public ulong revoked_gift_bitmap;
+        public bool tutorial_completed;
+        public bool tutorial_skipped;
+        public uint tutorial_step;
+        public string preferred_theme = "dao_q";
+        public string preferred_orientation = "landscape";
     }
 
     public sealed class MetaProfileResponse
@@ -771,6 +930,51 @@ namespace BuyuClient.Net
         public IEnumerator ActBonusEggGame(ulong roomId, ulong playerId, string action, int eggIndex, Action<BonusEggActionResponse> onOk, Action<string> onError)
             => Post("/api/fishing/bonus-game/action", new { room_id = roomId, player_id = playerId, action, egg_index = eggIndex }, onOk, onError);
 
+        public IEnumerator ListWorkshopTemplates(Action<WorkshopListResponse> onOk, Action<string> onError)
+            => Get("/api/workshop/templates", onOk, onError);
+
+        public IEnumerator SaveWorkshopTemplate(ulong playerId, string displayName, PveWorkshopTemplateDto tpl, Action<WorkshopSaveResponse> onOk, Action<string> onError)
+            => Post("/api/workshop/save", new
+            {
+                player_id = playerId,
+                display_name = displayName,
+                title = tpl.title,
+                sea_zone = tpl.sea_zone,
+                bot_personality = tpl.bot_personality,
+                tide_pace_mult = tpl.tide_pace_mult,
+                boss_rage_mult = tpl.boss_rage_mult,
+                super_weapon_mult = tpl.super_weapon_mult,
+                enable_free_llm_advisor = tpl.enable_free_llm_advisor,
+                fun_mutator = tpl.fun_mutator,
+            }, onOk, onError);
+
+        public IEnumerator GetFreeLlmStatus(Action<FreeLlmStatusResponse> onOk, Action<string> onError)
+            => Get("/api/llm/status", onOk, onError);
+
+        public IEnumerator JoinBySixCharCode(ulong playerId, string displayName, uint portraitIndex, string shareCode, Action<SixCharJoinResponse> onOk, Action<string> onError)
+            => Post("/api/fishing/join-code", new { player_id = playerId, display_name = displayName, portrait_index = portraitIndex, share_code = shareCode }, onOk, onError);
+
+        public IEnumerator TriggerCoopUltimate(ulong roomId, ulong playerId, Action<CoopUltimateResponse> onOk, Action<string> onError)
+            => Post("/api/fishing/coop-ultimate", new { room_id = roomId, player_id = playerId }, onOk, onError);
+
+        public IEnumerator StartBlitz90s(ulong playerId, string displayName, uint portraitIndex, uint seaZone, string duelCode, Action<SixCharJoinResponse> onOk, Action<string> onError)
+            => Post("/api/fishing/blitz/start", new { player_id = playerId, display_name = displayName, portrait_index = portraitIndex, sea_zone = seaZone, duel_code = duelCode ?? string.Empty }, onOk, onError);
+
+        public IEnumerator SettleBlitz90s(ulong roomId, ulong playerId, Action<BlitzSettleResponse> onOk, Action<string> onError)
+            => Post("/api/fishing/blitz/settle", new { room_id = roomId, player_id = playerId }, onOk, onError);
+
+        public IEnumerator StartMatchTrial(ulong playerId, string cosmeticId, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/start-match-trial", new { player_id = playerId, cosmetic_id = cosmeticId }, onOk, onError);
+
+        public IEnumerator GetBundleQuote(ulong playerId, string bundleId, Action<BundleQuoteResponse> onOk, Action<string> onError)
+            => Get($"/api/monetization/bundle-quote?player_id={playerId}&bundle_id={UnityWebRequest.EscapeURL(bundleId ?? string.Empty)}", onOk, onError);
+
+        public IEnumerator BuyCosmeticBundleWithQuote(ulong playerId, string bundleId, long expectedPrice, string quoteSignature, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/monetization/buy-bundle", new { player_id = playerId, bundle_id = bundleId, expected_price = expectedPrice, quote_signature = quoteSignature ?? string.Empty }, onOk, onError);
+
+        public IEnumerator UpdateTutorialAndPrefs(ulong playerId, string action, uint step, string theme, string orientation, Action<MetaProfileResponse> onOk, Action<string> onError)
+            => Post("/api/player/tutorial", new { player_id = playerId, action, step, theme = theme ?? string.Empty, orientation = orientation ?? string.Empty }, onOk, onError);
+
         private IEnumerator Post<T>(string path, object bodyObj, Action<T> onOk, Action<string> onError)
         {
             string json = JsonConvert.SerializeObject(bodyObj);
@@ -861,9 +1065,14 @@ namespace BuyuClient.Net
                     new() { id = "cos_voice_spring_festive", slot = "voice_pack", title = "名著拜年整活表情语音包", description = "渔桌快捷喊话升级为名著招财金句（0 数值）", icon_id = "icons/multiplayer-v3/fishing-race-crown", currency = "shells", price = 40, stat_bonus = "0 数值加成（同桌社交整活）", trial_supported = true },
                     new() { id = "cos_sfx_guzheng_gold", slot = "sfx_pack", title = "脆玉古筝 · 招财爆金音效包", description = "清脆玉佩古筝＋喜庆锣鼓爆金韵律（0 数值）", icon_id = "icons/pearl", currency = "jade", price = 60, stat_bonus = "0 数值加成（爽感打击音效）", trial_supported = true },
                     new() { id = "cos_room_dragon_palace_feast", slot = "room_theme", title = "东海龙宫盛宴 · 全桌共享主题", description = "一人拥有带全桌免费好友共享龙宫华灯氛围（0 数值）", icon_id = "scenes/scene-palace", currency = "jade", price = 150, stat_bonus = "0 数值加成（全桌共享视觉）", shared_for_table = true, trial_supported = true },
+                    new() { id = "cos_pet_default_xuangui", slot = "companion_pet", title = "灵汐小玄龟 · 默认陪伴灵宠", description = "全员免费赠送的 0 数值默认伴宠！同屏驻守炮台喝彩，单人局对等协同触发四海龙魂合击阵", icon_id = "themes/shared/pet-xuangui", currency = "jade", price = 0, stat_bonus = "0 数值加成（全员免费默认伴宠）", trial_supported = false },
+                    new() { id = "cos_pet_fortune_koi", slot = "companion_pet", title = "锦鲤团团 · 招财陪伴灵宠", description = "破冰人气 0 数值伴宠：炮台侧畔吐金泡欢呼、结算卡全程同框（支持 1 局免费试带）", icon_id = "themes/shared/pet-fortune-koi", currency = "jade", price = 60, stat_bonus = "0 数值加成（纯外观陪伴灵宠）", trial_supported = true },
+                    new() { id = "cos_pet_jade_qilin", slot = "companion_pet", title = "青玉小瑞麟 · 仙海陪伴灵宠", description = "祥瑞 0 数值伴宠：Boss 破绽昂首助威、满屏合击踏云喝彩（支持 1 局免费试带）", icon_id = "themes/shared/pet-jade-qilin", currency = "jade", price = 168, stat_bonus = "0 数值加成（纯外观陪伴灵宠）", trial_supported = true },
+                    new() { id = "cos_pet_crystal_kun", slot = "companion_pet", title = "琉璃幻海鲲 · 伴宠", description = "深海琉璃珊瑚风 0 数值伴宠：晶莹流光鳍翼随连击律动（支持 1 局免费试带）", icon_id = "themes/shared/pet-crystal-kun", currency = "jade", price = 228, stat_bonus = "0 数值加成（纯外观陪伴灵宠）", trial_supported = true },
                 },
                 bundles = new List<CosmeticBundleDto>
                 {
+                    new() { id = "bundle_companion_pets_85", title = "仙海灵宠团圆礼盒（8.5 折缺口补齐）", description = "一次集齐锦鲤团团、青玉小瑞麟、琉璃幻海鲲 3 只 0 数值伴宠；已拥有单品自动按 8.5 折扣减差价！", icon_id = "themes/shared/pet-fortune-koi", currency = "jade", original_price = 456, bundle_price = 387, discount_pct = 15, combat_bonus = 0, cosmetic_ids = new List<string> { "cos_pet_fortune_koi", "cos_pet_jade_qilin", "cos_pet_crystal_kun" } },
                     new() { id = "bundle_spring_fortune_set", title = "新春招财全套外观组合包（8折）", description = "招财头像框 + 全桌共享「新春聚宝海宴」主题 + 玉金光环；已拥有单品自动折减，0 数值加成！", icon_id = "icons/gift", currency = "jade", original_price = 270, bundle_price = 216, discount_pct = 20, combat_bonus = 0, cosmetic_ids = new List<string> { "cos_frame_fortune_gold", "cos_room_spring_banquet", "cos_trail_gold_jade" } },
                     new() { id = "bundle_social_joy_pack", title = "同桌欢聚祥瑞装饰包（8折）", description = "新春花灯聊天气泡 + 限定称号「八方来财」；已拥有单品自动扣减，0 数值加成！", icon_id = "icons/multiplayer-v3/table-red-packet", currency = "shells", original_price = 55, bundle_price = 44, discount_pct = 20, combat_bonus = 0, cosmetic_ids = new List<string> { "cos_bubble_spring_lantern", "cos_title_fortune_master" } },
                     new() { id = "bundle_sword_master_pack", title = "三界神兵大招换肤组合包（8折）", description = "一次集齐金箍棒 + 火尖枪 + 青龙偃月刀三款大招换肤；已拥有自动折减，0 数值！", icon_id = "characters/classics-v1/sun-wukong-portrait", currency = "jade", original_price = 360, bundle_price = 288, discount_pct = 20, combat_bonus = 0, cosmetic_ids = new List<string> { "cos_sword_ruyi_staff", "cos_sword_fire_spear", "cos_sword_green_dragon" } },

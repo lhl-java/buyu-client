@@ -228,6 +228,8 @@ namespace Buyu
             var resourcePath = "Buyu/Fonts/" + Path.GetFileNameWithoutExtension(relativePath);
             font = Resources.Load<Font>(resourcePath);
             if (font == null)
+                font = Font.CreateDynamicFontFromOSFont(new[] { "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Heiti SC", "sans-serif" }, 28);
+            if (font == null)
                 font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 #endif
             Fonts[relativePath] = font;

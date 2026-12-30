@@ -116,7 +116,16 @@ namespace Buyu
                     state.drawOffset[1] + asset.height > value.logicalCanvas[1] + .01f)
                     throw new InvalidDataException("Registered PNG does not fit its logical canvas without cropping: " +
                         value.id + "/" + key);
-                prepared.Add(key, new RegisteredState(asset, BuyuArtLoader.LoadSprite(asset),
+                string activeThemeKey = BuyuClient.Theme.BuyuThemeManager.Instance.ActiveThemeKey;
+                string resolvedStateId = BuyuClient.Theme.BuyuThemeManager.Instance.ResolveAssetId(state.assetId);
+                Sprite resolvedSprite = BuyuClient.Art.BuyuSpriteAtlasRegistry.TryGetSprite(activeThemeKey, resolvedStateId);
+                if (resolvedSprite == null && !string.Equals(resolvedStateId, state.assetId, StringComparison.Ordinal) &&
+                    assets.TryGetValue(resolvedStateId, out var themedStateAsset) && themedStateAsset != null)
+                {
+                    resolvedSprite = BuyuArtLoader.LoadSprite(themedStateAsset);
+                }
+                resolvedSprite ??= BuyuArtLoader.LoadSprite(asset);
+                prepared.Add(key, new RegisteredState(asset, resolvedSprite,
                     new Vector2(state.drawOffset[0], state.drawOffset[1])));
             }
             if (!prepared.ContainsKey(requiredBase))

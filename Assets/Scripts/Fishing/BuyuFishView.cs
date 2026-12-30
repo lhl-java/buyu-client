@@ -86,12 +86,12 @@ namespace BuyuClient.Fishing
             if (SpecialTag != FishSpecialTag.FishSpecialNone)
                 BuildSpecialFishVisuals(catalog);
 
-            // Layer 0.5 (Scene Depth Gate): Soft dark-teal contact shadow lifting Layer-2 fish above Layer-1 seafloor
+            // Layer 0.5 (Scene Depth Gate): Warm-brown grounded contact micro-shadow per xuanming-2d-clarity-and-prop-fidelity
             var shadowGo = new GameObject("FishContactShadow", typeof(RectTransform), typeof(Image));
             shadowGo.transform.SetParent(_rect, false);
             _shadowImage = shadowGo.GetComponent<Image>();
             _shadowImage.raycastTarget = false;
-            _shadowImage.color = new Color(0.02f, 0.11f, 0.16f, isBoss ? 0.36f : 0.28f);
+            _shadowImage.color = new Color(0.24f, 0.16f, 0.10f, isBoss ? 0.34f : 0.28f);
             var shadowRt = _shadowImage.rectTransform;
             shadowRt.anchorMin = shadowRt.anchorMax = new Vector2(0.5f, 0.5f);
             shadowRt.anchoredPosition = new Vector2(10f, isBoss ? -28f : -16f);

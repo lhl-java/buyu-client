@@ -1,0 +1,231 @@
+{
+  "themeId": "native",
+  "orientation": "portrait",
+  "referenceWidth": 1080,
+  "referenceHeight": 1920,
+  "matchWidthOrHeight": 0.0,
+  "modalShellSize": [
+    960,
+    1056
+  ],
+  "modalTitleRect": [
+    256,
+    96,
+    448,
+    68
+  ],
+  "modalCloseRect": [
+    816,
+    86,
+    96,
+    96
+  ],
+  "modalContentRect": [
+    76,
+    188,
+    808,
+    772
+  ],
+  "nodes": [
+    {
+      "nodeId": "Backdrop",
+      "anchorPreset": "StretchFull",
+      "anchorMin": [
+        0.0,
+        0.0
+      ],
+      "anchorMax": [
+        1.0,
+        1.0
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchoredPos": [
+        0,
+        0
+      ],
+      "sizeDelta": [
+        0,
+        0
+      ],
+      "safeAreaScope": "StretchFull"
+    },
+    {
+      "nodeId": "TopHeaderBar",
+      "anchorPreset": "TopCenter",
+      "anchorMin": [
+        0.5,
+        1.0
+      ],
+      "anchorMax": [
+        0.5,
+        1.0
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "anchoredPos": [
+        0,
+        -18
+      ],
+      "sizeDelta": [
+        980,
+        132
+      ],
+      "safeAreaScope": "TopAndCapsule"
+    },
+    {
+      "nodeId": "TopLeftProfile",
+      "anchorPreset": "TopLeft",
+      "anchorMin": [
+        0.0,
+        1.0
+      ],
+      "anchorMax": [
+        0.0,
+        1.0
+      ],
+      "pivot": [
+        0.0,
+        1.0
+      ],
+      "anchoredPos": [
+        24,
+        -16
+      ],
+      "sizeDelta": [
+        440,
+        112
+      ],
+      "safeAreaScope": "TopAndCapsule"
+    },
+    {
+      "nodeId": "TopRightPills",
+      "anchorPreset": "TopRight",
+      "anchorMin": [
+        1.0,
+        1.0
+      ],
+      "anchorMax": [
+        1.0,
+        1.0
+      ],
+      "pivot": [
+        1.0,
+        1.0
+      ],
+      "anchoredPos": [
+        -24,
+        -142
+      ],
+      "sizeDelta": [
+        460,
+        64
+      ],
+      "safeAreaScope": "TopAndCapsule"
+    },
+    {
+      "nodeId": "RightTactical",
+      "anchorPreset": "MiddleRight",
+      "anchorMin": [
+        1.0,
+        0.5
+      ],
+      "anchorMax": [
+        1.0,
+        0.5
+      ],
+      "pivot": [
+        1.0,
+        0.5
+      ],
+      "anchoredPos": [
+        -16,
+        60
+      ],
+      "sizeDelta": [
+        108,
+        420
+      ],
+      "safeAreaScope": "FullSafeArea"
+    },
+    {
+      "nodeId": "CoopResonanceHud",
+      "anchorPreset": "MiddleRight",
+      "anchorMin": [
+        1.0,
+        0.5
+      ],
+      "anchorMax": [
+        1.0,
+        0.5
+      ],
+      "pivot": [
+        1.0,
+        0.5
+      ],
+      "anchoredPos": [
+        -16,
+        -110
+      ],
+      "sizeDelta": [
+        224,
+        76
+      ],
+      "safeAreaScope": "FullSafeArea"
+    },
+    {
+      "nodeId": "BottomControlDock",
+      "anchorPreset": "BottomCenter",
+      "anchorMin": [
+        0.5,
+        0.0
+      ],
+      "anchorMax": [
+        0.5,
+        0.0
+      ],
+      "pivot": [
+        0.5,
+        0.0
+      ],
+      "anchoredPos": [
+        0,
+        18
+      ],
+      "sizeDelta": [
+        996,
+        196
+      ],
+      "safeAreaScope": "BottomHomeBar"
+    },
+    {
+      "nodeId": "ModalShell",
+      "anchorPreset": "MiddleCenter",
+      "anchorMin": [
+        0.5,
+        0.5
+      ],
+      "anchorMax": [
+        0.5,
+        0.5
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchoredPos": [
+        0,
+        16
+      ],
+      "sizeDelta": [
+        960,
+        1056
+      ],
+      "safeAreaScope": "FullSafeArea"
+    }
+  ]
+}

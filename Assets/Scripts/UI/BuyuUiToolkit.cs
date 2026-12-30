@@ -304,40 +304,51 @@ namespace BuyuClient.UI
             var winRt = winImg.rectTransform;
             winRt.anchorMin = winRt.anchorMax = new Vector2(0.5f, 0.5f);
 
+            var tm = BuyuClient.Theme.BuyuThemeManager.Instance;
+            bool isPortrait = tm.ActiveOrientation == BuyuClient.Theme.UiOrientation.Portrait;
+            var layoutManifest = tm.GetLayoutManifest(tm.ActiveOrientation);
             var v3 = BuyuUiFidelityV3Layout.Load();
-            if (large && catalog.HasAsset(BuyuArtCatalog.V3ModalWindowShell1680))
+
+            // Independent Portrait Modal Shell (960x1056) OR Themed Landscape Modal Shell (1680x944) with explicit Per-UI Anchor Contract!
+            if ((large || isPortrait) && catalog.HasAsset(BuyuArtCatalog.V3ModalWindowShell1680))
             {
-                // Xuanming V2 1:1 clean wide commercial modal shell (scale = 1.000, zero 130px tassel void!)
-                var ml = v3.modalWindowShellV3;
                 winImg.sprite = catalog.LoadSprite(BuyuArtCatalog.V3ModalWindowShell1680);
                 winImg.type = Image.Type.Simple;
                 winImg.preserveAspect = false;
-                winRt.sizeDelta = new Vector2(ml.size[0], ml.size[1]);
+                BuyuClient.Theme.BuyuThemeManager.ApplyExplicitNodeAnchor(winRt, layoutManifest, "ModalShell");
+                winRt.sizeDelta = new Vector2(layoutManifest.modalShellSize[0], layoutManifest.modalShellSize[1]);
 
-                var titleLbl = CreateText(winRt, "TitleText", catalog.DisplayFont, title, 25, LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 14);
-                // Force single-line bestFit strictly inside the dark-jade inner plaque (clear of left/right clouds)
+                var titleLbl = CreateText(winRt, "TitleText", catalog.DisplayFont, title, isPortrait ? 27 : 25, LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 14);
                 titleLbl.verticalOverflow = VerticalWrapMode.Truncate;
+                int insetX = (!isPortrait && tm.ActiveTheme == BuyuClient.Theme.ThemeId.DaoQ) ? 68 : 16;
+                int insetY = (!isPortrait && tm.ActiveTheme == BuyuClient.Theme.ThemeId.DaoQ) ? 14 : 8;
                 PlaceTopLeftRect(titleLbl.rectTransform, new[]
                 {
-                    ml.titlePlaqueRect[0] + 68,
-                    ml.titlePlaqueRect[1] + 14,
-                    ml.titlePlaqueRect[2] - 136,
-                    44,
+                    layoutManifest.modalTitleRect[0] + insetX,
+                    layoutManifest.modalTitleRect[1] + insetY,
+                    Math.Max(120, layoutManifest.modalTitleRect[2] - insetX * 2),
+                    Math.Max(36, layoutManifest.modalTitleRect[3] - insetY * 2),
                 });
-                AddTextShadow(titleLbl, 0.88f);
+                AddTextOutline(titleLbl, 0.88f);
 
                 var closeHitGo = new GameObject("ModalCloseHitbox", typeof(RectTransform), typeof(Image), typeof(Button));
                 closeHitGo.transform.SetParent(winRt, false);
                 var closeHitImg = closeHitGo.GetComponent<Image>();
                 closeHitImg.color = Color.clear;
                 closeHitImg.raycastTarget = true;
-                PlaceTopLeftRect(closeHitImg.rectTransform, ml.closeHitboxRect);
+                PlaceTopLeftRect(closeHitImg.rectTransform, layoutManifest.modalCloseRect);
+                if (isPortrait && tm.ActiveTheme == BuyuClient.Theme.ThemeId.Native)
+                {
+                    var xGlyph = CreateText(closeHitImg.rectTransform, "CloseGlyph", catalog.DisplayFont, "×", 36, LightCream, TextAnchor.MiddleCenter);
+                    AddTextOutline(xGlyph, 0.85f);
+                    StretchFull(xGlyph.rectTransform);
+                }
                 closeHitGo.GetComponent<Button>().onClick.AddListener(() => onClose?.Invoke());
 
                 var bodyGo = new GameObject("ContentArea", typeof(RectTransform));
                 bodyGo.transform.SetParent(winRt, false);
                 contentArea = bodyGo.GetComponent<RectTransform>();
-                PlaceTopLeftRect(contentArea, ml.contentAreaRect);
+                PlaceTopLeftRect(contentArea, layoutManifest.modalContentRect);
                 return dimImg.rectTransform;
             }
 

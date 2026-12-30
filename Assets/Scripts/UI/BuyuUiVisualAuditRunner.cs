@@ -2,6 +2,7 @@
 using System.Collections;
 using System.IO;
 using BuyuClient.Fishing;
+using BuyuClient.Theme;
 using UnityEditor;
 using UnityEngine;
 
@@ -196,7 +197,89 @@ namespace BuyuClient.UI
             Capture(1920, 1080, "25-modal-bonus-egg-1920x1080.png");
             ctrl.VisualAuditCloseModals();
 
-            Debug.Log($"[BuyuUiVisualAudit] Captured all 25 live UI renders to {_outDir}");
+            // ==================== V6 Signature Modes, 3-Theme & Independent Landscape/Portrait Audit ====================
+            // 26. V6 6-Char Quick Join + Custom PVE Workshop + Free-LLM Status + 90s Blitz Climax Modal
+            ctrl.VisualAuditSetThemeAndOrientation(ThemeId.DaoQ, UiOrientation.Landscape);
+            ctrl.VisualAuditShowLobby();
+            yield return WaitFrames(2);
+            ctrl.VisualAuditOpenWorkshopModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "26-v6-workshop-6char-blitz-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+
+            // 27. V6 45s Non-Blocking Interactive Tutorial + Companion Pet 2D Skeletal Rig + Dragon Soul Resonance HUD
+            ctrl.VisualAuditShowTutorialAndResonanceTable(triggerDragonSoulSpectacle: false);
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "27-v6-table-45s-tutorial-and-coop-hud-1920x1080.png");
+
+            // 28. V6 Full-Screen 1+1>3 Four-Seas Dragon Soul Co-op Resonance Ultimate Spectacle
+            ctrl.VisualAuditShowTutorialAndResonanceTable(triggerDragonSoulSpectacle: true);
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "28-v6-table-dragon-soul-ultimate-1920x1080.png");
+
+            // 29-31. Theme 2: coc_cartoon (Western Bright Fantasy Cartoon) Landscape Lobby, Modal & Table
+            ctrl.VisualAuditSetThemeAndOrientation(ThemeId.CocCartoon, UiOrientation.Landscape);
+            ctrl.VisualAuditShowLobby();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "29-theme-coc-landscape-lobby-1920x1080.png");
+            ctrl.VisualAuditOpenShopModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "30-theme-coc-landscape-modal-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+            ctrl.VisualAuditShowPopulatedTable();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "31-theme-coc-landscape-table-1920x1080.png");
+
+            // 32-34. Theme 3: native (Pearlescent Coral & Sea-Glass Fantasy) Landscape Lobby, Modal & Table
+            ctrl.VisualAuditSetThemeAndOrientation(ThemeId.Native, UiOrientation.Landscape);
+            ctrl.VisualAuditShowLobby();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "32-theme-native-landscape-lobby-1920x1080.png");
+            ctrl.VisualAuditOpenSettingsModal();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "33-theme-native-landscape-modal-1920x1080.png");
+            ctrl.VisualAuditCloseModals();
+            ctrl.VisualAuditShowPopulatedTable();
+            yield return WaitFrames(3);
+            Capture(1920, 1080, "34-theme-native-landscape-table-1920x1080.png");
+
+            // 35-37. Independent Portrait UI (1080x1920 + 9:19.5 tall mobile 886x1920 anchor check) — dao_q
+            ctrl.VisualAuditSetThemeAndOrientation(ThemeId.DaoQ, UiOrientation.Portrait);
+            ctrl.VisualAuditShowLobby();
+            yield return WaitFrames(3);
+            Capture(1080, 1920, "35-portrait-dao-q-lobby-1080x1920.png");
+            ctrl.VisualAuditOpenSettlementModal();
+            yield return WaitFrames(3);
+            Capture(1080, 1920, "36-portrait-dao-q-modal-1080x1920.png");
+            ctrl.VisualAuditCloseModals();
+            ctrl.VisualAuditShowPopulatedTable();
+            yield return WaitFrames(3);
+            Capture(886, 1920, "37-portrait-dao-q-table-9x19_5-886x1920.png");
+
+            // 38-39. Independent Portrait UI (1080x1920) — coc_cartoon
+            ctrl.VisualAuditSetThemeAndOrientation(ThemeId.CocCartoon, UiOrientation.Portrait);
+            ctrl.VisualAuditOpenShopModal();
+            yield return WaitFrames(3);
+            Capture(1080, 1920, "38-portrait-coc-modal-1080x1920.png");
+            ctrl.VisualAuditCloseModals();
+            ctrl.VisualAuditShowPopulatedTable();
+            yield return WaitFrames(3);
+            Capture(1080, 1920, "39-portrait-coc-table-1080x1920.png");
+
+            // 40-41. Independent Portrait UI (1080x1920) — native
+            ctrl.VisualAuditSetThemeAndOrientation(ThemeId.Native, UiOrientation.Portrait);
+            ctrl.VisualAuditOpenShopModal();
+            yield return WaitFrames(3);
+            Capture(1080, 1920, "40-portrait-native-modal-1080x1920.png");
+            ctrl.VisualAuditCloseModals();
+            ctrl.VisualAuditShowPopulatedTable();
+            yield return WaitFrames(3);
+            Capture(1080, 1920, "41-portrait-native-table-1080x1920.png");
+
+            // Restore canonical default theme & orientation
+            ctrl.VisualAuditSetThemeAndOrientation(ThemeId.DaoQ, UiOrientation.Landscape);
+
+            Debug.Log($"[BuyuUiVisualAudit] Captured all 41 live UI renders (3 themes × Landscape/Portrait + V6 signature modes) to {_outDir}");
             Finish(0);
         }
 

@@ -26,6 +26,7 @@ namespace BuyuClient.Net
     public sealed class FishingRoomSummaryDto
     {
         public ulong room_id;
+        public string room_code;
         public uint sea_zone;
         public string sea_name;
         public int occupied_seats;
@@ -59,6 +60,7 @@ namespace BuyuClient.Net
         public int code;
         public string error;
         public ulong room_id;
+        public string room_code;
         public uint sea_zone;
         public uint seat_index;
         public bool is_private;
