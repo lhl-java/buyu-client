@@ -174,12 +174,17 @@ namespace Buyu
             using var stream = File.OpenRead(entry.file);
             stream.Position = entry.offset;
             using var reader = new BinaryReader(stream);
+            return DecodePng(path, reader.ReadBytes(entry.size));
+        }
+
+        private static Texture2D DecodePng(string path, byte[] png)
+        {
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false, false)
             {
                 name = path, hideFlags = HideFlags.DontSave,
                 filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
             };
-            if (!ImageConversion.LoadImage(tex, reader.ReadBytes(entry.size), true))
+            if (!ImageConversion.LoadImage(tex, png, true))
             {
                 DestroyOwnedObject(tex);
                 throw new InvalidDataException("Invalid packed PNG " + path);
@@ -214,8 +219,12 @@ namespace Buyu
             if (relativePath == "assets/ui/ui-fidelity-v4/loading-shell-empty.png" ||
                 relativePath == "assets/ui/hud/progress-fill.png")
             {
-                var startup = Resources.Load<Texture2D>("Buyu/Boot/" + Path.GetFileNameWithoutExtension(relativePath));
-                if (startup != null) return Textures[relativePath] = startup;
+                var startup = Resources.Load<TextAsset>("Buyu/Boot/" + Path.GetFileNameWithoutExtension(relativePath));
+                if (startup != null)
+                {
+                    try { return DecodePng(relativePath, startup.bytes); }
+                    finally { Resources.UnloadAsset(startup); }
+                }
             }
 
 #if UNITY_EDITOR
