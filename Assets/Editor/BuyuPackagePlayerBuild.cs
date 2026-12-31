@@ -23,30 +23,44 @@ namespace BuyuClient.Editor
         }
 
         // Retain the same packed WebGL textures, borders and metadata. No re-encoding of art.
-        [Serializable] private sealed class WebSettings { public bool packed_icons; }
+        [Serializable] private sealed class WebSettings
+        {
+            public bool packed_icons;
+            public string[] atlas_widgets;
+        }
 
-        private static void CheckIconCoverage(string atlasPath)
+        private static void CheckIconCoverage(string atlasPath, string widgetAtlasPath)
         {
             var bootstrap = Resources.Load<TextAsset>("Buyu/package-bootstrap");
-            if (!JsonUtility.FromJson<WebSettings>(bootstrap.text).packed_icons) return;
+            var settings = JsonUtility.FromJson<WebSettings>(bootstrap.text);
+            if (!settings.packed_icons) return;
+            var pending = new HashSet<string>(settings.atlas_widgets ?? Array.Empty<string>(), StringComparer.Ordinal);
+            int widgets = pending.Count;
+            var ui = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(widgetAtlasPath);
             var icons = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(atlasPath);
             int covered = 0;
             foreach (var frame in Buyu.BuyuArtLoader.LoadDatabase().assets)
             {
-                if (!frame.file.StartsWith("assets/icons/", StringComparison.Ordinal) &&
+                bool widget = pending.Remove(frame.id);
+                if (!widget && !frame.file.StartsWith("assets/icons/", StringComparison.Ordinal) &&
                     !frame.file.StartsWith("assets/skills/", StringComparison.Ordinal)) continue;
                 string key = BuyuClient.Art.BuyuSpriteAtlasRegistry.NormalizeAtlasSpriteKey(frame.id);
-                var sprite = icons.GetSprite(key);
+                var sprite = (widget ? ui : icons).GetSprite(key);
                 if (sprite == null) throw new BuildFailedException("Missing icon: " + key);
                 try
                 {
                     if (sprite.rect.width != frame.width || sprite.rect.height != frame.height)
                         throw new BuildFailedException("Scaled icon: " + key);
-                    covered++;
+                    if (widget && frame.nineSlice is { Length: 4 } b &&
+                        sprite.border != new Vector4(b[0], b[1], b[2], b[3]))
+                        throw new BuildFailedException("Inconsistent sprite border: " + key);
+                    if (!widget) covered++;
                 }
                 finally { UnityEngine.Object.DestroyImmediate(sprite); }
             }
-            Debug.Log($"[Buyu] WebGL confirmed {covered} icon PNGs covered by atlas");
+            if (pending.Count != 0)
+                throw new BuildFailedException("Missing atlas widgets: " + string.Join(", ", pending));
+            Debug.Log($"[Buyu] WebGL confirmed {covered} icons and {widgets} common widgets in the atlas");
         }
 
         private static void ExportAtlas(string root, string theme)
@@ -60,7 +74,7 @@ namespace BuyuClient.Editor
                 if (atlas == null || atlas.spriteCount == 0)
                     throw new BuildFailedException("Missing packed sprites: " + path);
             }
-            CheckIconCoverage(paths[0]);
+            CheckIconCoverage(paths[0], paths[1]);
             string scratch = Path.Combine(root, "AtlasBuild");
             Directory.CreateDirectory(scratch);
             var spec = new AssetBundleBuild { assetBundleName = "buyu-atlas", assetNames = paths };
