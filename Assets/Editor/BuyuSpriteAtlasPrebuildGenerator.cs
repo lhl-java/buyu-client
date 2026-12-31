@@ -24,11 +24,15 @@ namespace BuyuClient.Editor
         public int callbackOrder => 0;
 
         public const string StagingRoot = "Assets/BuyuGenerated/AtlasSources";
-        public const string AtlasResourcesRoot = "Assets/Resources/Buyu/Atlases";
+        internal static bool ExportWebBundle { get; set; }
+        public static string AtlasResourcesRoot => ExportWebBundle
+            ? "Assets/BuyuGenerated/WebAtlases" : "Assets/Resources/Buyu/Atlases";
         private const int MaxPackableDimension = 768; // Oversized 1680x944 shells & 1920x1080 maps stay out of 2048 icon atlases!
 
         public void OnPreprocessBuild(BuildReport report)
         {
+            // The packaged WebGL build has already frozen both V2 atlases in its bundle.
+            if (ExportWebBundle) return;
             string themeFilter = ResolveActiveBuildThemeFlag();
             GenerateThemeAtlasesForBuild(themeFilter, packPreview: false);
         }
@@ -289,7 +293,7 @@ namespace BuyuClient.Editor
             var importer = AssetImporter.GetAtPath(atlasPath) as SpriteAtlasImporter;
             if (importer != null)
             {
-                importer.includeInBuild = true;
+                importer.includeInBuild = !ExportWebBundle;
 
                 var texSettings = importer.textureSettings;
                 texSettings.filterMode = FilterMode.Bilinear;

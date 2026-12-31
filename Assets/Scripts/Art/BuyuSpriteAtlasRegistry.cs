@@ -13,6 +13,22 @@ namespace BuyuClient.Art
     public static class BuyuSpriteAtlasRegistry
     {
         private static bool _initialized;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Keep the two default-theme atlases available across theme cache resets, like Resources.
+        private static SpriteAtlas webIcons, webUi;
+        internal static bool HasWebAtlas => webIcons != null && webUi != null;
+
+        internal static bool RegisterWebAtlas(string theme, SpriteAtlas[] atlases)
+        {
+            var icons = Array.Find(atlases, a => a.name == "Atlas_Icons_" + theme);
+            var ui = Array.Find(atlases, a => a.name == "Atlas_UI_Common_" + theme);
+            if (icons == null || icons.spriteCount <= 0 || ui == null || ui.spriteCount <= 0) return false;
+            webIcons = icons;
+            webUi = ui;
+            Debug.Log($"[Buyu] WebGL atlas {theme} icons={icons.spriteCount} ui={ui.spriteCount}");
+            return true;
+        }
+#endif
         private static readonly Dictionary<string, SpriteAtlas> LoadedAtlases = new(StringComparer.Ordinal);
         private static readonly Dictionary<string, Sprite> CachedSprites = new(StringComparer.Ordinal);
 
@@ -38,6 +54,10 @@ namespace BuyuClient.Art
             if (LoadedAtlases.TryGetValue(atlasName, out var cached) && cached != null)
                 return cached;
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (webIcons != null && atlasName == webIcons.name) return webIcons;
+            if (webUi != null && atlasName == webUi.name) return webUi;
+#endif
             var atlas = Resources.Load<SpriteAtlas>("Buyu/Atlases/" + atlasName);
             if (atlas != null)
                 LoadedAtlases[atlasName] = atlas;

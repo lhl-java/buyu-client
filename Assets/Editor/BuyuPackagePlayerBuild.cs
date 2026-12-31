@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using UnityEngine.U2D;
 using BuyuClient.Theme;
 using UnityEditor;
 using UnityEditor.Build;
@@ -10,6 +13,57 @@ namespace BuyuClient.Editor
 {
     public static class BuyuPackagePlayerBuild
     {
+        [Serializable] private sealed class Chunk { public string sha256; public int size; }
+        [Serializable] private sealed class AtlasPack
+        {
+            public string theme;
+            public List<Chunk> blocks = new();
+        }
+
+        // Retain the same packed WebGL textures, borders and metadata. No re-encoding of art.
+        private static void ExportAtlas(string root, string theme)
+        {
+            string folder = BuyuSpriteAtlasPrebuildGenerator.AtlasResourcesRoot;
+            var paths = new[] { $"{folder}/Atlas_Icons_{theme}.spriteatlasv2",
+                                $"{folder}/Atlas_UI_Common_{theme}.spriteatlasv2" };
+            foreach (string path in paths)
+            {
+                var atlas = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(path);
+                if (atlas == null || atlas.spriteCount == 0)
+                    throw new BuildFailedException("Missing packed sprites: " + path);
+            }
+            string scratch = Path.Combine(root, "AtlasBuild");
+            Directory.CreateDirectory(scratch);
+            var spec = new AssetBundleBuild { assetBundleName = "buyu-atlas", assetNames = paths };
+            var manifest = BuildPipeline.BuildAssetBundles(scratch, new[] { spec },
+                BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode, BuildTarget.WebGL);
+            if (manifest == null || manifest.GetAllDependencies(spec.assetBundleName).Length != 0)
+                throw new BuildFailedException("WebGL atlas bundle must be self-contained");
+            var pack = new AtlasPack { theme = theme };
+            var data = File.ReadAllBytes(Path.Combine(scratch, spec.assetBundleName));
+            string cdn = Path.Combine(root, "dist", "cdn-" + theme, "BuyuArt");
+            string blocks = Path.Combine(cdn, "blocks");
+            Directory.CreateDirectory(blocks);
+            const int limit = 4 * 1024 * 1024;
+            using var sha = SHA256.Create();
+            for (int i = 0; i < data.Length; i += limit)
+            {
+                int size = Math.Min(limit, data.Length - i);
+                var hash = BitConverter.ToString(sha.ComputeHash(data, i, size)).Replace("-", "").ToLowerInvariant();
+                using var output = File.Create(Path.Combine(blocks, hash + ".bin"));
+                output.Write(data, i, size);
+                pack.blocks.Add(new Chunk { sha256 = hash, size = size });
+            }
+            if (pack.blocks.Count == 0) throw new BuildFailedException("Empty atlas bundle");
+            // The player pins its own hashes. The CDN copy is for independent deployment verification.
+            var json = JsonUtility.ToJson(pack);
+            File.WriteAllText(Path.Combine(cdn, "web-atlas.json"), json);
+            const string pin = "Assets/Resources/Buyu/web-atlas.json";
+            File.WriteAllText(pin, json);
+            AssetDatabase.ImportAsset(pin, ImportAssetOptions.ForceSynchronousImport);
+            Debug.Log($"[Buyu] {theme} remote WebGL atlas bundle: {data.Length} bytes");
+        }
+
         // Run on a staged project. Do not mutate the developer's scenes or delete
         // their local fonts/StreamingAssets to prepare a slim build.
         public static void Build()
@@ -26,8 +80,12 @@ namespace BuyuClient.Editor
             string output = Path.Combine(root, "dist", web ? "webgl-" + boot.default_theme
                 : $"win64-{boot.default_theme}-{boot.orientation}");
             Directory.CreateDirectory(output);
+            if (web && Directory.Exists("Assets/Resources/Buyu/Atlases"))
+                throw new BuildFailedException("Use an isolated project without embedded sprite atlases");
+            BuyuSpriteAtlasPrebuildGenerator.ExportWebBundle = web;
             BuyuOnlineSceneBuilder.CreateOrOpenMainScene();
             BuyuSpriteAtlasPrebuildGenerator.GenerateThemeAtlasesForBuild(boot.default_theme, true);
+            if (web) ExportAtlas(root, boot.default_theme);
             PlayerSettings.runInBackground = true;
             bool portrait = boot.orientation == "portrait";
             PlayerSettings.defaultWebScreenWidth = PlayerSettings.defaultScreenWidth = portrait ? 720 : 1280;

@@ -154,6 +154,45 @@ namespace BuyuClient.Theme
             }
         }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [Serializable] private sealed class AtlasPack { public string theme; public Block[] blocks; }
+
+        private IEnumerator LoadWebAtlas()
+        {
+            if (BuyuSpriteAtlasRegistry.HasWebAtlas) yield break;
+            var pin = Resources.Load<TextAsset>("Buyu/web-atlas");
+            if (pin == null) { error = "资源索引无效"; yield break; }
+            var pack = JsonUtility.FromJson<AtlasPack>(pin.text);
+            if (pack.theme != Settings.default_theme || pack.blocks == null || pack.blocks.Length == 0)
+            { error = "资源版本不匹配"; yield break; }
+            int size = 0;
+            foreach (var b in pack.blocks) size += b.size;
+            var bundleData = new byte[size];
+            int offset = 0;
+            foreach (var b in pack.blocks)
+            {
+                yield return Fetch("blocks/" + b.sha256 + ".bin", b.sha256,
+                    n => bootProgress((offset + n) / (float)size, "正在进入仙港"));
+                if (error != null || cancel) yield break;
+                if (received.Length != b.size) { error = "资源长度异常"; yield break; }
+                Buffer.BlockCopy(received, 0, bundleData, offset, b.size);
+                offset += b.size;
+                received = null;
+            }
+            var request = AssetBundle.LoadFromMemoryAsync(bundleData);
+            yield return request;
+            var bundle = request.assetBundle;
+            if (bundle == null) { error = "资源版本不匹配"; yield break; }
+            bool valid = false;
+            try
+            {
+                valid = BuyuSpriteAtlasRegistry.RegisterWebAtlas(pack.theme, bundle.LoadAllAssets<UnityEngine.U2D.SpriteAtlas>());
+                if (!valid) error = "资源版本不匹配";
+            }
+            finally { bundle.Unload(!valid); }
+        }
+#endif
+
         private IEnumerator ReadIndex()
         {
             if (index != null) yield break;
@@ -195,7 +234,10 @@ namespace BuyuClient.Theme
                 {
                     cancel = false;
                     error = null;
-                    yield return ReadIndex();
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    if (boot) yield return LoadWebAtlas();
+#endif
+                    if (!cancel && error == null) yield return ReadIndex();
                     string key = BuyuThemeManager.ToThemeKey(theme);
                     if (!cancel && error == null) yield return Mount(key, Harbor);
                     if (!cancel && error == null && feature != null)
