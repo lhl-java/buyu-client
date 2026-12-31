@@ -226,6 +226,25 @@
         944
       ],
       "safeAreaScope": "FullSafeArea"
-    }
+    },
+    {"nodeId":"LobbyDock","anchorPreset":"BottomCenter","anchorMin":[0.5,0],"anchorMax":[0.5,0],"pivot":[0.5,0],"anchoredPos":[0,8],"sizeDelta":[1660,172],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockIcon0","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[200.0,-48],"sizeDelta":[104,104],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockLabel0","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[200.0,-124],"sizeDelta":[114,32],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockIcon1","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[357.5,-48],"sizeDelta":[104,104],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockLabel1","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[357.5,-124],"sizeDelta":[114,32],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockIcon2","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[515.0,-48],"sizeDelta":[104,104],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockLabel2","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[515.0,-124],"sizeDelta":[114,32],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockIcon3","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[672.5,-48],"sizeDelta":[104,104],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockLabel3","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[672.5,-124],"sizeDelta":[114,32],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockIcon4","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[830.0,-48],"sizeDelta":[104,104],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockLabel4","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[830.0,-124],"sizeDelta":[114,32],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockIcon5","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[987.5,-48],"sizeDelta":[104,104],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockLabel5","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[987.5,-124],"sizeDelta":[114,32],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockIcon6","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[1145.0,-48],"sizeDelta":[104,104],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockLabel6","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[1145.0,-124],"sizeDelta":[114,32],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockIcon7","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[1302.5,-48],"sizeDelta":[104,104],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockLabel7","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[1302.5,-124],"sizeDelta":[114,32],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockIcon8","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[1460.0,-48],"sizeDelta":[104,104],"safeAreaScope":"BottomHomeBar"},
+    {"nodeId":"LobbyDockLabel8","anchorPreset":"TopLeft","anchorMin":[0,1],"anchorMax":[0,1],"pivot":[0.5,0.5],"anchoredPos":[1460.0,-124],"sizeDelta":[114,32],"safeAreaScope":"BottomHomeBar"}
   ]
 }

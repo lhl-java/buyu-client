@@ -949,12 +949,15 @@ namespace BuyuClient.Fishing
                 portalMaskGo.transform.SetParent(cardRt, false);
                 var portalMaskRt = portalMaskGo.GetComponent<RectTransform>();
                 BuyuUiToolkit.PlaceTopLeftRect(portalMaskRt, cf.portalRect);
+                // Keep the painting behind the whole frame when the shell grows.
+                portalMaskRt.offsetMax += new Vector2(cardRt.sizeDelta.x - cf.size[0], 0);
+                portalMaskRt.offsetMin -= new Vector2(0, cardRt.sizeDelta.y - cf.size[1]);
 
                 var thumb = CreateImage(portalMaskRt, "SeaPortraitIllustration");
                 string portraitArtId = _catalog.GetSeaCardPortraitId(spec.Zone);
                 thumb.sprite = _catalog.LoadSprite(_catalog.HasAsset(portraitArtId) ? portraitArtId : spec.SceneAssetId);
                 thumb.preserveAspect = true;
-                float portalW = cf.portalRect[2];
+                float portalW = portalMaskRt.rect.width;
                 float spriteRatio = (thumb.sprite != null && thumb.sprite.rect.width > 1f)
                     ? (thumb.sprite.rect.height / thumb.sprite.rect.width)
                     : (908f / 364f);
@@ -4247,6 +4250,17 @@ namespace BuyuClient.Fishing
             ApplyActiveThemeAndOrientation(theme, orientation);
         }
 
+        private void FitHarborBackdrop(Image target)
+        {
+            if (target == null) return;
+            var sprite = _catalog.LoadSprite(_catalog.GetHarborSceneId());
+            if (sprite == null) return;
+            target.sprite = sprite;
+            var fitter = target.GetComponent<AspectRatioFitter>() ?? target.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectRatio = sprite.rect.width / sprite.rect.height;
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        }
+
         private void ApplyActiveThemeAndOrientation(ThemeId theme, UiOrientation orientation)
         {
             if (_catalog == null || _rootCanvasScaler == null) return;
@@ -4257,8 +4271,8 @@ namespace BuyuClient.Fishing
             _rootCanvasScaler.matchWidthOrHeight = portrait ? 0f : 1f;
 
             // Hot-swap full-bleed backdrops
-            if (_startHarborBg != null) _startHarborBg.sprite = _catalog.LoadSprite(_catalog.GetHarborSceneId());
-            if (_lobbyHarborBg != null) _lobbyHarborBg.sprite = _catalog.LoadSprite(_catalog.GetHarborSceneId());
+            FitHarborBackdrop(_startHarborBg);
+            FitHarborBackdrop(_lobbyHarborBg);
             if (_inTable && _seaBackdrop != null) _seaBackdrop.sprite = _catalog.LoadSprite(_catalog.GetSeaSpec(_currentSea).SceneAssetId);
 
             // Hot-swap Lobby chrome & apply independent Landscape (1x4) vs Portrait (2x2) Per-UI Explicit Anchors!
@@ -4281,7 +4295,7 @@ namespace BuyuClient.Fishing
                     cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 1f);
                     cardRt.pivot = new Vector2(0.5f, 1f);
                     cardRt.localScale = Vector3.one * 0.84f;
-                    cardRt.anchoredPosition = new Vector2(col == 0 ? -236f : 236f, row == 0 ? -316f : -916f);
+                    cardRt.anchoredPosition = new Vector2(col == 0 ? -236f : 236f, row == 0 ? -352f : -940f);
                 }
                 else
                 {
@@ -4296,38 +4310,15 @@ namespace BuyuClient.Fishing
             {
                 _lobbyNavDockImg.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3LobbyBottomDock);
                 var navRt = _lobbyNavDockImg.rectTransform;
-                if (portrait)
+                BuyuThemeManager.ApplyExplicitNodeAnchor(navRt, manifest, "LobbyDock");
+                for (int i = 0; i < _lobbyDockButtons.Count; ++i)
                 {
-                    BuyuThemeManager.ApplyExplicitNodeAnchor(navRt, manifest, "BottomControlDock");
-                    float startX = 76f;
-                    float pitch = 105f;
-                    for (int i = 0; i < _lobbyDockButtons.Count; i++)
-                    {
-                        if (_lobbyDockButtons[i] != null)
-                        {
-                            _lobbyDockButtons[i].localScale = Vector3.one * 0.82f;
-                            _lobbyDockButtons[i].anchoredPosition = new Vector2(startX + i * pitch, -58f);
-                        }
-                        if (i < _lobbyDockLabels.Count && _lobbyDockLabels[i] != null)
-                            _lobbyDockLabels[i].anchoredPosition = new Vector2(startX + i * pitch, -134f);
-                    }
-                }
-                else
-                {
-                    navRt.anchorMin = navRt.anchorMax = new Vector2(0.5f, 0f);
-                    navRt.pivot = new Vector2(0.5f, 0f);
-                    navRt.anchoredPosition = new Vector2(0f, 8f);
-                    navRt.sizeDelta = new Vector2(1660f, 172f);
-                    for (int i = 0; i < _lobbyDockButtons.Count; i++)
-                    {
-                        if (_lobbyDockButtons[i] != null)
-                        {
-                            _lobbyDockButtons[i].localScale = Vector3.one;
-                            _lobbyDockButtons[i].anchoredPosition = new Vector2(200f + i * 157.5f, -48f);
-                        }
-                        if (i < _lobbyDockLabels.Count && _lobbyDockLabels[i] != null)
-                            _lobbyDockLabels[i].anchoredPosition = new Vector2(200f + i * 157.5f, -124f);
-                    }
+                    var button = _lobbyDockButtons[i];
+                    var label = _lobbyDockLabels[i];
+                    if (button == null || label == null) continue;
+                    button.localScale = Vector3.one;
+                    BuyuThemeManager.ApplyExplicitNodeAnchor(button, manifest, "LobbyDockIcon" + i);
+                    BuyuThemeManager.ApplyExplicitNodeAnchor(label, manifest, "LobbyDockLabel" + i);
                 }
             }
 
@@ -4355,6 +4346,19 @@ namespace BuyuClient.Fishing
                     if (i < landPos.Length)
                         img.rectTransform.anchoredPosition = landPos[i];
                 }
+            }
+
+            // Portrait art has five sockets. Keep secondary actions above the
+            // rail, with the same contrast as the other floating shortcuts.
+            for (int i = 0; i < _lobbyDockLabels.Count; ++i)
+            {
+                var text = _lobbyDockLabels[i].GetComponent<Text>();
+                bool floating = portrait && i >= 5;
+                var outline = text.GetComponent<Outline>();
+                if (floating && outline == null) outline = BuyuUiToolkit.AddTextOutline(text);
+                if (outline != null) outline.enabled = floating;
+                text.color = floating || theme == ThemeId.CocCartoon ? BuyuUiToolkit.LightCream :
+                    i == 0 ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.DarkInk;
             }
 
             // Hot-swap Table HUD chrome & apply independent Landscape vs Portrait Per-UI Explicit Anchors!
