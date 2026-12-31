@@ -1,4 +1,17 @@
 mergeInto(LibraryManager.library, {
+  // The interactive web entry already downloaded and verified these PNGs.
+  // Keep the original bytes outside IL2CPP until the loading UI requests them.
+  BuyuWeb_ReadBootPng: function (index, destination, capacity) {
+    var files = globalThis["buyuBootPng"];
+    var png = files && files[index];
+    if (!png) return 0;
+    if (!destination) return png.length;
+    if (capacity !== png.length) return 0;
+    HEAPU8.set(png, destination);
+    files[index] = null;
+    return capacity;
+  },
+
   BuyuPlatform_DetectChannel: function () {
     var ch = "web";
     try {

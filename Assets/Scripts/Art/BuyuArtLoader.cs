@@ -210,6 +210,28 @@ namespace Buyu
                     Sprites.Remove(pair.Key);
         }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern int BuyuWeb_ReadBootPng(int index, IntPtr destination, int capacity);
+
+        private static Texture2D ReadWebBootPng(string path)
+        {
+            int index = path.EndsWith("/progress-fill.png", StringComparison.Ordinal) ? 0 : 1;
+            int size = BuyuWeb_ReadBootPng(index, IntPtr.Zero, 0);
+            if (size == 0) return null; // Other Unity templates can still use bundled Resources.
+            if (size < 8 || size > 4 * 1024 * 1024) throw new InvalidDataException(path);
+            var bytes = new byte[size];
+            var pin = System.Runtime.InteropServices.GCHandle.Alloc(bytes, System.Runtime.InteropServices.GCHandleType.Pinned);
+            try
+            {
+                if (BuyuWeb_ReadBootPng(index, pin.AddrOfPinnedObject(), size) != size)
+                    throw new InvalidDataException("Missing web boot image " + path);
+            }
+            finally { pin.Free(); }
+            return DecodePng(path, bytes);
+        }
+#endif
+
         public static Texture2D LoadTexture(string file)
         {
             var relativePath = NormalizeArtPath(file);
@@ -219,6 +241,10 @@ namespace Buyu
             if (relativePath == "assets/ui/ui-fidelity-v4/loading-shell-empty.png" ||
                 relativePath == "assets/ui/hud/progress-fill.png")
             {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                var shared = ReadWebBootPng(relativePath);
+                if (shared != null) return shared;
+#endif
                 var startup = Resources.Load<TextAsset>("Buyu/Boot/" + Path.GetFileNameWithoutExtension(relativePath));
                 if (startup != null)
                 {
