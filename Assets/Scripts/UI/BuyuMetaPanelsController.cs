@@ -45,6 +45,7 @@ namespace BuyuClient.UI
 
         public Func<GameplayRotationCatalogDto> GetRotationCatalog { get; set; }
         public Action<ThemeId, Action> RequestTheme { get; set; }
+        public Func<string, Action, bool> RequestFeature { get; set; }
         public Action<uint> EnterRotationModeOnline { get; set; }
         public Action<DomainSeaZone, bool> CreatePrivateRoomOnline { get; set; }
         public Action<string> ApplyOfflineTableTheme { get; set; }
@@ -323,6 +324,7 @@ namespace BuyuClient.UI
         // ==================== 06-cannons + 07-upgrade (3x2 Grid + Hero Detail Showcase, matching 06-cannons.png) ====================
         public void OpenCannonsPanel(uint selectedCannonId = 0)
         {
+            if (RequestFeature?.Invoke("cannons", () => OpenCannonsPanel(selectedCannonId)) == true) return;
             OpenWindow("炮 台", true, out var body);
             var prof = _getProfile();
             uint activeId = selectedCannonId > 0 ? selectedCannonId : Math.Max(1u, prof.equipped_cannon);
@@ -580,6 +582,7 @@ namespace BuyuClient.UI
         // ==================== 09-encyclopedia + 10-fish-detail (4-Col Fish Grid + Live Right Detail Card, matching 09-encyclopedia.png) ====================
         public void OpenEncyclopediaPanel(string filter = "all", uint selectedSpecies = 0)
         {
+            if (RequestFeature?.Invoke("codex", () => OpenEncyclopediaPanel(filter, selectedSpecies)) == true) return;
             OpenWindow("三十六鱼图鉴", true, out var body);
             var prof = _getProfile();
             var mon = _getMonetization?.Invoke() ?? BuyuMetaApiClient.CreateOfflineMonetizationCatalog();
@@ -1171,6 +1174,7 @@ namespace BuyuClient.UI
         // ==================== 16-events + 17-event-detail + Never-Expiring Travel Pass Bookshelf (Left Sidebar + Framed Banner, matching 16-events.png) ====================
         public void OpenEventsPanel(bool travelPassTab = false, string selectedBookId = null)
         {
+            if (RequestFeature?.Invoke("events", () => OpenEventsPanel(travelPassTab, selectedBookId)) == true) return;
             OpenWindow(travelPassTab ? "游历书架 · 永不过期" : "四海寻宝活动", true, out var body);
             var prof = _getProfile();
 
@@ -1393,6 +1397,7 @@ namespace BuyuClient.UI
         // ==================== 18-shop + 19-purchase (1:1 Commercial Shop matching 18-shop.png!) ====================
         public void OpenShopPanel(string tab = "supplies")
         {
+            if (RequestFeature?.Invoke("shop", () => OpenShopPanel(tab)) == true) return;
             string winTitle = tab == "cosmetics" ? "纯外观 · 0数值" : tab == "fair" ? "良心权益" : "商 城";
             OpenWindow(winTitle, true, out var body);
             var prof = _getProfile();
@@ -2716,6 +2721,7 @@ namespace BuyuClient.UI
         // ==================== 23-profile (Hero Showcase + Modernized Right Detail Card & Faction Roster, matching 23-profile.png) ====================
         public void OpenProfilePanel(string heroTab = null)
         {
+            if (RequestFeature?.Invoke("profile", () => OpenProfilePanel(heroTab)) == true) return;
             OpenWindow("道友资料与护法名将", true, out var body);
             var prof = _getProfile();
 

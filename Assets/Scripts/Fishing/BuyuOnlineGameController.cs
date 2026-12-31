@@ -408,6 +408,12 @@ namespace BuyuClient.Fishing
                 () => _preferWsOnNative, v => _preferWsOnNative = v, SetStatus)
             {
                 RequestTheme = RequestTheme,
+                RequestFeature = (feature, open) =>
+                {
+                    if (_cityGate == null || _cityGate.HasFeature(feature)) return false;
+                    if (!_cityGate.Busy) StartCoroutine(_cityGate.EnsureFeature(feature, open));
+                    return true;
+                },
                 GetRotationCatalog = () => _rotationCatalog,
                 EnterRotationModeOnline = rotMode => EnterSeaOnline(_currentSea, 0, rotMode),
                 CreatePrivateRoomOnline = (sea, allowBots) => EnterSeaOnline(sea, 0, 0, privateRoom: true, allowBots: allowBots),
@@ -431,7 +437,7 @@ namespace BuyuClient.Fishing
             BuyuThemeManager.Instance.OnThemeOrOrientationChanged += HandleThemeOrOrientationChanged;
             BuildStartUI();
             BuildLobbyUI();
-            BuildTableUI();
+            if (_cityGate == null) BuildTableUI();
             ApplyActiveThemeAndOrientation(BuyuThemeManager.Instance.ActiveTheme, BuyuThemeManager.Instance.ActiveOrientation);
             _ready = true;
             ShowStartScreen();
@@ -1660,7 +1666,7 @@ namespace BuyuClient.Fishing
             _inTable = false;
             _startRoot.SetActive(true);
             _lobbyRoot.SetActive(false);
-            _tableRoot.SetActive(false);
+            if (_tableRoot != null) _tableRoot.SetActive(false);
         }
 
         private void ShowLobby()
@@ -1676,7 +1682,7 @@ namespace BuyuClient.Fishing
             _inTable = false;
             _startRoot.SetActive(false);
             _lobbyRoot.SetActive(true);
-            _tableRoot.SetActive(false);
+            if (_tableRoot != null) _tableRoot.SetActive(false);
             ClearTableEntities();
             RefreshLobbyHud();
 
@@ -1863,6 +1869,14 @@ namespace BuyuClient.Fishing
 
         private void OpenTableBackdrop(DomainSeaZone sea)
         {
+            // The battle HUD and cannon rigs first read sprites after the sea gate succeeds.
+            if (_tableRoot == null)
+            {
+                BuildTableUI();
+                var manager = BuyuThemeManager.Instance;
+                ApplyActiveThemeAndOrientation(manager.ActiveTheme, manager.ActiveOrientation);
+                RefreshLobbyHud();
+            }
             _lastBlitzResult = null;
             _inTable = true;
             _startRoot.SetActive(false);

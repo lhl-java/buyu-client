@@ -16,6 +16,8 @@ namespace BuyuClient.Theme
     public interface ICityPackageGate
     {
         bool Busy { get; }
+        bool HasFeature(string feature);
+        IEnumerator EnsureFeature(string feature, Action ready);
         IEnumerator Ensure(ThemeId theme, int sea, Action ready, Action cancelled = null);
     }
 
@@ -45,10 +47,10 @@ namespace BuyuClient.Theme
         }
         [Serializable] private sealed class City
         {
-            public string theme, name, id, sha256;
+            public string theme, name, id, sha256, feature;
             public int sea;
         }
-        [Serializable] private sealed class Index { public City[] cities; }
+        [Serializable] private sealed class Index { public City[] cities, features; }
         [Serializable] private sealed class Pack { public string id; public Block[] blocks; }
         [Serializable] private sealed class Block { public string sha256; public int size; }
 
@@ -168,7 +170,16 @@ namespace BuyuClient.Theme
                 index = JsonUtility.FromJson<Index>(Encoding.UTF8.GetString(received));
         }
 
+        private readonly HashSet<string> activeFeatures = new(StringComparer.Ordinal);
+        public bool HasFeature(string feature) => activeFeatures.Contains(feature);
+
+        public IEnumerator EnsureFeature(string feature, Action ready)
+            => EnsureContent(BuyuThemeManager.Instance.ActiveTheme, Harbor, feature, ready, null);
+
         public IEnumerator Ensure(ThemeId theme, int sea, Action ready, Action cancelled = null)
+            => EnsureContent(theme, sea, null, ready, cancelled);
+
+        private IEnumerator EnsureContent(ThemeId theme, int sea, string feature, Action ready, Action cancelled)
         {
             if (Busy || sea < Harbor || sea > 4 || (!Settings.allow_runtime_theme_switch &&
                 BuyuThemeManager.ToThemeKey(theme) != Settings.default_theme))
@@ -186,7 +197,13 @@ namespace BuyuClient.Theme
                     error = null;
                     yield return ReadIndex();
                     string key = BuyuThemeManager.ToThemeKey(theme);
-                    if (error == null) yield return Mount(key, Harbor);
+                    if (!cancel && error == null) yield return Mount(key, Harbor);
+                    if (!cancel && error == null && feature != null)
+                    {
+                        boot = false;
+                        yield return Mount(key, Harbor, feature);
+                        if (!cancel && error == null) activeFeatures.Add(feature);
+                    }
                     if (!cancel && error == null && sea != Harbor)
                     {
                         boot = false;
@@ -215,9 +232,11 @@ namespace BuyuClient.Theme
             else cancelled?.Invoke();
         }
 
-        private IEnumerator Mount(string theme, int sea)
+        private IEnumerator Mount(string theme, int sea, string feature = null)
         {
-            var city = Array.Find(index.cities, c => c.theme == theme && c.sea == sea);
+            var city = feature == null
+                ? Array.Find(index.cities, c => c.theme == theme && c.sea == sea)
+                : Array.Find(index.features ?? Array.Empty<City>(), c => c.feature == feature);
             if (city == null) { error = "找不到海域资源"; yield break; }
             if (!packs.TryGetValue(city.id, out var pack))
             {
