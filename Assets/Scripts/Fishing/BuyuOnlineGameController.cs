@@ -173,11 +173,6 @@ namespace BuyuClient.Fishing
         private float _quickGuardTimer;
         private ulong _localGuardUntilMs;
         private uint _localParryStreakStacks;
-        private GameObject _onboardRibbonGo;
-        private Text _onboardRibbonLabel;
-        private bool _onboardShotDone;
-        private bool _onboardSkillDone;
-        private bool _onboardCatchDone;
         private GameObject _bossShareBtnGo;
         private float _bossShareBtnTimer;
         private string _lastBossShareTitle;
@@ -422,11 +417,14 @@ namespace BuyuClient.Fishing
                 OnOpenWorkshopAndBlitzHub = OpenWorkshopAndBlitzModal,
                 OnReplayInteractiveTutorial = () =>
                 {
-                    _forceReplayTutorialNextTable = true;
                     if (_inTable && _tableSafeHudRt != null)
                         AttachOrRefreshTutorialOverlay(forceReplay: true);
                     else
-                        EnterSeaOffline(DomainSeaZone.ShallowShores);
+                        StartCoroutine(EnsureSeaArtPreloaded(DomainSeaZone.ShallowShores, () =>
+                        {
+                            _forceReplayTutorialNextTable = true;
+                            EnterSeaOfflineCore(DomainSeaZone.ShallowShores);
+                        }));
                 },
                 GetLastBlitzDuelCode = () => _lastBlitzDuelCode,
             };
@@ -1444,23 +1442,6 @@ namespace BuyuClient.Fishing
             _tableStatusLabel.rectTransform.offsetMin = _tableStatusLabel.rectTransform.offsetMax = Vector2.zero;
             _tableStatusPillGo.SetActive(false);
 
-            // First-60s Anti-Stereotype Onboarding Ribbon (shown once to brand-new players, auto-hides on completion)
-            var obPill = CreateImage(hudSafeRt, "First60sOnboardRibbon");
-            obPill.sprite = _catalog.LoadSprite(BuyuArtCatalog.V3TablePillJade);
-            BuyuUiToolkit.ApplySlicedHeightScale(obPill, 34f);
-            obPill.color = new Color(1f, 0.98f, 0.90f, 0.94f);
-            obPill.rectTransform.anchorMin = obPill.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            obPill.rectTransform.pivot = new Vector2(0.5f, 1f);
-            obPill.rectTransform.anchoredPosition = new Vector2(0f, -112f);
-            obPill.rectTransform.sizeDelta = new Vector2(880f, 34f);
-            _onboardRibbonGo = obPill.gameObject;
-            _onboardRibbonLabel = BuyuUiToolkit.CreateText(obPill.rectTransform, "OnboardTxt", _catalog.PrimaryFont, "", 15, BuyuUiToolkit.LightCream, TextAnchor.MiddleCenter, bestFit: true, minBestFit: 11);
-            BuyuUiToolkit.AddTextShadow(_onboardRibbonLabel, 0.85f);
-            _onboardRibbonLabel.rectTransform.anchorMin = new Vector2(0.03f, 0.08f);
-            _onboardRibbonLabel.rectTransform.anchorMax = new Vector2(0.97f, 0.92f);
-            _onboardRibbonLabel.rectTransform.offsetMin = _onboardRibbonLabel.rectTransform.offsetMax = Vector2.zero;
-            _onboardRibbonGo.SetActive(false);
-
             // Non-blocking clickable "斩龙战报/分享" button shown briefly after Boss Co-op kill
             var bsBtn = BuyuUiToolkit.CreateRegisteredButton(hudSafeRt, _catalog, "primary", "斩龙战报 · 一键分享",
                 new Vector2(0.5f, 0.82f), Vector2.zero, () =>
@@ -1685,6 +1666,14 @@ namespace BuyuClient.Fishing
 
         private void ShowLobby()
         {
+            if (_tutorialOverlay != null)
+            {
+                _tutorialOverlay.gameObject.SetActive(false);
+                Destroy(_tutorialOverlay.gameObject);
+                _tutorialOverlay = null;
+            }
+            _inBlitz90s = false;
+            _blitzTimerSec = 0;
             _inTable = false;
             _startRoot.SetActive(false);
             _lobbyRoot.SetActive(true);
@@ -1875,6 +1864,7 @@ namespace BuyuClient.Fishing
 
         private void OpenTableBackdrop(DomainSeaZone sea)
         {
+            _lastBlitzDuelCode = "";
             _inTable = true;
             _startRoot.SetActive(false);
             _lobbyRoot.SetActive(false);
@@ -2097,6 +2087,7 @@ namespace BuyuClient.Fishing
                     if (sf.SeatIndex < 4) _seatRigs[sf.SeatIndex].SetSwordReady(false);
                     if (sf.PlayerId == devPlayerId)
                     {
+                        _tutorialOverlay?.NotifyPlayerTriggeredUltimateOrSword();
                         _localSwordReady = false;
                         if (_fireSwordBtnGo != null) _fireSwordBtnGo.SetActive(false);
                     }
@@ -2226,7 +2217,6 @@ namespace BuyuClient.Fishing
             ApplyFactionBond(snap.ActiveBond, newlyActivated: false);
             ApplySharedRoomTheme(snap.SharedRoomThemeId, snap.SharedRoomThemeOwner);
             ApplyRotationState(snap.ActiveRotation, isSnapshot: true);
-            InitFirst60sOnboardingIfNeeded();
             if (snap.ActiveRace != null && snap.ActiveRace.Active)
                 ApplyRaceState(snap.ActiveRace, finished: false);
             else
@@ -2556,7 +2546,6 @@ namespace BuyuClient.Fishing
                     SpawnFlyingCoins(pos, seatPos, coinBurst);
                     if (cap.PlayerId == devPlayerId)
                     {
-                        AdvanceOnboardingStep(caught: true);
                         _tutorialOverlay?.NotifyPlayerFiredOrCaught();
                         if (cap.IsBoss || cap.RewardCoins >= shooterBet * 15)
                             _seatRigs[seatIdx]?.PlayCompanionCheer();
@@ -2666,7 +2655,6 @@ namespace BuyuClient.Fishing
             {
                 _localCoins = sk.RemainingCoins;
                 RefreshCannonHud();
-                AdvanceOnboardingStep(skillUsed: true);
                 _tutorialOverlay?.NotifyPlayerCastSkillOrGuard();
                 if (_coopResonancePct < 100u)
                 {
@@ -2884,6 +2872,7 @@ namespace BuyuClient.Fishing
                 rig.SetSwordReady(false);
                 if (_fireSwordBtnGo != null) _fireSwordBtnGo.SetActive(false);
                 _audio?.PlayShockwave();
+                _tutorialOverlay?.NotifyPlayerTriggeredUltimateOrSword();
                 SpawnSwordVisual(++_offlineNextId, _localSeatIndex, true, aimDeg, 5.0f);
                 return;
             }
@@ -3330,7 +3319,6 @@ namespace BuyuClient.Fishing
             img.gameObject.SetActive(true);
             if (isLocal)
             {
-                AdvanceOnboardingStep(shot: true);
                 _tutorialOverlay?.NotifyPlayerFiredOrCaught();
                 string bfx = GetActiveCosmeticForSlot("bullet_fx");
                 if (bfx == "cos_fx_gold_ingot_rain") img.color = new Color(1f, 0.92f, 0.56f, 1f);
@@ -4143,46 +4131,6 @@ namespace BuyuClient.Fishing
             BuyuTableRedPacketPopup.Show(_popupLayer, _catalog, ++_offlineNextId, devDisplayName, packetCoins, 16f, ClaimTableRedPacket);
         }
 
-        private void InitFirst60sOnboardingIfNeeded()
-        {
-            if (_onboardRibbonGo == null || PlayerPrefs.GetInt("buyu_onboard_v2_done", 0) != 0)
-            {
-                if (_onboardRibbonGo != null) _onboardRibbonGo.SetActive(false);
-                return;
-            }
-            _onboardShotDone = false;
-            _onboardSkillDone = false;
-            _onboardCatchDone = false;
-            RefreshOnboardingRibbon();
-        }
-
-        private void AdvanceOnboardingStep(bool shot = false, bool skillUsed = false, bool caught = false)
-        {
-            if (_onboardRibbonGo == null || !_onboardRibbonGo.activeSelf) return;
-            if (shot) _onboardShotDone = true;
-            if (skillUsed) _onboardSkillDone = true;
-            if (caught) _onboardCatchDone = true;
-            RefreshOnboardingRibbon();
-        }
-
-        private void RefreshOnboardingRibbon()
-        {
-            if (_onboardRibbonGo == null || _onboardRibbonLabel == null) return;
-            if (_onboardShotDone && _onboardSkillDone && _onboardCatchDone)
-            {
-                PlayerPrefs.SetInt("buyu_onboard_v2_done", 1);
-                PlayerPrefs.Save();
-                _onboardRibbonGo.SetActive(false);
-                SpawnPopup(new Vector2(0f, 120f), "★ 仙渔上手完成！0 氪公平 · 随时开黑畅玩 ★", BuyuUiToolkit.WarmGold, 26);
-                return;
-            }
-            string s1 = _onboardShotDone ? "[✓]开炮蓄仙气" : "[1]点击海面开炮";
-            string s2 = _onboardSkillDone ? "[✓]仙法/护持振刀" : "[2]放仙法或预警点【护持】振刀";
-            string s3 = _onboardCatchDone ? "[✓]爆金斩鱼" : "[3]捕鱼爆金/拾贯海仙剑清屏";
-            _onboardRibbonLabel.text = $"新手60秒破冰（0氪公平·绝无逼充）：{s1}  →  {s2}  →  {s3}";
-            _onboardRibbonGo.SetActive(true);
-        }
-
         private void ApplyRotationState(FishingRotationState rot, bool isSnapshot)
         {
             bool wasVoting = _activeRotationState != null && _activeRotationState.CloneVoting;
@@ -4437,9 +4385,9 @@ namespace BuyuClient.Fishing
                 SetStatus($"【四海龙魂合击阵】当前共鸣 {_coopResonancePct}% · 与队友或免费伴宠小玄龟继续开火/施法即可蓄满！");
                 return;
             }
-            _tutorialOverlay?.NotifyPlayerTriggeredUltimateOrSword();
             if (_offlineMode)
             {
+                _tutorialOverlay?.NotifyPlayerTriggeredUltimateOrSword();
                 string partner = "青云渔仙 + 灵汐小玄龟(伴宠协同)";
                 var swept = new List<ulong>();
                 long bonus = _localBet * 38L;
@@ -4464,6 +4412,7 @@ namespace BuyuClient.Fishing
                     SetStatus(resp?.error ?? "合体绝招尚未蓄满");
                     return;
                 }
+                _tutorialOverlay?.NotifyPlayerTriggeredUltimateOrSword();
                 PlayDragonSoulUltimateSpectacle(resp.result.partner_summary, resp.result.total_bonus_coins, resp.result.swept_fish_ids);
             }, err => SetStatus($"合体绝招请求失败: {err}")));
         }
@@ -4510,25 +4459,24 @@ namespace BuyuClient.Fishing
                     _overlayRoot, _catalog, templates, providers,
                     code =>
                     {
-                        if (string.IsNullOrWhiteSpace(code)) { SetStatus("请输入 6 位码（如 WKZGL1 / RMxxxx / PKxxxx）"); return; }
-                        JoinBySixCharCodeOnlineOrOffline(code);
+                        if (string.IsNullOrWhiteSpace(code)) { SetStatus("请输入 6 位码（如 WK8L2P）"); return; }
+                        JoinBySixCharCode(code);
                     },
                     (seaZone, duelCode) => StartBlitz90sOnlineOrOffline(seaZone, duelCode),
                     customTpl =>
                     {
                         StartCoroutine(_metaApi.SaveWorkshopTemplate(devPlayerId, devDisplayName, customTpl, resp =>
                         {
-                            string code = resp != null && !string.IsNullOrEmpty(resp.template_code) ? resp.template_code : "WKDIY1";
-                            GUIUtility.systemCopyBuffer = code;
-                            SetStatus($"已生成 6 位创意工坊分享码【{code}】（已自动复制），正在开黑入桌...");
-                            JoinBySixCharCodeOnlineOrOffline(code);
-                        }, _ =>
-                        {
-                            GUIUtility.systemCopyBuffer = "WKDIY1";
-                            if (_workshopModal != null) { Destroy(_workshopModal.gameObject); _workshopModal = null; }
-                            EnterSeaOffline(DomainSeaZone.SpiritCoral);
-                            SetStatus("离线体验：已生成 6 位工坊分享码【WKDIY1】（已复制）并按自创规则进入渔场！");
-                        }));
+                            if (resp == null || resp.code != 0 || resp.template_code?.Length != 6 ||
+                                !resp.template_code.StartsWith("WK", StringComparison.Ordinal))
+                            {
+                                SetStatus(resp?.error ?? "工坊未保存，请重试");
+                                return;
+                            }
+                            GUIUtility.systemCopyBuffer = resp.template_code;
+                            SetStatus($"已复制工坊码【{resp.template_code}】");
+                            JoinBySixCharCode(resp.template_code);
+                        }, _ => SetStatus("工坊未保存，请联网后重试")));
                     },
                     () => { if (_workshopModal != null) { Destroy(_workshopModal.gameObject); _workshopModal = null; } });
             }
@@ -4544,51 +4492,56 @@ namespace BuyuClient.Fishing
             }, _ => { }));
         }
 
-        private void JoinBySixCharCodeOnlineOrOffline(string code)
+        private void JoinBySixCharCode(string code)
         {
+            if (_cityGate?.Busy == true) return;
+            code = code.Trim().ToUpperInvariant();
+            if (code.Length != 6) { SetStatus("请输入 6 位码"); return; }
             if (_workshopModal != null) { Destroy(_workshopModal.gameObject); _workshopModal = null; }
-            StartCoroutine(_metaApi.JoinBySixCharCode(devPlayerId, devDisplayName, devPortraitIndex, code, resp =>
+            // A preview never creates a room. Do not spend a ticket or start the
+            // challenger's 90 seconds while waiting for a download decision.
+            StartCoroutine(_metaApi.PreviewShare(devPlayerId, code, preview =>
             {
-                if (resp == null || resp.code != 0)
+                if (preview == null || preview.code != 0 || preview.sea_zone < 1 || preview.sea_zone > 4)
                 {
-                    SetStatus(resp?.error ?? $"6位码 {code} 无效");
+                    SetStatus(preview?.error ?? "分享码无效或房间已结束");
                     return;
                 }
-                ConnectWithSixCharAssignment(resp);
-            }, _ =>
-            {
-                _inBlitz90s = code.StartsWith("PK", StringComparison.OrdinalIgnoreCase);
-                _blitzTimerSec = _inBlitz90s ? 90f : 0f;
-                EnterSeaOffline(DomainSeaZone.SpiritCoral);
-                SetStatus($"离线预览 · 已按 6 位码【{code}】直达双脑拟人 PVE 挑战桌！");
-            }));
+                StartCoroutine(EnsureSeaArtPreloaded((DomainSeaZone)preview.sea_zone, () =>
+                {
+                    StartCoroutine(_metaApi.JoinBySixCharCode(devPlayerId, devDisplayName, devPortraitIndex, code,
+                        ConnectWithSixCharAssignment, _ => SetStatus("未能加入，请联网后重试")));
+                }));
+            }, _ => SetStatus("暂时无法验证分享码，请联网后重试")));
         }
 
         private void StartBlitz90sOnlineOrOffline(uint seaZone, string duelCode)
         {
+            if (!string.IsNullOrWhiteSpace(duelCode)) { JoinBySixCharCode(duelCode); return; }
+            if (_cityGate?.Busy == true) return;
             if (_workshopModal != null) { Destroy(_workshopModal.gameObject); _workshopModal = null; }
-            StartCoroutine(_metaApi.StartBlitz90s(devPlayerId, devDisplayName, devPortraitIndex, seaZone, duelCode, resp =>
+            var sea = seaZone >= 1 && seaZone <= 4 ? (DomainSeaZone)seaZone : DomainSeaZone.SpiritCoral;
+            StartCoroutine(EnsureSeaArtPreloaded(sea, () =>
             {
-                if (resp == null || resp.code != 0)
-                {
-                    SetStatus(resp?.error ?? "开启 90 秒极速高潮局失败");
-                    return;
-                }
-                _inBlitz90s = true;
-                _blitzTimerSec = resp.duration_sec > 0 ? resp.duration_sec : 90f;
-                ConnectWithSixCharAssignment(resp);
-            }, _ =>
-            {
-                _inBlitz90s = true;
-                _blitzTimerSec = 90f;
-                _localFeverUntilMs = NowServerMs + 10000UL;
-                EnterSeaOffline((DomainSeaZone)Math.Max(1u, seaZone));
-                SetStatus("⚡ 90秒极速爆金高潮局开启！开局满仙气狂暴 + 双倍鱼潮节奏！");
+                StartCoroutine(_metaApi.StartBlitz90s(devPlayerId, devDisplayName, devPortraitIndex, (uint)sea, "",
+                    ConnectWithSixCharAssignment, _ =>
+                    {
+                        _inBlitz90s = true;
+                        _blitzTimerSec = 90f;
+                        _localFeverUntilMs = NowServerMs + 10000UL;
+                        EnterSeaOfflineCore(sea);
+                        SetStatus("90 秒离线练习，不生成挑衅码");
+                    }));
             }));
         }
 
         private void ConnectWithSixCharAssignment(SixCharJoinResponse resp)
         {
+            if (resp == null || resp.code != 0 || resp.room_id == 0)
+            {
+                SetStatus(resp?.error ?? "入桌失败，请重试");
+                return;
+            }
             var sea = (DomainSeaZone)Math.Max(1u, resp.sea_zone);
             StartCoroutine(EnsureSeaArtPreloaded(sea, () => ConnectPreparedAssignment(resp),
                 () => { _inBlitz90s = false; _blitzTimerSec = 0; }));
@@ -4601,11 +4554,8 @@ namespace BuyuClient.Fishing
             _offlineMode = false;
             _activeRoomId = resp.room_id;
             _localSeatIndex = resp.seat_index;
-            if (resp.duration_sec > 0)
-            {
-                _inBlitz90s = true;
-                _blitzTimerSec = resp.duration_sec;
-            }
+            _inBlitz90s = resp.duration_sec > 0;
+            _blitzTimerSec = resp.duration_sec;
             OpenTableBackdrop(sea);
             var kind = GetActiveTransportKind();
             int port = (int)(kind == TransportKind.WebSocket ? resp.battle_ws_port : resp.battle_tcp_port);
@@ -4628,31 +4578,31 @@ namespace BuyuClient.Fishing
 
         private void FinishBlitz90sMatch()
         {
-            if (!_offlineMode && _activeRoomId > 0)
+            if (_offlineMode || _activeRoomId == 0)
             {
-                StartCoroutine(_metaApi.SettleBlitz90s(_activeRoomId, devPlayerId, resp =>
-                {
-                    if (resp?.result != null)
-                    {
-                        _lastBlitzDuelCode = resp.duel_code ?? resp.result.duel_code ?? "";
-                        if (resp.profile != null) ApplyProfileDto(resp.profile);
-                        LeaveTableToLobby();
-                    }
-                }, _ => LeaveTableToLobby()));
+                ShowLobby();
+                SetStatus("离线练习结束，不生成挑衅码");
                 return;
             }
-            _lastBlitzDuelCode = $"PK{(uint)(_localCoins & 0xFFFF):X4}";
-            var sampleReport = new FishingLeaveTableResponse
+            ulong roomId = _activeRoomId;
+            void Failed(string error)
             {
-                TotalCaught = 28,
-                ShotsFired = 54,
-                CoinsSpent = 1080,
-                CoinsWon = 4680,
-                ShardsGained = 10,
-                ShellsGained = 6,
-                FinalCoins = _localCoins,
-            };
-            _panels.OpenSettlementPanel(sampleReport, ShowLobby);
+                if (!_inTable || _activeRoomId != roomId) return;
+                BuyuUiToolkit.ShowConfirmDialog(_overlayRoot, _catalog, "结算中断",
+                    "未取得本局挑衅码，可重试结算。", FinishBlitz90sMatch, "重试", LeaveTableToLobby, "离桌");
+            }
+            StartCoroutine(_metaApi.SettleBlitz90s(roomId, devPlayerId, resp =>
+            {
+                if (!_inTable || _activeRoomId != roomId) return;
+                if (resp == null || resp.code != 0 || resp.result == null || resp.result.room_id != roomId)
+                {
+                    Failed(resp?.error);
+                    return;
+                }
+                _lastBlitzDuelCode = resp.result.duel_code;
+                if (resp.profile != null) ApplyProfileDto(resp.profile);
+                LeaveTableToLobby();
+            }, Failed));
         }
 
 #if UNITY_EDITOR

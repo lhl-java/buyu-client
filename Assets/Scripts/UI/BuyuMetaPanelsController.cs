@@ -3226,11 +3226,7 @@ namespace BuyuClient.UI
 
             // Bottom Action Row matching 26-settlement.png + V6 6-Char Same-Seed Duel Code (PKxxxx) & Companion Pet Co-Frame!
             string duelCode = GetLastBlitzDuelCode != null ? GetLastBlitzDuelCode() : null;
-            if (string.IsNullOrEmpty(duelCode))
-            {
-                uint hash = (uint)((report.CoinsWon * 31 + report.TotalCaught * 131 + (long)prof.player_id) & 0xFFFF);
-                duelCode = $"PK{hash:X4}";
-            }
+            bool canChallenge = duelCode?.Length == 6 && duelCode.StartsWith("PK", StringComparison.Ordinal);
             string activePetId = "cos_pet_default_xuangui";
             if (prof.equipped_cosmetics != null && prof.equipped_cosmetics.TryGetValue("companion_pet", out var eqPet) && !string.IsNullOrEmpty(eqPet))
                 activePetId = eqPet;
@@ -3249,14 +3245,15 @@ namespace BuyuClient.UI
                 petCameo.rectTransform.sizeDelta = new Vector2(106f, 106f);
             }
 
-            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", $"复制挑衅码 {duelCode}",
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", canChallenge ? $"复制挑衅码 {duelCode}" : "复制战报",
                 new Vector2(0.35f, 0.055f), Vector2.zero, () =>
                 {
                     ulong roomId = GetActiveRoomId != null ? GetActiveRoomId() : 0;
                     string roomHint = roomId > 0 ? $"（房号 #{roomId}）" : "";
-                    string card = $"【灵海仙渔·同图挑衅战报】{prof.display_name} 斩获「{funTitle}」狂揽 +{report.CoinsWon:N0} 灵币{roomHint}！输入 6 位同种子挑衅码【{duelCode}】复刻同图鱼潮正面比拼！";
+                    string card = $"【灵海仙渔战报】{prof.display_name} 获得「{funTitle}」，捕获 {report.TotalCaught} 条灵鱼{roomHint}。";
+                    if (canChallenge) card += $" 输入挑衅码【{duelCode}】挑战同一波鱼潮！";
                     GUIUtility.systemCopyBuffer = card;
-                    _toast($"已复制 6 位同图挑衅码【{duelCode}】与战报，发好友一键复刻对决！");
+                    _toast(canChallenge ? $"已复制挑衅码【{duelCode}】与战报" : "已复制战报");
                 }, 0.72f);
 
             BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "primary", "返回仙港",

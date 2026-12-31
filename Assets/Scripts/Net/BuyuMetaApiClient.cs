@@ -951,6 +951,9 @@ namespace BuyuClient.Net
         public IEnumerator GetFreeLlmStatus(Action<FreeLlmStatusResponse> onOk, Action<string> onError)
             => Get("/api/llm/status", onOk, onError);
 
+        public IEnumerator PreviewShare(ulong playerId, string shareCode, Action<SixCharJoinResponse> onOk, Action<string> onError)
+            => Post("/api/fishing/preview-code", new { player_id = playerId, share_code = shareCode }, onOk, onError);
+
         public IEnumerator JoinBySixCharCode(ulong playerId, string displayName, uint portraitIndex, string shareCode, Action<SixCharJoinResponse> onOk, Action<string> onError)
             => Post("/api/fishing/join-code", new { player_id = playerId, display_name = displayName, portrait_index = portraitIndex, share_code = shareCode }, onOk, onError);
 
