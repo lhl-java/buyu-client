@@ -21,6 +21,32 @@ namespace BuyuClient.Editor
         }
 
         // Retain the same packed WebGL textures, borders and metadata. No re-encoding of art.
+        [Serializable] private sealed class WebSettings { public bool packed_icons; }
+
+        private static void CheckIconCoverage(string atlasPath)
+        {
+            var bootstrap = Resources.Load<TextAsset>("Buyu/package-bootstrap");
+            if (!JsonUtility.FromJson<WebSettings>(bootstrap.text).packed_icons) return;
+            var icons = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(atlasPath);
+            int covered = 0;
+            foreach (var frame in Buyu.BuyuArtLoader.LoadDatabase().assets)
+            {
+                if (!frame.file.StartsWith("assets/icons/", StringComparison.Ordinal) &&
+                    !frame.file.StartsWith("assets/skills/", StringComparison.Ordinal)) continue;
+                string key = BuyuClient.Art.BuyuSpriteAtlasRegistry.NormalizeAtlasSpriteKey(frame.id);
+                var sprite = icons.GetSprite(key);
+                if (sprite == null) throw new BuildFailedException("Missing icon: " + key);
+                try
+                {
+                    if (sprite.rect.width != frame.width || sprite.rect.height != frame.height)
+                        throw new BuildFailedException("Scaled icon: " + key);
+                    covered++;
+                }
+                finally { UnityEngine.Object.DestroyImmediate(sprite); }
+            }
+            Debug.Log($"[Buyu] WebGL confirmed {covered} icon PNGs covered by atlas");
+        }
+
         private static void ExportAtlas(string root, string theme)
         {
             string folder = BuyuSpriteAtlasPrebuildGenerator.AtlasResourcesRoot;
@@ -32,6 +58,7 @@ namespace BuyuClient.Editor
                 if (atlas == null || atlas.spriteCount == 0)
                     throw new BuildFailedException("Missing packed sprites: " + path);
             }
+            CheckIconCoverage(paths[0]);
             string scratch = Path.Combine(root, "AtlasBuild");
             Directory.CreateDirectory(scratch);
             var spec = new AssetBundleBuild { assetBundleName = "buyu-atlas", assetNames = paths };
