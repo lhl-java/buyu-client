@@ -52,7 +52,6 @@ namespace BuyuClient.UI
         public Action<string> TriggerOfflineCelebration { get; set; }
         public Action OnOpenWorkshopAndBlitzHub { get; set; }
         public Action OnReplayInteractiveTutorial { get; set; }
-        public Func<string> GetLastBlitzDuelCode { get; set; }
 
         private RectTransform _activeModal;
         private RectTransform _activeSubModal;
@@ -3105,7 +3104,7 @@ namespace BuyuClient.UI
         }
 
         // ==================== 26-settlement (3 KPI Cards + Caught Fish Grid + Mascots, matching 26-settlement.png) ====================
-        public void OpenSettlementPanel(FishingLeaveTableResponse report, Action onDone)
+        public void OpenSettlementPanel(FishingLeaveTableResponse report, Action onDone, BlitzSettleResultDto blitz = null)
         {
             OpenWindow("渔获结算", true, out var body);
             var prof = _getProfile();
@@ -3120,6 +3119,18 @@ namespace BuyuClient.UI
                 ("icons/coin-pouch", $"净盈亏 ({sign}{net:N0})", $"+{report.CoinsWon:N0}", BuyuUiToolkit.InkAmber),
                 ("ornaments/medal-gold", "本局趣评",     funTitle,                         BuyuUiToolkit.JadeHighlight),
             };
+            // Blitz chips never enter the wallet. Display only the server settlement.
+            bool duel = blitz != null && (!string.IsNullOrEmpty(blitz.challenger_name) || blitz.target_score > 0);
+            if (blitz != null)
+            {
+                kpiSpecs[1] = ("ornaments/medal-gold", "本局得分", $"{blitz.final_score:N0} 分", BuyuUiToolkit.InkAmber);
+                if (duel)
+                {
+                    string outcome = blitz.beat_challenger ? "已超越" :
+                        blitz.final_score == blitz.target_score ? "平分" : "未超越";
+                    kpiSpecs[2] = ("icons/book", $"挑战目标 · {outcome}", $"{blitz.target_score:N0} 分", BuyuUiToolkit.JadeHighlight);
+                }
+            }
             for (int k = 0; k < 3; k++)
             {
                 float x0 = k * 0.34f;
@@ -3202,7 +3213,7 @@ namespace BuyuClient.UI
 
             var rewards = new (string ic, string txt)[]
             {
-                ("icons/coin-pouch", $"灵币 ×{report.CoinsWon:N0}"),
+                ("icons/coin-pouch", blitz == null ? $"灵币 ×{report.CoinsWon:N0}" : $"休闲灵币 ×{blitz.leisure_reward_coins:N0}"),
                 ("icons/jade-shard", $"灵玉碎片 ×{report.ShardsGained}"),
                 ("icons/shell",      $"东海灵贝 ×{report.ShellsGained}"),
             };
@@ -3225,7 +3236,7 @@ namespace BuyuClient.UI
             }
 
             // Bottom Action Row matching 26-settlement.png + V6 6-Char Same-Seed Duel Code (PKxxxx) & Companion Pet Co-Frame!
-            string duelCode = GetLastBlitzDuelCode != null ? GetLastBlitzDuelCode() : null;
+            string duelCode = blitz?.duel_code;
             bool canChallenge = duelCode?.Length == 6 && duelCode.StartsWith("PK", StringComparison.Ordinal);
             string activePetId = "cos_pet_default_xuangui";
             if (prof.equipped_cosmetics != null && prof.equipped_cosmetics.TryGetValue("companion_pet", out var eqPet) && !string.IsNullOrEmpty(eqPet))
@@ -3251,6 +3262,8 @@ namespace BuyuClient.UI
                     ulong roomId = GetActiveRoomId != null ? GetActiveRoomId() : 0;
                     string roomHint = roomId > 0 ? $"（房号 #{roomId}）" : "";
                     string card = $"【灵海仙渔战报】{prof.display_name} 获得「{funTitle}」，捕获 {report.TotalCaught} 条灵鱼{roomHint}。";
+                    if (blitz != null) card += $" 本局得分 {blitz.final_score:N0} 分。";
+                    if (duel) card += $" 挑战目标 {blitz.target_score:N0} 分。";
                     if (canChallenge) card += $" 输入挑衅码【{duelCode}】挑战同一波鱼潮！";
                     GUIUtility.systemCopyBuffer = card;
                     _toast(canChallenge ? $"已复制挑衅码【{duelCode}】与战报" : "已复制战报");

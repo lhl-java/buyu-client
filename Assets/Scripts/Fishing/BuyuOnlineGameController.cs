@@ -134,7 +134,7 @@ namespace BuyuClient.Fishing
         private uint _coopResonancePct;
         private bool _inBlitz90s;
         private float _blitzTimerSec;
-        private string _lastBlitzDuelCode = "";
+        private BlitzSettleResultDto _lastBlitzResult;
         private bool _forceReplayTutorialNextTable;
 
         private RectTransform _stageRect;
@@ -426,7 +426,6 @@ namespace BuyuClient.Fishing
                             EnterSeaOfflineCore(DomainSeaZone.ShallowShores);
                         }));
                 },
-                GetLastBlitzDuelCode = () => _lastBlitzDuelCode,
             };
 
             BuyuThemeManager.Instance.OnThemeOrOrientationChanged += HandleThemeOrOrientationChanged;
@@ -1864,7 +1863,7 @@ namespace BuyuClient.Fishing
 
         private void OpenTableBackdrop(DomainSeaZone sea)
         {
-            _lastBlitzDuelCode = "";
+            _lastBlitzResult = null;
             _inTable = true;
             _startRoot.SetActive(false);
             _lobbyRoot.SetActive(false);
@@ -2120,7 +2119,9 @@ namespace BuyuClient.Fishing
                 {
                     var report = FishingLeaveTableResponse.Parser.ParseFrom(frame.Payload);
                     _session.FishingLink.LeaveTable(FishingLinkCloseReason.TableLeft);
-                    _panels.OpenSettlementPanel(report, ShowLobby);
+                    var blitz = _lastBlitzResult;
+                    _lastBlitzResult = null;
+                    _panels.OpenSettlementPanel(report, ShowLobby, blitz?.room_id == _activeRoomId ? blitz : null);
                     break;
                 }
                 case "fishing.FishingErrorNotify":
@@ -4599,7 +4600,7 @@ namespace BuyuClient.Fishing
                     Failed(resp?.error);
                     return;
                 }
-                _lastBlitzDuelCode = resp.result.duel_code;
+                _lastBlitzResult = resp.result;
                 if (resp.profile != null) ApplyProfileDto(resp.profile);
                 LeaveTableToLobby();
             }, Failed));
