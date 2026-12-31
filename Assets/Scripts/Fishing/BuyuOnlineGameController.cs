@@ -10,8 +10,8 @@ using BuyuClient.Proto.Fishing;
 using BuyuClient.Theme;
 using BuyuClient.UI;
 using Google.Protobuf;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -3784,20 +3784,20 @@ namespace BuyuClient.Fishing
         {
             try
             {
-                var obj = string.IsNullOrEmpty(em.Text) ? new JObject() : JObject.Parse(em.Text);
+                var obj = string.IsNullOrEmpty(em.Text) ? new JsonObject() : JsonNode.Parse(em.Text);
                 switch (em.EmoteId)
                 {
                     case "event:same_species_net":
                     {
                         string sp = obj["species"]?.ToString() ?? "灵鱼";
-                        int cnt = obj["count"]?.Value<int>() ?? 0;
-                        long coins = obj["coins"]?.Value<long>() ?? 0;
+                        int cnt = obj["count"]?.GetValue<int>() ?? 0;
+                        long coins = obj["coins"]?.GetValue<long>() ?? 0;
                         SetStatus($"★ {em.DisplayName} 触发【一网打尽】捕获 {cnt} 条{sp}，爆金 +{coins:N0}！");
                         break;
                     }
                     case "event:laser_ready":
                     {
-                        ulong pid = obj["player_id"]?.Value<ulong>() ?? 0;
+                        ulong pid = obj["player_id"]?.GetValue<ulong>() ?? 0;
                         if (pid == devPlayerId)
                         {
                             _localLaserReady = true;
@@ -3808,9 +3808,9 @@ namespace BuyuClient.Fishing
                     }
                     case "event:laser_beam":
                     {
-                        uint sIdx = Math.Min(3u, obj["seat"]?.Value<uint>() ?? em.SeatIndex);
-                        float ang = obj["angle"]?.Value<float>() ?? 90f;
-                        long coins = obj["coins"]?.Value<long>() ?? 0;
+                        uint sIdx = Math.Min(3u, obj["seat"]?.GetValue<uint>() ?? em.SeatIndex);
+                        float ang = obj["angle"]?.GetValue<float>() ?? 90f;
+                        long coins = obj["coins"]?.GetValue<long>() ?? 0;
                         _audio?.PlayDragonLaser();
                         TriggerHitstop(0.045f);
                         AddScreenShake(0.78f);
@@ -3821,9 +3821,9 @@ namespace BuyuClient.Fishing
                     }
                     case "event:vortex_burst":
                     {
-                        float vx = obj["x"]?.Value<float>() ?? 0f;
-                        float vy = obj["y"]?.Value<float>() ?? 0f;
-                        long coins = obj["coins"]?.Value<long>() ?? 0;
+                        float vx = obj["x"]?.GetValue<float>() ?? 0f;
+                        float vy = obj["y"]?.GetValue<float>() ?? 0f;
+                        long coins = obj["coins"]?.GetValue<long>() ?? 0;
                         _audio?.PlayVortexPull();
                         TriggerHitstop(0.042f);
                         AddScreenShake(0.70f);
@@ -3833,9 +3833,9 @@ namespace BuyuClient.Fishing
                     }
                     case "event:rogue_offer":
                     {
-                        ulong pid = obj["player_id"]?.Value<ulong>() ?? 0;
+                        ulong pid = obj["player_id"]?.GetValue<ulong>() ?? 0;
                         if (pid != devPlayerId) break;
-                        var opts = obj["options"]?.ToObject<List<RoguePerkDto>>();
+                        var opts = obj["options"]?.Deserialize<List<RoguePerkDto>>(BuyuMetaApiClient.WireOptions);
                         if (opts == null || opts.Count == 0) break;
                         if (_rogueDraftModal != null) Destroy(_rogueDraftModal.gameObject);
                         _rogueDraftModal = BuyuRogueDraftModal.Show(_overlayRoot, _catalog, opts, perkId =>
@@ -3856,7 +3856,7 @@ namespace BuyuClient.Fishing
                     }
                     case "event:rogue_applied":
                     {
-                        ulong pid = obj["player_id"]?.Value<ulong>() ?? 0;
+                        ulong pid = obj["player_id"]?.GetValue<ulong>() ?? 0;
                         string title = obj["title"]?.ToString() ?? "";
                         if (pid == devPlayerId && !string.IsNullOrEmpty(title))
                             AddActiveRoguePerkTitle(title);
@@ -3864,10 +3864,10 @@ namespace BuyuClient.Fishing
                     }
                     case "event:bonus_egg_start":
                     {
-                        ulong pid = obj["player_id"]?.Value<ulong>() ?? 0;
+                        ulong pid = obj["player_id"]?.GetValue<ulong>() ?? 0;
                         if (pid != devPlayerId) break;
                         string src = obj["source"]?.ToString() ?? "东海龙宫";
-                        long baseCoins = obj["base_coins"]?.Value<long>() ?? 200;
+                        long baseCoins = obj["base_coins"]?.GetValue<long>() ?? 200;
                         if (_bonusEggModal != null) Destroy(_bonusEggModal.gameObject);
                         _audio?.PlayEggCrack();
                         _bonusEggModal = BuyuBonusEggModal.Show(_overlayRoot, _catalog, src, baseCoins, (act, eggIdx) =>
@@ -3904,9 +3904,9 @@ namespace BuyuClient.Fishing
                     }
                     case "event:bonus_egg_result":
                     {
-                        ulong pid = obj["player_id"]?.Value<ulong>() ?? 0;
-                        bool finished = obj["finished"]?.Value<bool>() ?? false;
-                        long payout = obj["final_payout"]?.Value<long>() ?? 0;
+                        ulong pid = obj["player_id"]?.GetValue<ulong>() ?? 0;
+                        bool finished = obj["finished"]?.GetValue<bool>() ?? false;
+                        long payout = obj["final_payout"]?.GetValue<long>() ?? 0;
                         if (pid != devPlayerId && finished && payout > 0)
                             SetStatus($"★ 恭喜同桌 {em.DisplayName} 在龙宫砸金蛋免费抱走 +{payout:N0} 灵币！");
                         break;
@@ -3921,7 +3921,7 @@ namespace BuyuClient.Fishing
                     case "event:dragon_soul_ultimate":
                     {
                         string partners = obj["partners"]?.ToString() ?? $"{em.DisplayName} + 灵汐小玄龟";
-                        long bonus = obj["coins"]?.Value<long>() ?? (_localBet * 36L);
+                        long bonus = obj["coins"]?.GetValue<long>() ?? (_localBet * 36L);
                         PlayDragonSoulUltimateSpectacle(partners, bonus, null);
                         break;
                     }

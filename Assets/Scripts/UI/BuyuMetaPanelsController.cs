@@ -136,6 +136,7 @@ namespace BuyuClient.UI
         // ==================== 04-rooms (2-Column Sea Selector & Live Rooms, matching 04-rooms.png) ====================
         public void OpenRoomsPanel(DomainSeaZone initialSea = DomainSeaZone.ShallowShores)
         {
+            if (RequestFeature?.Invoke("rooms", () => OpenRoomsPanel(initialSea)) == true) return;
             OpenWindow("渔场与多人房间", true, out var body);
             var seas = _catalog.PlayableSeas;
             for (int i = 0; i < seas.Count; i++)
@@ -1057,6 +1058,7 @@ namespace BuyuClient.UI
         // ==================== 15-signin (Hero Pier Vignette + 4+3 Seven-Day Treasure Cards, matching 15-signin-v2.png; ZERO daily check-in anxiety!) ====================
         public void OpenSignInPanel()
         {
+            if (RequestFeature?.Invoke("signin", () => OpenSignInPanel()) == true) return;
             OpenWindow("七日迎新见面礼", true, out var body);
             var prof = _getProfile();
 
@@ -2486,6 +2488,7 @@ namespace BuyuClient.UI
         // ==================== 22-ranking (Ranked List + 1:1 Champion Podium Showcase, matching 22-ranking.png) ====================
         public void OpenRankingPanel(string tab = "coins")
         {
+            if (RequestFeature?.Invoke("ranking", () => OpenRankingPanel(tab)) == true) return;
             OpenWindow("灵海仙渔排行榜", true, out var body);
             var prof = _getProfile();
             var t1 = BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "tab", "灵币财富榜",

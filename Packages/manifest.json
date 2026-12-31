@@ -4,7 +4,6 @@
     "com.lhl.buyu.ui-designs": "file:../../buyu-image/buyu-image/designs/ui",
     "com.unity.ide.rider": "3.1.1",
     "com.unity.ide.visualstudio": "2.0.29",
-    "com.unity.nuget.newtonsoft-json": "3.2.2",
     "com.unity.render-pipelines.universal": "17.7.0",
     "com.unity.test-framework": "1.9.0",
     "com.unity.ugui": "7.0.0",

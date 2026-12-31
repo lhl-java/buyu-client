@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Text;
-using Newtonsoft.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -773,6 +773,15 @@ namespace BuyuClient.Net
     /// </summary>
     public sealed class BuyuMetaApiClient
     {
+        // All channel DTOs use public fields. Keep uint64 IDs and dictionary keys typed;
+        // round-tripping them through a JavaScript number would lose precision.
+        internal static readonly JsonSerializerOptions WireOptions = new()
+        {
+            IncludeFields = true,
+            PropertyNameCaseInsensitive = true,
+            NumberHandling = JsonNumberHandling.AllowReadingFromString
+        };
+
         private readonly string _baseUrl;
 
         public BuyuMetaApiClient(string baseUrl)
@@ -913,7 +922,7 @@ namespace BuyuClient.Net
             }
             try
             {
-                onOk?.Invoke(JsonConvert.DeserializeObject<T>(req.downloadHandler.text));
+                onOk?.Invoke(JsonSerializer.Deserialize<T>(req.downloadHandler.data, WireOptions));
             }
             catch (Exception ex)
             {
@@ -980,8 +989,7 @@ namespace BuyuClient.Net
 
         private IEnumerator Post<T>(string path, object bodyObj, Action<T> onOk, Action<string> onError)
         {
-            string json = JsonConvert.SerializeObject(bodyObj);
-            byte[] bytes = Encoding.UTF8.GetBytes(json);
+            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(bodyObj, bodyObj.GetType(), WireOptions);
             using var req = new UnityWebRequest(_baseUrl + path, UnityWebRequest.kHttpVerbPOST);
             req.uploadHandler = new UploadHandlerRaw(bytes);
             req.downloadHandler = new DownloadHandlerBuffer();
@@ -996,7 +1004,7 @@ namespace BuyuClient.Net
             }
             try
             {
-                onOk?.Invoke(JsonConvert.DeserializeObject<T>(req.downloadHandler.text));
+                onOk?.Invoke(JsonSerializer.Deserialize<T>(req.downloadHandler.data, WireOptions));
             }
             catch (Exception ex)
             {
