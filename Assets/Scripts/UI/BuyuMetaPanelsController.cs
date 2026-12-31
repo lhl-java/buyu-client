@@ -44,6 +44,7 @@ namespace BuyuClient.UI
         private readonly Action<string> _toast;
 
         public Func<GameplayRotationCatalogDto> GetRotationCatalog { get; set; }
+        public Action<ThemeId, Action> RequestTheme { get; set; }
         public Action<uint> EnterRotationModeOnline { get; set; }
         public Action<DomainSeaZone, bool> CreatePrivateRoomOnline { get; set; }
         public Action<string> ApplyOfflineTableTheme { get; set; }
@@ -163,7 +164,7 @@ namespace BuyuClient.UI
                 var row = BuyuUiToolkit.CreateListRow(list, _catalog, 104f, selected: i == 0);
                 presetRows.Add(row.gameObject);
 
-                var thumb = BuyuUiToolkit.CreateImage(row, "Thumb", _catalog.LoadSprite(spec.SceneAssetId));
+                var thumb = BuyuUiToolkit.CreateImage(row, "Thumb", _catalog.LoadSprite(_catalog.GetSeaCardPortraitId(spec.Zone)));
                 thumb.preserveAspect = true;
                 thumb.rectTransform.anchorMin = thumb.rectTransform.anchorMax = new Vector2(0f, 0.5f);
                 thumb.rectTransform.anchoredPosition = new Vector2(72f, 0f);
@@ -192,7 +193,7 @@ namespace BuyuClient.UI
             previewCard.anchorMax = new Vector2(0.94f, 0.93f);
             previewCard.offsetMin = previewCard.offsetMax = Vector2.zero;
 
-            var seaHero = BuyuUiToolkit.CreateImage(previewCard, "SeaPreview", _catalog.LoadSprite(spec.SceneAssetId));
+            var seaHero = BuyuUiToolkit.CreateImage(previewCard, "SeaPreview", _catalog.LoadSprite(_catalog.GetSeaCardPortraitId(spec.Zone)));
             seaHero.preserveAspect = false;
             seaHero.rectTransform.anchorMin = new Vector2(0.04f, 0.06f);
             seaHero.rectTransform.anchorMax = new Vector2(0.96f, 0.94f);
@@ -265,7 +266,7 @@ namespace BuyuClient.UI
                 foreach (var r in resp.rooms)
                 {
                     var row = BuyuUiToolkit.CreateListRow(list, _catalog, 96f);
-                    var thumb = BuyuUiToolkit.CreateImage(row, "Thumb", _catalog.LoadSprite(spec.SceneAssetId));
+                    var thumb = BuyuUiToolkit.CreateImage(row, "Thumb", _catalog.LoadSprite(_catalog.GetSeaCardPortraitId(spec.Zone)));
                     thumb.preserveAspect = true;
                     thumb.rectTransform.anchorMin = thumb.rectTransform.anchorMax = new Vector2(0f, 0.5f);
                     thumb.rectTransform.anchoredPosition = new Vector2(72f, 0f);
@@ -715,7 +716,7 @@ namespace BuyuClient.UI
             stageFrame.offsetMin = stageFrame.offsetMax = Vector2.zero;
 
             var seaZone = activeSp >= 34 ? DomainSeaZone.DragonKingPalace : activeSp >= 24 ? DomainSeaZone.AbyssTrench : activeSp >= 14 ? DomainSeaZone.SpiritCoral : DomainSeaZone.ShallowShores;
-            var habitatBg = BuyuUiToolkit.CreateImage(stageFrame, "HabitatBg", _catalog.LoadSprite(_catalog.GetSeaSpec(seaZone).SceneAssetId));
+            var habitatBg = BuyuUiToolkit.CreateImage(stageFrame, "HabitatBg", _catalog.LoadSprite(_catalog.GetSeaCardPortraitId(seaZone)));
             habitatBg.color = new Color(1f, 1f, 1f, 0.88f);
             habitatBg.rectTransform.anchorMin = new Vector2(0.04f, 0.06f);
             habitatBg.rectTransform.anchorMax = new Vector2(0.96f, 0.94f);
@@ -2948,11 +2949,13 @@ namespace BuyuClient.UI
                     ThemeId next = tm.ActiveTheme == ThemeId.DaoQ ? ThemeId.CocCartoon
                                  : tm.ActiveTheme == ThemeId.CocCartoon ? ThemeId.Native
                                  : ThemeId.DaoQ;
-                    tm.SetTheme(next);
-                    if (prof != null)
-                        _host.StartCoroutine(_metaApi.UpdateTutorialAndPrefs(prof.player_id, "", 0, tm.ActiveThemeKey, "", _ => { }, _ => { }));
-                    _toast($"已实时切换画风为【{BuyuThemeManager.ToThemeDisplayName(next)}】（逻辑/碰撞/鱼道 100% 同桌互通）");
-                    OpenSettingsPanel(false);
+                    RequestTheme?.Invoke(next, () =>
+                    {
+                        if (prof != null)
+                            _host.StartCoroutine(_metaApi.UpdateTutorialAndPrefs(prof.player_id, "", 0, tm.ActiveThemeKey, "", _ => { }, _ => { }));
+                        _toast($"已切换为{BuyuThemeManager.ToThemeDisplayName(next)}");
+                        OpenSettingsPanel(false);
+                    });
                 });
 
             // V6 Row 2: Independent Landscape (1920x1080) / Portrait (1080x1920) UI Switcher
@@ -2961,6 +2964,11 @@ namespace BuyuClient.UI
                 tm.ActiveOrientation == UiOrientation.Portrait ? "切横屏版" : "切竖屏版",
                 () =>
                 {
+                    if (CityPackageGate.Settings != null && CityPackageGate.Settings.orientation != "both")
+                    {
+                        _toast("此版本仅支持当前屏幕方向");
+                        return;
+                    }
                     var nextO = tm.ActiveOrientation == UiOrientation.Portrait ? UiOrientation.Landscape : UiOrientation.Portrait;
                     tm.SetOrientation(nextO);
                     string oStr = nextO == UiOrientation.Portrait ? "portrait" : "landscape";

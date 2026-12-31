@@ -817,24 +817,32 @@ namespace BuyuClient.UI
         }
 
         /// <summary>29-dialogs confirmation / alert modal.</summary>
-        public static void ShowConfirmDialog(Transform root, BuyuArtCatalog catalog, string title, string message, Action onConfirm, string confirmText = "确认")
+        public static RectTransform ShowConfirmDialog(Transform root, BuyuArtCatalog catalog, string title, string message,
+            Action onConfirm, string confirmText = "确认", Action onCancel = null, string cancelText = "取消")
         {
             RectTransform modal = null;
-            Action close = () => { if (modal != null) UnityEngine.Object.Destroy(modal.gameObject); };
+            bool closed = false;
+            void Finish(Action callback)
+            {
+                if (closed) return;
+                closed = true;
+                if (modal != null) UnityEngine.Object.Destroy(modal.gameObject);
+                callback?.Invoke();
+            }
+            Action close = () => Finish(onCancel);
             modal = CreateModalWindow(root, catalog, title, false, close, out var body);
 
             var txt = CreateText(body, "Message", catalog.PrimaryFont, message, 24, DarkInk, TextAnchor.MiddleCenter);
             txt.rectTransform.anchorMin = txt.rectTransform.anchorMax = new Vector2(0.5f, 0.58f);
             txt.rectTransform.sizeDelta = new Vector2(600f, 160f);
 
-            CreateRegisteredButton(body, catalog, "secondary", "取消", new Vector2(0.32f, 0.16f), Vector2.zero, close, 0.82f);
-            var confirmBtn = CreateRegisteredButton(body, catalog, "primary", confirmText, new Vector2(0.68f, 0.16f), Vector2.zero, () =>
-            {
-                close();
-                onConfirm?.Invoke();
-            }, 0.82f);
+            var cancelButton = CreateRegisteredButton(body, catalog, "secondary", cancelText,
+                new Vector2(onConfirm == null ? 0.5f : 0.32f, 0.16f), Vector2.zero, close, 0.82f);
+            var confirmBtn = onConfirm == null ? cancelButton : CreateRegisteredButton(body, catalog, "primary",
+                confirmText, new Vector2(0.68f, 0.16f), Vector2.zero, () => Finish(onConfirm), 0.82f);
             if (confirmBtn != null && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(confirmBtn.gameObject);
+            return modal;
         }
 
         public static Image CreateImage(Transform parent, string name, Sprite sprite)

@@ -147,11 +147,76 @@ namespace Buyu
 #endif
         }
 
+        private static readonly Dictionary<string, (string file, int offset, int size)> Mounted = new(StringComparer.Ordinal);
+
+        // The package gate checks the complete block hash first. Keep only an index
+        // in RAM. Decode an original PNG on first use, without unpacking an entire sea.
+        internal static void MountBlock(string file, byte[] bytes)
+        {
+            using var stream = new MemoryStream(bytes, false);
+            using var reader = new BinaryReader(stream);
+            while (stream.Position < stream.Length)
+            {
+                int nameSize = reader.ReadInt32(), size = reader.ReadInt32();
+                if (nameSize < 1 || nameSize > 1024 || size < 8 || nameSize + (long)size > stream.Length - stream.Position)
+                    throw new InvalidDataException("Invalid Buyu art block");
+                var name = NormalizeArtPath(System.Text.Encoding.UTF8.GetString(reader.ReadBytes(nameSize)));
+                Mounted[name] = (file, (int)stream.Position, size);
+                stream.Position += size;
+            }
+        }
+
+        internal static bool Available(string path) => Mounted.ContainsKey(path) || Textures.ContainsKey(path);
+
+        private static Texture2D ReadMounted(string path)
+        {
+            var entry = Mounted[path];
+            using var stream = File.OpenRead(entry.file);
+            stream.Position = entry.offset;
+            using var reader = new BinaryReader(stream);
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false, false)
+            {
+                name = path, hideFlags = HideFlags.DontSave,
+                filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+            };
+            if (!ImageConversion.LoadImage(tex, reader.ReadBytes(entry.size), true))
+            {
+                DestroyOwnedObject(tex);
+                throw new InvalidDataException("Invalid packed PNG " + path);
+            }
+            OwnedTextures.Add(tex);
+            Textures[path] = tex;
+            return tex;
+        }
+
+        // Drop cache references only. Images still visible in a modal keep their sprites
+        // until they are replaced and Unity can safely collect the unused assets.
+        public static void ReleaseTheme(string theme)
+        {
+            string prefix = "assets/themes/" + theme + "/";
+            foreach (var path in new List<string>(Textures.Keys))
+            {
+                if (!path.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                OwnedTextures.Remove(Textures[path]);
+                Textures.Remove(path);
+            }
+            foreach (var pair in new List<KeyValuePair<SpriteKey, Sprite>>(Sprites))
+                if (pair.Value != null && pair.Value.name.StartsWith(prefix, StringComparison.Ordinal))
+                    Sprites.Remove(pair.Key);
+        }
+
         public static Texture2D LoadTexture(string file)
         {
             var relativePath = NormalizeArtPath(file);
             if (Textures.TryGetValue(relativePath, out var texture) && texture != null)
                 return texture;
+            if (Mounted.ContainsKey(relativePath)) return ReadMounted(relativePath);
+            if (relativePath == "assets/ui/ui-fidelity-v4/loading-shell-empty.png" ||
+                relativePath == "assets/ui/hud/progress-fill.png")
+            {
+                var startup = Resources.Load<Texture2D>("Buyu/Boot/" + Path.GetFileNameWithoutExtension(relativePath));
+                if (startup != null) return Textures[relativePath] = startup;
+            }
 
 #if UNITY_EDITOR
             var packagePath = ToEditorPackagePath(relativePath);
@@ -250,6 +315,7 @@ namespace Buyu
                 DestroyOwnedObject(texture);
             OwnedTextures.Clear();
             Textures.Clear();
+            Mounted.Clear();
             Fonts.Clear();
             database = null;
         }

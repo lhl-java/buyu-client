@@ -243,6 +243,7 @@ namespace BuyuClient.Fishing
 #if !UNITY_EDITOR
         private bool _seaArtPreloaded;
 #endif
+        private ICityPackageGate _cityGate;
         private DomainSeaZone _currentSea = DomainSeaZone.ShallowShores;
         private uint _localSeatIndex;
         private uint _localCannonId = 1;
@@ -380,6 +381,14 @@ namespace BuyuClient.Fishing
             _catalog = new BuyuArtCatalog();
             BuildLoadingUI();
 
+            if (CityPackageGate.Settings != null)
+            {
+                _cityGate = new CityPackageGate(_overlayRoot, _catalog,
+                    (p, text) => SetLoadingProgress(p, text, "首次进入仙港需要下载主城资源"));
+                yield return _cityGate.Ensure(BuyuThemeManager.Instance.ActiveTheme, 1, null);
+            }
+            else
+            {
 #if !UNITY_EDITOR
             // Tier 1 boot preload: Core UI, Harbor, Icons, Portraits, Cannons & VFX first (6-way parallel)
             // so WebGL & WeChat Mini-Game boot into the Harbor swiftly without blocking on all 36 fish species.
@@ -393,6 +402,7 @@ namespace BuyuClient.Fishing
             SetLoadingProgress(0.68f, "正在进入渔场", "合理使用锁定，可优先捕捉目标鱼。");
             yield return null;
 #endif
+            }
             if (_loadingRoot != null) _loadingRoot.SetActive(false);
 
             _panels = new BuyuMetaPanelsController(
@@ -402,6 +412,7 @@ namespace BuyuClient.Fishing
                 cupId => EnterTournamentOnline(cupId),
                 () => _preferWsOnNative, v => _preferWsOnNative = v, SetStatus)
             {
+                RequestTheme = RequestTheme,
                 GetRotationCatalog = () => _rotationCatalog,
                 EnterRotationModeOnline = rotMode => EnterSeaOnline(_currentSea, 0, rotMode),
                 CreatePrivateRoomOnline = (sea, allowBots) => EnterSeaOnline(sea, 0, 0, privateRoom: true, allowBots: allowBots),
@@ -537,8 +548,30 @@ namespace BuyuClient.Fishing
             return list;
         }
 
-        private IEnumerator EnsureSeaArtPreloaded(Action onReady)
+        private void RequestTheme(ThemeId next, Action then)
         {
+            var manager = BuyuThemeManager.Instance;
+            if (manager.IsSingleThemeLocked || _cityGate?.Busy == true) return;
+            void Apply()
+            {
+                string previous = manager.ActiveThemeKey;
+                manager.SetTheme(next);
+                then?.Invoke();
+                BuyuArtLoader.ReleaseTheme(previous);
+                BuyuSpriteAtlasRegistry.ReleaseTheme(previous);
+                Resources.UnloadUnusedAssets();
+            }
+            if (_cityGate == null) Apply();
+            else StartCoroutine(_cityGate.Ensure(next, _inTable ? (int)_currentSea : 1, Apply));
+        }
+
+        private IEnumerator EnsureSeaArtPreloaded(DomainSeaZone sea, Action onReady, Action onCancel = null)
+        {
+            if (_cityGate != null)
+            {
+                yield return _cityGate.Ensure(BuyuThemeManager.Instance.ActiveTheme, (int)sea, onReady, onCancel);
+                yield break;
+            }
 #if UNITY_EDITOR
             onReady?.Invoke();
             yield break;
@@ -1665,13 +1698,13 @@ namespace BuyuClient.Fishing
 
         public void EnterSeaOnline(DomainSeaZone sea, ulong preferredRoomId = 0, uint rotationMode = 0, bool privateRoom = false, bool allowBots = true)
         {
-            StartCoroutine(EnsureSeaArtPreloaded(() => EnterSeaOnlineCore(sea, preferredRoomId, rotationMode, privateRoom, allowBots)));
+            StartCoroutine(EnsureSeaArtPreloaded(sea, () => EnterSeaOnlineCore(sea, preferredRoomId, rotationMode, privateRoom, allowBots)));
         }
 
         public void EnterTournamentOnline(string cupId)
         {
             string targetCup = string.IsNullOrEmpty(cupId) ? "cup_rookie_spring" : cupId;
-            StartCoroutine(EnsureSeaArtPreloaded(() => EnterTournamentOnlineCore(targetCup)));
+            StartCoroutine(EnsureSeaArtPreloaded(DomainSeaZone.ShallowShores, () => EnterTournamentOnlineCore(targetCup)));
         }
 
         private void EnterTournamentOnlineCore(string cupId)
@@ -1693,35 +1726,38 @@ namespace BuyuClient.Fishing
                     ApplyProfileDto(resp.profile);
 
                 var sea = (DomainSeaZone)Math.Max(1u, resp.sea_zone);
-                _currentSea = sea;
-                var kind = GetActiveTransportKind();
-                int port = (int)(kind == TransportKind.WebSocket ? resp.battle_ws_port : resp.battle_tcp_port);
-                var endpoint = new TransportEndpoint(kind, resp.battle_host, port, "/ws", resp.battle_ws_tls);
-
-                byte[] payload = Convert.FromBase64String(resp.ticket_payload ?? string.Empty);
-                byte[] sig = Convert.FromBase64String(resp.ticket_signature ?? string.Empty);
-
-                var assignment = new FishingTicketAssignment(
-                    resp.room_id, resp.sea_zone, resp.seat_index,
-                    endpoint, payload, sig, resp.ticket_deadline_sec);
-
-                var verifyReq = new FishingTokenVerifyRequest
+                StartCoroutine(EnsureSeaArtPreloaded(sea, () =>
                 {
-                    RoomId = resp.room_id,
-                    PlayerId = devPlayerId,
-                    DisplayName = devDisplayName,
-                    PortraitIndex = devPortraitIndex,
-                    TicketPayload = ByteString.CopyFrom(payload),
-                    TicketSignature = ByteString.CopyFrom(sig),
-                };
+                    _currentSea = sea;
+                    var kind = GetActiveTransportKind();
+                    int port = (int)(kind == TransportKind.WebSocket ? resp.battle_ws_port : resp.battle_tcp_port);
+                    var endpoint = new TransportEndpoint(kind, resp.battle_host, port, "/ws", resp.battle_ws_tls);
 
-                _activeRoomId = resp.room_id;
-                _localSeatIndex = resp.seat_index;
-                OpenTableBackdrop(sea);
-                if (_roomBadgeLabel != null)
-                    _roomBadgeLabel.text = $"{resp.cup_title} #{resp.tournament_id}";
-                SetStatus($"已进入【{resp.cup_title}】公平赛桌（全员统一免费筹码），准备开火冲分晋级！");
-                _session.FishingLink.ConnectToRoom(assignment, verifyReq.ToByteArray());
+                    byte[] payload = Convert.FromBase64String(resp.ticket_payload ?? string.Empty);
+                    byte[] sig = Convert.FromBase64String(resp.ticket_signature ?? string.Empty);
+
+                    var assignment = new FishingTicketAssignment(
+                        resp.room_id, resp.sea_zone, resp.seat_index,
+                        endpoint, payload, sig, resp.ticket_deadline_sec);
+
+                    var verifyReq = new FishingTokenVerifyRequest
+                    {
+                        RoomId = resp.room_id,
+                        PlayerId = devPlayerId,
+                        DisplayName = devDisplayName,
+                        PortraitIndex = devPortraitIndex,
+                        TicketPayload = ByteString.CopyFrom(payload),
+                        TicketSignature = ByteString.CopyFrom(sig),
+                    };
+
+                    _activeRoomId = resp.room_id;
+                    _localSeatIndex = resp.seat_index;
+                    OpenTableBackdrop(sea);
+                    if (_roomBadgeLabel != null)
+                        _roomBadgeLabel.text = $"{resp.cup_title} #{resp.tournament_id}";
+                    SetStatus($"已进入【{resp.cup_title}】公平赛桌（全员统一免费筹码），准备开火冲分晋级！");
+                    _session.FishingLink.ConnectToRoom(assignment, verifyReq.ToByteArray());
+                }, () => _inTournament = false));
             }, err =>
             {
                 _inTournament = false;
@@ -1760,36 +1796,39 @@ namespace BuyuClient.Fishing
                 }
 
                 var resolvedSea = (DomainSeaZone)Math.Max(1u, resp.sea_zone);
-                _currentSea = resolvedSea;
-                _inPrivateRoom = resp.is_private;
-                var kind = GetActiveTransportKind();
-                int port = (int)(kind == TransportKind.WebSocket ? resp.battle_ws_port : resp.battle_tcp_port);
-                var endpoint = new TransportEndpoint(kind, resp.battle_host, port, "/ws", resp.battle_ws_tls);
-
-                byte[] payload = Convert.FromBase64String(resp.ticket_payload ?? string.Empty);
-                byte[] sig = Convert.FromBase64String(resp.ticket_signature ?? string.Empty);
-
-                var assignment = new FishingTicketAssignment(
-                    resp.room_id, resp.sea_zone, resp.seat_index,
-                    endpoint, payload, sig, resp.ticket_deadline_sec);
-
-                var verifyReq = new FishingTokenVerifyRequest
+                StartCoroutine(EnsureSeaArtPreloaded(resolvedSea, () =>
                 {
-                    RoomId = resp.room_id,
-                    PlayerId = devPlayerId,
-                    DisplayName = devDisplayName,
-                    PortraitIndex = devPortraitIndex,
-                    TicketPayload = ByteString.CopyFrom(payload),
-                    TicketSignature = ByteString.CopyFrom(sig),
-                };
+                    _currentSea = resolvedSea;
+                    _inPrivateRoom = resp.is_private;
+                    var kind = GetActiveTransportKind();
+                    int port = (int)(kind == TransportKind.WebSocket ? resp.battle_ws_port : resp.battle_tcp_port);
+                    var endpoint = new TransportEndpoint(kind, resp.battle_host, port, "/ws", resp.battle_ws_tls);
 
-                _activeRoomId = resp.room_id;
-                _localSeatIndex = resp.seat_index;
-                OpenTableBackdrop(resolvedSea);
-                SetStatus(resp.is_private
-                    ? $"已创建好友私密桌 #{resp.room_id}（座位 {resp.seat_index + 1}）· 点空位或右侧「换主题」可复制一键直达链接邀好友！"
-                    : $"已分配房间 #{resp.room_id} 座位 {resp.seat_index + 1}，正在直连 {endpoint} ...");
-                _session.FishingLink.ConnectToRoom(assignment, verifyReq.ToByteArray());
+                    byte[] payload = Convert.FromBase64String(resp.ticket_payload ?? string.Empty);
+                    byte[] sig = Convert.FromBase64String(resp.ticket_signature ?? string.Empty);
+
+                    var assignment = new FishingTicketAssignment(
+                        resp.room_id, resp.sea_zone, resp.seat_index,
+                        endpoint, payload, sig, resp.ticket_deadline_sec);
+
+                    var verifyReq = new FishingTokenVerifyRequest
+                    {
+                        RoomId = resp.room_id,
+                        PlayerId = devPlayerId,
+                        DisplayName = devDisplayName,
+                        PortraitIndex = devPortraitIndex,
+                        TicketPayload = ByteString.CopyFrom(payload),
+                        TicketSignature = ByteString.CopyFrom(sig),
+                    };
+
+                    _activeRoomId = resp.room_id;
+                    _localSeatIndex = resp.seat_index;
+                    OpenTableBackdrop(resolvedSea);
+                    SetStatus(resp.is_private
+                        ? $"已创建好友私密桌 #{resp.room_id}（座位 {resp.seat_index + 1}）· 点空位或右侧「换主题」可复制一键直达链接邀好友！"
+                        : $"已分配房间 #{resp.room_id} 座位 {resp.seat_index + 1}，正在直连 {endpoint} ...");
+                    _session.FishingLink.ConnectToRoom(assignment, verifyReq.ToByteArray());
+                }));
             },
             err => SetStatus($"连接捕鱼战斗服失败 ({err})；请先启动 buyu-fishing-server，或点击“离线预览渔场”")));
         }
@@ -1805,7 +1844,7 @@ namespace BuyuClient.Fishing
 
         private void EnterSeaOffline(DomainSeaZone sea)
         {
-            StartCoroutine(EnsureSeaArtPreloaded(() => EnterSeaOfflineCore(sea)));
+            StartCoroutine(EnsureSeaArtPreloaded(sea, () => EnterSeaOfflineCore(sea)));
         }
 
         private void EnterSeaOfflineCore(DomainSeaZone sea)
@@ -2211,16 +2250,20 @@ namespace BuyuClient.Fishing
             {
                 // Seamless sea-zone escalation into Round 2 / Round 3 Final!
                 var nextSea = (DomainSeaZone)Math.Max(1u, (uint)st.SeaZone);
-                _currentSea = nextSea;
-                var nextSpec = _catalog.GetSeaSpec(nextSea);
-                if (_seaBackdrop != null)
-                    _seaBackdrop.sprite = _catalog.LoadSprite(nextSpec.SceneAssetId);
-                if (_tableSeaTitleLabel != null)
-                    _tableSeaTitleLabel.text = nextSpec.Title;
-                ClearTableEntities();
-                _audio?.PlayJackpot();
-                BuyuTournamentResultOverlay.ShowRoundAdvance(_popupLayer, _catalog, st);
-                SetStatus(st.Headline);
+                StartCoroutine(EnsureSeaArtPreloaded(nextSea, () =>
+                {
+                    if (!_inTable || !_inTournament) return;
+                    _currentSea = nextSea;
+                    var nextSpec = _catalog.GetSeaSpec(nextSea);
+                    if (_seaBackdrop != null)
+                        _seaBackdrop.sprite = _catalog.LoadSprite(nextSpec.SceneAssetId);
+                    if (_tableSeaTitleLabel != null)
+                        _tableSeaTitleLabel.text = nextSpec.Title;
+                    ClearTableEntities();
+                    _audio?.PlayJackpot();
+                    BuyuTournamentResultOverlay.ShowRoundAdvance(_popupLayer, _catalog, st);
+                    SetStatus(st.Headline);
+                }, ShowLobby));
             }
             else if (st.Phase == TournamentPhase.Eliminated || st.Phase == TournamentPhase.Finished)
             {
@@ -4216,7 +4259,7 @@ namespace BuyuClient.Fishing
             // Hot-swap full-bleed backdrops
             if (_startHarborBg != null) _startHarborBg.sprite = _catalog.LoadSprite(_catalog.GetHarborSceneId());
             if (_lobbyHarborBg != null) _lobbyHarborBg.sprite = _catalog.LoadSprite(_catalog.GetHarborSceneId());
-            if (_seaBackdrop != null) _seaBackdrop.sprite = _catalog.LoadSprite(_catalog.GetSeaSpec(_currentSea).SceneAssetId);
+            if (_inTable && _seaBackdrop != null) _seaBackdrop.sprite = _catalog.LoadSprite(_catalog.GetSeaSpec(_currentSea).SceneAssetId);
 
             // Hot-swap Lobby chrome & apply independent Landscape (1x4) vs Portrait (2x2) Per-UI Explicit Anchors!
             if (_lobbyProfileImg != null)
@@ -4531,6 +4574,13 @@ namespace BuyuClient.Fishing
         }
 
         private void ConnectWithSixCharAssignment(SixCharJoinResponse resp)
+        {
+            var sea = (DomainSeaZone)Math.Max(1u, resp.sea_zone);
+            StartCoroutine(EnsureSeaArtPreloaded(sea, () => ConnectPreparedAssignment(resp),
+                () => { _inBlitz90s = false; _blitzTimerSec = 0; }));
+        }
+
+        private void ConnectPreparedAssignment(SixCharJoinResponse resp)
         {
             var sea = (DomainSeaZone)Math.Max(1u, resp.sea_zone);
             _currentSea = sea;

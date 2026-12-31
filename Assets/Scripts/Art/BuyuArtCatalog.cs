@@ -446,7 +446,12 @@ namespace BuyuClient.Art
 
             // Priority 2: Theme-resolved catalog asset (e.g. 1680x944 / 960x1056 shells & 1920x1080 sea maps)
             if (!string.IsNullOrEmpty(resolvedId) && _assets.TryGetValue(resolvedId, out var themedAsset))
-                return BuyuArtLoader.LoadSprite(themedAsset);
+            {
+                if (BuyuClient.Theme.CityPackageGate.Settings == null || BuyuArtLoader.Available(themedAsset.file)
+                    || !_assets.TryGetValue(assetId, out var baseline))
+                    return BuyuArtLoader.LoadSprite(themedAsset);
+                return BuyuArtLoader.LoadSprite(baseline);
+            }
 
             return BuyuArtLoader.LoadSprite(GetAsset(assetId));
         }

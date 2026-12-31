@@ -89,6 +89,14 @@ namespace BuyuClient.Art
             return atlas.GetSprite(spriteKey);
         }
 
+        public static void ReleaseTheme(string key)
+        {
+            foreach (var name in new List<string>(CachedSprites.Keys))
+                if (name.StartsWith(key + "::", StringComparison.Ordinal)) CachedSprites.Remove(name);
+            LoadedAtlases.Remove("Atlas_Icons_" + key);
+            LoadedAtlases.Remove("Atlas_UI_Common_" + key);
+        }
+
         public static void ClearCache()
         {
             foreach (var spr in CachedSprites.Values)

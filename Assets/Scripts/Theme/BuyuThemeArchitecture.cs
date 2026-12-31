@@ -112,6 +112,7 @@ namespace BuyuClient.Theme
         {
             get
             {
+                if (CityPackageGate.Settings != null) return !CityPackageGate.Settings.allow_runtime_theme_switch;
 #if (GAME_THEME_DAO_Q || GAME_THEME_COC_CARTOON || GAME_THEME_NATIVE) && !GAME_THEME_ALL
                 return true;
 #else
@@ -151,6 +152,19 @@ namespace BuyuClient.Theme
 #else
             ActiveOrientation = LoadSavedOrientation();
 #endif
+            var boot = CityPackageGate.Settings;
+            if (boot != null)
+            {
+                _availableThemes.Clear();
+                ActiveTheme = ParseThemeKey(boot.default_theme);
+                if (boot.allow_runtime_theme_switch)
+                {
+                    _availableThemes.AddRange(new[] { ThemeId.DaoQ, ThemeId.CocCartoon, ThemeId.Native });
+                    if (PlayerPrefs.HasKey("buyu_active_theme")) ActiveTheme = LoadSavedTheme();
+                }
+                else _availableThemes.Add(ActiveTheme);
+                ActiveOrientation = boot.orientation == "both" ? LoadSavedOrientation() : ParseOrientation(boot.orientation);
+            }
             BuildBuiltInThemeTables();
         }
 
@@ -210,6 +224,7 @@ namespace BuyuClient.Theme
 
         public void SetOrientation(UiOrientation orientation)
         {
+            if (CityPackageGate.Settings != null && CityPackageGate.Settings.orientation != "both") return;
             if (ActiveOrientation == orientation) return;
             ActiveOrientation = orientation;
             try { PlayerPrefs.SetString("buyu_active_orientation", orientation == UiOrientation.Portrait ? "portrait" : "landscape"); } catch { }
