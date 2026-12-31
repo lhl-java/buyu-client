@@ -43,6 +43,13 @@ namespace BuyuClient.Editor
                 PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.High);
                 PlayerSettings.stripEngineCode = true;
                 PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
+#if UNITY_WEBGL
+                // This is a per-editor setting. Select it on every isolated build, including CI.
+                Debug.Log($"[Buyu] WebGL previous optimization: {UnityEditor.WebGL.UserBuildSettings.codeOptimization}");
+                UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[Buyu] WebGL build optimization: {UnityEditor.WebGL.UserBuildSettings.codeOptimization}");
+#endif
             }
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

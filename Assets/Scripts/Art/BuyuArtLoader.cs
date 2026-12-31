@@ -228,6 +228,8 @@ namespace Buyu
             }
 
 #if UNITY_EDITOR
+            if (BuyuClient.Theme.CityPackageGate.Settings != null)
+                throw new FileNotFoundException("Not mounted by the package gate: " + relativePath);
             var packagePath = ToEditorPackagePath(relativePath);
             texture = AssetDatabase.LoadAssetAtPath<Texture2D>(packagePath);
             if (texture == null)

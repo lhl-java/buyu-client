@@ -385,7 +385,7 @@ namespace BuyuClient.Fishing
             {
                 _cityGate = new CityPackageGate(_overlayRoot, _catalog,
                     (p, text) => SetLoadingProgress(p, text, "首次进入仙港需要下载主城资源"));
-                yield return _cityGate.Ensure(BuyuThemeManager.Instance.ActiveTheme, 1, null);
+                yield return _cityGate.Ensure(BuyuThemeManager.Instance.ActiveTheme, CityPackageGate.Harbor, null);
             }
             else
             {
@@ -562,7 +562,7 @@ namespace BuyuClient.Fishing
                 Resources.UnloadUnusedAssets();
             }
             if (_cityGate == null) Apply();
-            else StartCoroutine(_cityGate.Ensure(next, _inTable ? (int)_currentSea : 1, Apply));
+            else StartCoroutine(_cityGate.Ensure(next, _inTable ? (int)_currentSea : CityPackageGate.Harbor, Apply));
         }
 
         private IEnumerator EnsureSeaArtPreloaded(DomainSeaZone sea, Action onReady, Action onCancel = null)
@@ -1701,13 +1701,20 @@ namespace BuyuClient.Fishing
 
         public void EnterSeaOnline(DomainSeaZone sea, ulong preferredRoomId = 0, uint rotationMode = 0, bool privateRoom = false, bool allowBots = true)
         {
+            // An invitation can point to any sea. Resolve the room before prompting for its art.
+            if (preferredRoomId != 0 && _cityGate != null)
+            {
+                if (!_cityGate.Busy) EnterSeaOnlineCore(sea, preferredRoomId, rotationMode, privateRoom, allowBots);
+                return;
+            }
             StartCoroutine(EnsureSeaArtPreloaded(sea, () => EnterSeaOnlineCore(sea, preferredRoomId, rotationMode, privateRoom, allowBots)));
         }
 
         public void EnterTournamentOnline(string cupId)
         {
             string targetCup = string.IsNullOrEmpty(cupId) ? "cup_rookie_spring" : cupId;
-            StartCoroutine(EnsureSeaArtPreloaded(DomainSeaZone.ShallowShores, () => EnterTournamentOnlineCore(targetCup)));
+            // The authoritative cup assignment below selects the destination.
+            if (_cityGate?.Busy != true) EnterTournamentOnlineCore(targetCup);
         }
 
         private void EnterTournamentOnlineCore(string cupId)
@@ -3541,9 +3548,12 @@ namespace BuyuClient.Fishing
         private void SpawnOfflineWave(int count)
         {
             ulong nowMs = NowServerMs;
+            // Even after touring several seas, a practice wave uses only this sea's roster.
+            var stock = CityPackageGate.Settings?.SpeciesFor((int)_currentSea);
             for (int i = 0; i < count; i++)
             {
-                uint sp = (uint)UnityEngine.Random.Range(1, _catalog.FishSwimClips.Count + 1);
+                uint sp = (uint)(stock == null ? UnityEngine.Random.Range(1, _catalog.FishSwimClips.Count + 1)
+                    : stock[UnityEngine.Random.Range(0, stock.Length)]);
                 bool left = UnityEngine.Random.value < 0.5f;
                 FishSpecialTag tag = FishSpecialTag.FishSpecialNone;
                 if (sp < 34)
@@ -4844,7 +4854,7 @@ namespace BuyuClient.Fishing
             SpawnOfflineWave(7);
             SpawnFishFromProto(new FishEntityInfo
             {
-                FishId = ++_offlineNextId, SpeciesIndex = 19, ActorId = "19-lingjinli",
+                FishId = ++_offlineNextId, SpeciesIndex = 15, ActorId = _catalog.ResolveFishActorId(15, null),
                 SpawnTimeMs = NowServerMs - 5500UL, DurationMs = 15000,
                 Multiplier = 20, IsBoss = false, MaxHp = 1, CurHp = 1,
                 StartX = -720f, StartY = 140f, CtrlX = -180f, CtrlY = 160f, EndX = 680f, EndY = 120f,
@@ -4852,7 +4862,7 @@ namespace BuyuClient.Fishing
             });
             SpawnFishFromProto(new FishEntityInfo
             {
-                FishId = ++_offlineNextId, SpeciesIndex = 30, ActorId = "30-jinjia",
+                FishId = ++_offlineNextId, SpeciesIndex = 18, ActorId = _catalog.ResolveFishActorId(18, null),
                 SpawnTimeMs = NowServerMs - 5800UL, DurationMs = 16000,
                 Multiplier = 60, IsBoss = false, MaxHp = 1, CurHp = 1,
                 StartX = 760f, StartY = -130f, CtrlX = 240f, CtrlY = -110f, EndX = -740f, EndY = -120f,

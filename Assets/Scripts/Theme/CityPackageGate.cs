@@ -23,10 +23,25 @@ namespace BuyuClient.Theme
     // used for cache writes. Only immutable, verified SHA-256 blocks are persisted.
     public sealed class CityPackageGate : ICityPackageGate
     {
+        public const int Harbor = 0;
+        [Serializable] public sealed class SeaSpecies
+        {
+            public int sea;
+            public int[] indices;
+        }
         [Serializable] public sealed class Bootstrap
         {
             public string default_theme, orientation, cdn_base_url, sha256, city_catalog_sha256;
             public bool allow_runtime_theme_switch;
+            public SeaSpecies[] sea_species;
+
+            public int[] SpeciesFor(int sea)
+            {
+                if (sea_species != null)
+                    foreach (var stock in sea_species)
+                        if (stock.sea == sea && stock.indices?.Length > 0) return stock.indices;
+                throw new InvalidDataException($"Missing species for sea {sea}");
+            }
         }
         [Serializable] private sealed class City
         {
@@ -155,7 +170,7 @@ namespace BuyuClient.Theme
 
         public IEnumerator Ensure(ThemeId theme, int sea, Action ready, Action cancelled = null)
         {
-            if (Busy || sea < 1 || sea > 4 || (!Settings.allow_runtime_theme_switch &&
+            if (Busy || sea < Harbor || sea > 4 || (!Settings.allow_runtime_theme_switch &&
                 BuyuThemeManager.ToThemeKey(theme) != Settings.default_theme))
             {
                 cancelled?.Invoke();
@@ -171,8 +186,12 @@ namespace BuyuClient.Theme
                     error = null;
                     yield return ReadIndex();
                     string key = BuyuThemeManager.ToThemeKey(theme);
-                    if (error == null) yield return Mount(key, 1);
-                    if (!cancel && error == null && sea != 1) yield return Mount(key, sea);
+                    if (error == null) yield return Mount(key, Harbor);
+                    if (!cancel && error == null && sea != Harbor)
+                    {
+                        boot = false;
+                        yield return Mount(key, sea);
+                    }
                     if (cancel) break;
                     if (error == null) { success = true; boot = false; break; }
                     if (boot)
@@ -239,6 +258,7 @@ namespace BuyuClient.Theme
                 total += block.size;
             }
             if (total == 0) yield break;
+            Debug.Log($"[Buyu] {city.id} missing {missing.Count} blocks ({total} bytes)");
             const float mib = 1048576f;
             Text status = null;
             Slider progressBar = null;
