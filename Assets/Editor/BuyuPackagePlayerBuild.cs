@@ -3,6 +3,8 @@ using System.IO;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using UnityEngine.U2D;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using BuyuClient.Theme;
 using UnityEditor;
 using UnityEditor.Build;
@@ -121,6 +123,12 @@ namespace BuyuClient.Editor
             PlayerSettings.resizableWindow = true;
             if (web)
             {
+                // Use URP's build analysis. Do not change the camera, volume profiles or renderer.
+                if (!GraphicsSettings.TryGetRenderPipelineSettings<URPShaderStrippingSetting>(out var stripping))
+                    throw new BuildFailedException("Missing URP shader stripping settings");
+                stripping.stripUnusedPostProcessingVariants = true;
+                // The complete game has its own full-resolution loading screen.
+                PlayerSettings.SplashScreen.show = false;
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
                 PlayerSettings.WebGL.decompressionFallback = false;
                 PlayerSettings.WebGL.dataCaching = true;
