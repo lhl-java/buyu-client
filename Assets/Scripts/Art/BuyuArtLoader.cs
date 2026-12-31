@@ -79,6 +79,9 @@ namespace Buyu
 #if UNITY_EDITOR
             onProgress?.Invoke(1f);
             yield break;
+#elif BUYU_PACKAGED_WEBGL
+            // The pinned city catalog owns every remote request in packaged players.
+            throw new InvalidOperationException("Missing WebGL city package configuration");
 #else
             var unique = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);

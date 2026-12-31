@@ -782,6 +782,7 @@ namespace BuyuClient.UI
 
         private void OpenBagPanelCategory(string category, string selectedItemKey)
         {
+            if (RequestFeature?.Invoke("bag", () => OpenBagPanelCategory(category, selectedItemKey)) == true) return;
             OpenWindow("背 包", true, out var body);
             var prof = _getProfile();
 
@@ -2903,6 +2904,7 @@ namespace BuyuClient.UI
         // ==================== 24-settings + 25-help (Left Sidebar + Real Taiji Sliders, matching 24-settings.png) ====================
         public void OpenSettingsPanel(bool helpTab = false)
         {
+            if (!helpTab && RequestFeature?.Invoke("settings", () => OpenSettingsPanel(false)) == true) return;
             OpenWindow(helpTab ? "玩法说明" : "系统设置", true, out var body);
 
             // Left Vertical Sidebar (0..0.19)

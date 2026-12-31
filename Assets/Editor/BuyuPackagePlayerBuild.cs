@@ -164,6 +164,7 @@ namespace BuyuClient.Editor
                 locationPathName = web ? output : Path.Combine(output, "BuyuClient.exe"),
                 target = target,
                 extraScriptingDefines = new[] {
+                    web ? "BUYU_PACKAGED_WEBGL" : "BUYU_PACKAGED_DESKTOP",
                     "GAME_THEME_" + (boot.allow_runtime_theme_switch ? "ALL" : boot.default_theme.ToUpperInvariant()),
                     "GAME_ORIENTATION_" + boot.orientation.ToUpperInvariant()
                 }
