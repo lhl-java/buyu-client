@@ -411,6 +411,11 @@ namespace BuyuClient.Fishing
                 () => _preferWsOnNative, v => _preferWsOnNative = v, SetStatus)
             {
                 RequestTheme = RequestTheme,
+                RequestOrientation = (next, apply) =>
+                {
+                    if (_cityGate == null) apply();
+                    else if (!_cityGate.Busy) StartCoroutine(_cityGate.EnsureOrientation(next, apply));
+                },
                 RequestFeature = (feature, open) =>
                 {
                     if (_cityGate == null || _cityGate.HasFeature(feature)) return false;

@@ -45,6 +45,7 @@ namespace BuyuClient.UI
 
         public Func<GameplayRotationCatalogDto> GetRotationCatalog { get; set; }
         public Action<ThemeId, Action> RequestTheme { get; set; }
+        public Action<UiOrientation, Action> RequestOrientation { get; set; }
         public Func<string, Action, bool> RequestFeature { get; set; }
         public Action<uint> EnterRotationModeOnline { get; set; }
         public Action<DomainSeaZone, bool> CreatePrivateRoomOnline { get; set; }
@@ -2981,12 +2982,17 @@ namespace BuyuClient.UI
                         return;
                     }
                     var nextO = tm.ActiveOrientation == UiOrientation.Portrait ? UiOrientation.Landscape : UiOrientation.Portrait;
-                    tm.SetOrientation(nextO);
-                    string oStr = nextO == UiOrientation.Portrait ? "portrait" : "landscape";
-                    if (prof != null)
-                        _host.StartCoroutine(_metaApi.UpdateTutorialAndPrefs(prof.player_id, "", 0, "", oStr, _ => { }, _ => { }));
-                    _toast(nextO == UiOrientation.Portrait ? "已切换至竖屏独立 UI（每控件显式锚点生效）" : "已切换至横屏独立 UI（1920×1080 scale=1.000）");
-                    OpenSettingsPanel(false);
+                    void ApplyOrientation()
+                    {
+                        tm.SetOrientation(nextO);
+                        string oStr = nextO == UiOrientation.Portrait ? "portrait" : "landscape";
+                        if (prof != null)
+                            _host.StartCoroutine(_metaApi.UpdateTutorialAndPrefs(prof.player_id, "", 0, "", oStr, _ => { }, _ => { }));
+                        _toast(nextO == UiOrientation.Portrait ? "已切换至竖屏独立 UI（每控件显式锚点生效）" : "已切换至横屏独立 UI（1920×1080 scale=1.000）");
+                        OpenSettingsPanel(false);
+                    }
+                    if (RequestOrientation == null) ApplyOrientation();
+                    else RequestOrientation(nextO, ApplyOrientation);
                 });
 
             // V6 Row 3: Zero-Preach 45s Non-Blocking Interactive Tutorial Replay

@@ -18,6 +18,7 @@ namespace BuyuClient.Theme
         bool Busy { get; }
         bool HasFeature(string feature);
         IEnumerator EnsurePortrait(string file);
+        IEnumerator EnsureOrientation(UiOrientation orientation, Action ready);
         IEnumerator EnsureFeature(string feature, Action ready);
         IEnumerator Ensure(ThemeId theme, int sea, Action ready, Action cancelled = null);
     }
@@ -53,7 +54,7 @@ namespace BuyuClient.Theme
         }
         [Serializable] private sealed class Index { public City[] cities, features; }
         [Serializable] private sealed class Pack { public string id; public Block[] blocks; }
-        [Serializable] private sealed class Block { public string sha256, portrait; public int size; }
+        [Serializable] private sealed class Block { public string sha256, portrait; public int size; public bool portraitOnly; }
 
         public static Bootstrap Settings { get; } = ReadSettings();
         private static Bootstrap ReadSettings()
@@ -213,13 +214,16 @@ namespace BuyuClient.Theme
             return EnsureContent(BuyuThemeManager.Instance.ActiveTheme, Harbor, "friends", null, null, file);
         }
 
+        public IEnumerator EnsureOrientation(UiOrientation orientation, Action ready)
+            => EnsureContent(BuyuThemeManager.Instance.ActiveTheme, Harbor, null, ready, null, orientation: orientation);
+
         public IEnumerator EnsureFeature(string feature, Action ready)
             => EnsureContent(BuyuThemeManager.Instance.ActiveTheme, Harbor, feature, ready, null);
 
         public IEnumerator Ensure(ThemeId theme, int sea, Action ready, Action cancelled = null)
             => EnsureContent(theme, sea, null, ready, cancelled);
 
-        private IEnumerator EnsureContent(ThemeId theme, int sea, string feature, Action ready, Action cancelled, string portrait = null)
+        private IEnumerator EnsureContent(ThemeId theme, int sea, string feature, Action ready, Action cancelled, string portrait = null, UiOrientation? orientation = null)
         {
             if (Busy || sea < Harbor || sea > 4 || (!Settings.allow_runtime_theme_switch &&
                 BuyuThemeManager.ToThemeKey(theme) != Settings.default_theme))
@@ -240,7 +244,7 @@ namespace BuyuClient.Theme
 #endif
                     if (!cancel && error == null) yield return ReadIndex();
                     string key = BuyuThemeManager.ToThemeKey(theme);
-                    if (!cancel && error == null) yield return Mount(key, Harbor);
+                    if (!cancel && error == null) yield return Mount(key, Harbor, orientation: orientation);
                     if (!cancel && error == null && feature != null)
                     {
                         boot = false;
@@ -275,7 +279,7 @@ namespace BuyuClient.Theme
             else cancelled?.Invoke();
         }
 
-        private IEnumerator Mount(string theme, int sea, string feature = null, string portrait = null)
+        private IEnumerator Mount(string theme, int sea, string feature = null, string portrait = null, UiOrientation? orientation = null)
         {
             var city = feature == null
                 ? Array.Find(index.cities, c => c.theme == theme && c.sea == sea)
@@ -302,6 +306,8 @@ namespace BuyuClient.Theme
             var missing = new List<Block>();
             foreach (var block in pack.blocks)
             {
+                if (block.portraitOnly && (orientation ?? BuyuThemeManager.Instance.ActiveOrientation) != UiOrientation.Portrait)
+                    continue;
                 if (portrait != null && block.portrait != portrait) continue;
                 if (mounted.Contains(block.sha256)) continue;
                 var path = CachePath(block.sha256);
