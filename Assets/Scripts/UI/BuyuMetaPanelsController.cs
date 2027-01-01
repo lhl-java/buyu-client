@@ -2353,6 +2353,7 @@ namespace BuyuClient.UI
         // ==================== 21-friends (2-Column Roster + Scenic Pier Friend Showcase, matching 21-friends-v2.png) ====================
         public void OpenFriendsPanel(ulong selectedFriendId = 0)
         {
+            if (RequestFeature?.Invoke("friends", () => OpenFriendsPanel(selectedFriendId)) == true) return;
             OpenWindow("道友与同桌组队", true, out var body);
             var prof = _getProfile();
 

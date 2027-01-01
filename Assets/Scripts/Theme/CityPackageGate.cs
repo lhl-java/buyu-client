@@ -8,7 +8,7 @@ using Buyu;
 using BuyuClient.Art;
 using BuyuClient.UI;
 using UnityEngine;
-using UnityEngine.Networking;
+using BuyuClient.Net;
 using UnityEngine.UI;
 
 namespace BuyuClient.Theme
@@ -17,6 +17,7 @@ namespace BuyuClient.Theme
     {
         bool Busy { get; }
         bool HasFeature(string feature);
+        IEnumerator EnsurePortrait(string file);
         IEnumerator EnsureFeature(string feature, Action ready);
         IEnumerator Ensure(ThemeId theme, int sea, Action ready, Action cancelled = null);
     }
@@ -52,7 +53,7 @@ namespace BuyuClient.Theme
         }
         [Serializable] private sealed class Index { public City[] cities, features; }
         [Serializable] private sealed class Pack { public string id; public Block[] blocks; }
-        [Serializable] private sealed class Block { public string sha256; public int size; }
+        [Serializable] private sealed class Block { public string sha256, portrait; public int size; }
 
         public static Bootstrap Settings { get; } = ReadSettings();
         private static Bootstrap ReadSettings()
@@ -124,22 +125,16 @@ namespace BuyuClient.Theme
             }
             catch (IOException) { error = "无法读取缓存"; }
             if (error != null || received != null) yield break;
-            using var req = UnityWebRequest.Get(baseUrl + "/" + relative);
-            req.timeout = 45;
-            var op = req.SendWebRequest();
-            while (!op.isDone)
+            var req = new BuyuHttp();
+            yield return req.Download(baseUrl + "/" + relative, progress, () => cancel);
+            if (cancel) yield break;
+            if (req.Error != null)
             {
-                if (cancel) { req.Abort(); yield break; }
-                progress?.Invoke((long)req.downloadedBytes);
-                yield return null;
-            }
-            if (req.result != UnityWebRequest.Result.Success)
-            {
-                Debug.LogWarning($"[Buyu] {relative}: {req.error}");
+                Debug.LogWarning($"[Buyu] {relative}: {req.Error}");
                 error = "资源下载失败";
                 yield break;
             }
-            byte[] data = req.downloadHandler.data;
+            byte[] data = req.Data;
             if (data == null || !Valid(data, hash)) { error = "资源校验失败"; yield break; }
             try
             {
@@ -212,13 +207,19 @@ namespace BuyuClient.Theme
         private readonly HashSet<string> activeFeatures = new(StringComparer.Ordinal);
         public bool HasFeature(string feature) => activeFeatures.Contains(feature);
 
+        public IEnumerator EnsurePortrait(string file)
+        {
+            if (string.IsNullOrEmpty(file)) throw new ArgumentException(nameof(file));
+            return EnsureContent(BuyuThemeManager.Instance.ActiveTheme, Harbor, "friends", null, null, file);
+        }
+
         public IEnumerator EnsureFeature(string feature, Action ready)
             => EnsureContent(BuyuThemeManager.Instance.ActiveTheme, Harbor, feature, ready, null);
 
         public IEnumerator Ensure(ThemeId theme, int sea, Action ready, Action cancelled = null)
             => EnsureContent(theme, sea, null, ready, cancelled);
 
-        private IEnumerator EnsureContent(ThemeId theme, int sea, string feature, Action ready, Action cancelled)
+        private IEnumerator EnsureContent(ThemeId theme, int sea, string feature, Action ready, Action cancelled, string portrait = null)
         {
             if (Busy || sea < Harbor || sea > 4 || (!Settings.allow_runtime_theme_switch &&
                 BuyuThemeManager.ToThemeKey(theme) != Settings.default_theme))
@@ -243,8 +244,8 @@ namespace BuyuClient.Theme
                     if (!cancel && error == null && feature != null)
                     {
                         boot = false;
-                        yield return Mount(key, Harbor, feature);
-                        if (!cancel && error == null) activeFeatures.Add(feature);
+                        yield return Mount(key, Harbor, feature, portrait);
+                        if (!cancel && error == null && portrait == null) activeFeatures.Add(feature);
                     }
                     if (!cancel && error == null && sea != Harbor)
                     {
@@ -274,7 +275,7 @@ namespace BuyuClient.Theme
             else cancelled?.Invoke();
         }
 
-        private IEnumerator Mount(string theme, int sea, string feature = null)
+        private IEnumerator Mount(string theme, int sea, string feature = null, string portrait = null)
         {
             var city = feature == null
                 ? Array.Find(index.cities, c => c.theme == theme && c.sea == sea)
@@ -292,10 +293,16 @@ namespace BuyuClient.Theme
                 }
                 packs.Add(city.id, pack);
             }
+            if (portrait != null && !Array.Exists(pack.blocks, b => b.portrait == portrait))
+            {
+                error = "找不到头像资源";
+                yield break;
+            }
             long total = 0;
             var missing = new List<Block>();
             foreach (var block in pack.blocks)
             {
+                if (portrait != null && block.portrait != portrait) continue;
                 if (mounted.Contains(block.sha256)) continue;
                 var path = CachePath(block.sha256);
                 if (File.Exists(path))
@@ -324,7 +331,8 @@ namespace BuyuClient.Theme
             Text status = null;
             Slider progressBar = null;
             RectTransform dialog = null;
-            if (!boot)
+            // Auto-load only the signed single block for the player's own avatar.
+            if (!boot && portrait == null)
             {
                 bool waiting = true;
                 BuyuUiToolkit.ShowConfirmDialog(root, art, city.name,

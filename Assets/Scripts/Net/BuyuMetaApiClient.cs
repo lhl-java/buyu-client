@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using UnityEngine;
-using UnityEngine.Networking;
 
 namespace BuyuClient.Net
 {
@@ -775,6 +774,13 @@ namespace BuyuClient.Net
     {
         // All channel DTOs use public fields. Keep uint64 IDs and dictionary keys typed;
         // round-tripping them through a JavaScript number would lose precision.
+#if BUYU_PACKAGED_WEBGL
+        private static T ReadResponse<T>(byte[] bytes) => BuyuWebJson.Decode<T>(bytes);
+        internal static List<RoguePerkDto> ReadOptions(JsonElement? value) =>
+            value.HasValue ? BuyuWebJson.Decode<List<RoguePerkDto>>(value.Value) : null;
+#else
+        private static T ReadResponse<T>(byte[] bytes) => JsonSerializer.Deserialize<T>(bytes, WireOptions);
+        internal static List<RoguePerkDto> ReadOptions(JsonElement? value) => value?.Deserialize<List<RoguePerkDto>>(WireOptions);
         internal static readonly JsonSerializerOptions WireOptions = new()
         {
             IncludeFields = true,
@@ -782,6 +788,7 @@ namespace BuyuClient.Net
             NumberHandling = JsonNumberHandling.AllowReadingFromString
         };
 
+#endif
         private readonly string _baseUrl;
 
         public BuyuMetaApiClient(string baseUrl)
@@ -841,7 +848,7 @@ namespace BuyuClient.Net
             => Post("/api/friends/add", new { player_id = playerId, friend_id = friendId }, onOk, onError);
 
         public IEnumerator GetRanking(string tab, Action<RankingResponse> onOk, Action<string> onError)
-            => Get($"/api/ranking?tab={UnityWebRequest.EscapeURL(tab ?? "coins")}", onOk, onError);
+            => Get($"/api/ranking?tab={Uri.EscapeDataString(tab ?? "coins")}", onOk, onError);
 
         public IEnumerator GetMonetizationCatalog(Action<MonetizationCatalogResponse> onOk, Action<string> onError)
             => Get("/api/monetization/catalog", onOk, onError);
@@ -911,18 +918,16 @@ namespace BuyuClient.Net
 
         private IEnumerator Get<T>(string path, Action<T> onOk, Action<string> onError)
         {
-            using var req = UnityWebRequest.Get(_baseUrl + path);
-            req.timeout = 10;
-            BuyuSessionAuth.Apply(req);
-            yield return req.SendWebRequest();
-            if (req.result != UnityWebRequest.Result.Success)
+            var req = new BuyuHttp();
+            yield return req.Api(_baseUrl + path);
+            if (req.Error != null)
             {
-                onError?.Invoke(req.error);
+                onError?.Invoke(req.Error);
                 yield break;
             }
             try
             {
-                onOk?.Invoke(JsonSerializer.Deserialize<T>(req.downloadHandler.data, WireOptions));
+                onOk?.Invoke(ReadResponse<T>(req.Data));
             }
             catch (Exception ex)
             {
@@ -979,7 +984,7 @@ namespace BuyuClient.Net
             => Post("/api/monetization/start-match-trial", new { player_id = playerId, cosmetic_id = cosmeticId }, onOk, onError);
 
         public IEnumerator GetBundleQuote(ulong playerId, string bundleId, Action<BundleQuoteResponse> onOk, Action<string> onError)
-            => Get($"/api/monetization/bundle-quote?player_id={playerId}&bundle_id={UnityWebRequest.EscapeURL(bundleId ?? string.Empty)}", onOk, onError);
+            => Get($"/api/monetization/bundle-quote?player_id={playerId}&bundle_id={Uri.EscapeDataString(bundleId ?? string.Empty)}", onOk, onError);
 
         public IEnumerator BuyCosmeticBundleWithQuote(ulong playerId, string bundleId, long expectedPrice, string quoteSignature, Action<MetaProfileResponse> onOk, Action<string> onError)
             => Post("/api/monetization/buy-bundle", new { player_id = playerId, bundle_id = bundleId, expected_price = expectedPrice, quote_signature = quoteSignature ?? string.Empty }, onOk, onError);
@@ -989,22 +994,21 @@ namespace BuyuClient.Net
 
         private IEnumerator Post<T>(string path, object bodyObj, Action<T> onOk, Action<string> onError)
         {
+#if BUYU_PACKAGED_WEBGL
+            byte[] bytes = BuyuWebJson.Encode(bodyObj);
+#else
             byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(bodyObj, bodyObj.GetType(), WireOptions);
-            using var req = new UnityWebRequest(_baseUrl + path, UnityWebRequest.kHttpVerbPOST);
-            req.uploadHandler = new UploadHandlerRaw(bytes);
-            req.downloadHandler = new DownloadHandlerBuffer();
-            req.SetRequestHeader("Content-Type", "application/json");
-            BuyuSessionAuth.Apply(req);
-            req.timeout = 10;
-            yield return req.SendWebRequest();
-            if (req.result != UnityWebRequest.Result.Success)
+#endif
+            var req = new BuyuHttp();
+            yield return req.Api(_baseUrl + path, bytes);
+            if (req.Error != null)
             {
-                onError?.Invoke(req.error);
+                onError?.Invoke(req.Error);
                 yield break;
             }
             try
             {
-                onOk?.Invoke(JsonSerializer.Deserialize<T>(req.downloadHandler.data, WireOptions));
+                onOk?.Invoke(ReadResponse<T>(req.Data));
             }
             catch (Exception ex)
             {

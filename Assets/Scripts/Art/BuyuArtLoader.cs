@@ -341,6 +341,24 @@ namespace Buyu
             return font;
         }
 
+#if BUYU_PACKAGED_WEBGL
+        // Only called after the sole owning screen has been detached. Never evict
+        // atlas sprites or the underlying mounted block needed to decode again.
+        internal static void ReleaseExclusive(string file)
+        {
+            string path = NormalizeArtPath(file);
+            if (!Textures.TryGetValue(path, out var tex) || !OwnedTextures.Remove(tex)) return;
+            Textures.Remove(path);
+            foreach (var pair in new List<KeyValuePair<SpriteKey, Sprite>>(Sprites))
+            {
+                if (pair.Value == null || pair.Value.texture != tex) continue;
+                Sprites.Remove(pair.Key);
+                DestroyOwnedObject(pair.Value);
+            }
+            DestroyOwnedObject(tex);
+        }
+#endif
+
         public static void ClearSpriteCache()
         {
             foreach (var sprite in Sprites.Values)

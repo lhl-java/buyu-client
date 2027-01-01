@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Text;
 using UnityEngine;
-using UnityEngine.Networking;
 
 namespace BuyuClient.Net
 {
@@ -77,7 +76,7 @@ namespace BuyuClient.Net
 
     /// <summary>
     /// HTTP client for buyu-fishing-server match/room endpoints (:8081).
-    /// Uses UnityWebRequest across all 5 platforms: PC, Android, iOS, WebGL, WeChat Mini-Game.
+    /// Uses the same platform transport and session headers as the meta client.
     /// </summary>
     public sealed class GatewayHttpClient
     {
@@ -108,16 +107,14 @@ namespace BuyuClient.Net
 
         private static IEnumerator GetJson<TResp>(string url, Action<TResp> onOk, Action<string> onError)
         {
-            using var req = UnityWebRequest.Get(url);
-            req.timeout = 10;
-            BuyuSessionAuth.Apply(req);
-            yield return req.SendWebRequest();
-            if (req.result != UnityWebRequest.Result.Success)
+            var req = new BuyuHttp();
+            yield return req.Api(url);
+            if (req.Error != null)
             {
-                onError?.Invoke(req.error);
+                onError?.Invoke(req.Error);
                 yield break;
             }
-            onOk?.Invoke(JsonUtility.FromJson<TResp>(req.downloadHandler.text));
+            onOk?.Invoke(JsonUtility.FromJson<TResp>(Encoding.UTF8.GetString(req.Data)));
         }
 
         private static IEnumerator PostJson<TReq, TResp>(string url, TReq payload, Action<TResp> onOk, Action<string> onError)
@@ -125,20 +122,14 @@ namespace BuyuClient.Net
             string json = JsonUtility.ToJson(payload);
             byte[] body = Encoding.UTF8.GetBytes(json);
 
-            using var req = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST);
-            req.uploadHandler = new UploadHandlerRaw(body);
-            req.downloadHandler = new DownloadHandlerBuffer();
-            req.SetRequestHeader("Content-Type", "application/json");
-            BuyuSessionAuth.Apply(req);
-            req.timeout = 10;
-            yield return req.SendWebRequest();
-
-            if (req.result != UnityWebRequest.Result.Success)
+            var req = new BuyuHttp();
+            yield return req.Api(url, body);
+            if (req.Error != null)
             {
-                onError?.Invoke(req.error);
+                onError?.Invoke(req.Error);
                 yield break;
             }
-            onOk?.Invoke(JsonUtility.FromJson<TResp>(req.downloadHandler.text));
+            onOk?.Invoke(JsonUtility.FromJson<TResp>(Encoding.UTF8.GetString(req.Data)));
         }
     }
 }

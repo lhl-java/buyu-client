@@ -1,5 +1,7 @@
 using UnityEngine;
+#if !BUYU_PACKAGED_WEBGL
 using UnityEngine.Networking;
+#endif
 
 namespace BuyuClient.Net
 {
@@ -39,11 +41,13 @@ namespace BuyuClient.Net
             PlayerPrefs.Save();
         }
 
+#if !BUYU_PACKAGED_WEBGL
         public static void Apply(UnityWebRequest req)
         {
             string token = Token;
             if (!string.IsNullOrEmpty(token))
                 req.SetRequestHeader("Authorization", "Bearer " + token);
         }
+#endif
     }
 }
