@@ -2761,7 +2761,8 @@ namespace BuyuClient.Fishing
                 Vector2 targetRef = portraitUi ? new Vector2(1080f, 1920f) : new Vector2(1920f, 1080f);
                 if (_rootCanvasScaler.referenceResolution != targetRef)
                     _rootCanvasScaler.referenceResolution = targetRef;
-                float targetMatch = portraitUi ? 0f : (((float)Screen.width / Screen.height) < (16f / 9f - 0.01f) ? 0f : 1f);
+                // Keep the complete logical viewport visible while the browser resizes or in fullscreen.
+                float targetMatch = (float)Screen.width / Screen.height < targetRef.x / targetRef.y - 0.01f ? 0f : 1f;
                 if (!Mathf.Approximately(_rootCanvasScaler.matchWidthOrHeight, targetMatch))
                     _rootCanvasScaler.matchWidthOrHeight = targetMatch;
             }
@@ -4279,6 +4280,11 @@ namespace BuyuClient.Fishing
             fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         }
 
+#if BUYU_PACKAGED_WEBGL
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void BuyuFitViewport(int portrait);
+#endif
+
         private void ApplyActiveThemeAndOrientation(ThemeId theme, UiOrientation orientation)
         {
             if (_catalog == null || _rootCanvasScaler == null) return;
@@ -4287,6 +4293,9 @@ namespace BuyuClient.Fishing
 
             _rootCanvasScaler.referenceResolution = new Vector2(manifest.referenceWidth, manifest.referenceHeight);
             _rootCanvasScaler.matchWidthOrHeight = portrait ? 0f : 1f;
+#if BUYU_PACKAGED_WEBGL
+            BuyuFitViewport(portrait ? 1 : 0);
+#endif
 
             // Hot-swap full-bleed backdrops
             FitHarborBackdrop(_startHarborBg);
