@@ -180,8 +180,40 @@ namespace Buyu
             return DecodePng(path, reader.ReadBytes(entry.size));
         }
 
+#if BUYU_PACKAGED_WEBGL
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern int BuyuBootDecode(byte[] data, int size,
+            [System.Runtime.InteropServices.Out] byte[] rgb, int width, int height);
+
+        private static Texture2D DecodeSplash(string path, byte[] data)
+        {
+            const int width = 1920, height = 1080;
+            if (data.Length != 12 + width * height * 3 ||
+                BitConverter.ToInt32(data, 4) != width || BitConverter.ToInt32(data, 8) != height)
+                throw new InvalidDataException("Invalid splash dimensions");
+            var rgb = new byte[width * height * 3];
+            if (BuyuBootDecode(data, data.Length, rgb, width, height) != 1)
+                throw new InvalidDataException("Invalid WebGL splash");
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false, false)
+            {
+                name = path, hideFlags = HideFlags.DontSave,
+                filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+            };
+            tex.LoadRawTextureData(rgb);
+            tex.Apply(false, true);
+            OwnedTextures.Add(tex);
+            Textures[path] = tex;
+            return tex;
+        }
+#endif
+
         private static Texture2D DecodePng(string path, byte[] png)
         {
+#if BUYU_PACKAGED_WEBGL
+            if (path == "assets/ui/ui-fidelity-v4/loading-shell-empty.png" &&
+                png.Length >= 12 && BitConverter.ToUInt32(png, 0) == 0x31475242) // BRG1
+                return DecodeSplash(path, png);
+#endif
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false, false)
             {
                 name = path, hideFlags = HideFlags.DontSave,
