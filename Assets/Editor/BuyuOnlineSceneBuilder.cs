@@ -97,6 +97,12 @@ namespace BuyuClient.Editor
         {
             try
             {
+                // Ensure dev Editor keeps all 3 themes & both orientations unlocked after single-theme CLI builds
+                foreach (var named in new[] { UnityEditor.Build.NamedBuildTarget.Standalone, UnityEditor.Build.NamedBuildTarget.WebGL })
+                {
+                    try { PlayerSettings.SetScriptingDefineSymbols(named, "GAME_THEME_ALL;GAME_ORIENTATION_BOTH"); }
+                    catch { }
+                }
                 CreateOrOpenMainScene();
                 if (GraphicsSettings.defaultRenderPipeline == null)
                     throw new InvalidOperationException("GraphicsSettings.defaultRenderPipeline is null; Unity 7000 requires URP.");

@@ -15,6 +15,7 @@
 /Assets/StreamingAssets/aa/*
 /Assets/StreamingAssets/BuyuArt/
 /Assets/StreamingAssets/BuyuArt.meta
+/Assets/StreamingAssets.meta
 /Assets/Resources/Buyu/Fonts/
 /Assets/Resources/Buyu/Fonts.meta
 /Assets/BuyuGenerated/
@@ -31,6 +32,7 @@ ExportedObj/
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user

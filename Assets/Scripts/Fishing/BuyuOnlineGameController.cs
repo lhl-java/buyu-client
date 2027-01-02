@@ -4050,6 +4050,15 @@ namespace BuyuClient.Fishing
             if (_roguePerkPillGo != null) _roguePerkPillGo.SetActive(false);
             if (_rogueDraftModal != null) { Destroy(_rogueDraftModal.gameObject); _rogueDraftModal = null; }
             if (_bonusEggModal != null) { Destroy(_bonusEggModal.gameObject); _bonusEggModal = null; }
+            if (_tutorialOverlay != null) { _tutorialOverlay.gameObject.SetActive(false); Destroy(_tutorialOverlay.gameObject); _tutorialOverlay = null; }
+            if (_popupLayer != null)
+            {
+                foreach (var ultFx in _popupLayer.GetComponentsInChildren<BuyuDragonSoulUltimateFx>(true))
+                {
+                    ultFx.gameObject.SetActive(false);
+                    Destroy(ultFx.gameObject);
+                }
+            }
             _hitstopTimer = 0f;
             _shakeTrauma = 0f;
             if (_worldShakeRoot != null) _worldShakeRoot.anchoredPosition = Vector2.zero;
@@ -4347,6 +4356,18 @@ namespace BuyuClient.Fishing
                     BuyuThemeManager.ApplyExplicitNodeAnchor(button, manifest, "LobbyDockIcon" + i);
                     BuyuThemeManager.ApplyExplicitNodeAnchor(label, manifest, "LobbyDockLabel" + i);
                 }
+            }
+
+            // High-contrast ink adaptation on dark oak wood pills & dock slots in coc_cartoon
+            bool darkWoodChrome = theme == ThemeId.CocCartoon;
+            Color pillInk = darkWoodChrome ? BuyuUiToolkit.LightCream : BuyuUiToolkit.DarkInk;
+            if (_lobbyJadeLabel != null) _lobbyJadeLabel.color = pillInk;
+            if (_lobbyShardsLabel != null) _lobbyShardsLabel.color = pillInk;
+            for (int i = 0; i < _lobbyDockLabels.Count; i++)
+            {
+                var txt = _lobbyDockLabels[i] != null ? _lobbyDockLabels[i].GetComponent<Text>() : null;
+                if (txt != null)
+                    txt.color = darkWoodChrome ? BuyuUiToolkit.LightCream : (i == 0 ? BuyuUiToolkit.JadeHighlight : BuyuUiToolkit.DarkInk);
             }
 
             // Reposition Lobby Top-Right Pills & Medallions cleanly into 2 compact rows in Portrait (avoiding top-right mini-game capsule!)
@@ -4809,7 +4830,12 @@ namespace BuyuClient.Fishing
             AttachOrRefreshTutorialOverlay(forceReplay: true);
             if (triggerDragonSoulSpectacle)
             {
-                if (_tutorialOverlay != null) Destroy(_tutorialOverlay.gameObject);
+                if (_tutorialOverlay != null)
+                {
+                    _tutorialOverlay.gameObject.SetActive(false);
+                    Destroy(_tutorialOverlay.gameObject);
+                    _tutorialOverlay = null;
+                }
                 BuyuDragonSoulUltimateFx.Play(_popupLayer, _catalog, "青云渔仙 + 天蓬招财君 + 灵汐小玄龟", 12800);
             }
         }

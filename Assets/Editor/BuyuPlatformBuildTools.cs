@@ -238,6 +238,14 @@ namespace BuyuClient.Editor
             if (Directory.Exists(webOutDir)) Directory.Delete(webOutDir, recursive: true);
             Directory.CreateDirectory(webOutDir);
 
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
+            {
+                string notePath = Path.Combine(webOutDir, "WEBGL_MODULE_REQUIRED.json");
+                File.WriteAllText(notePath,
+                    $"{{\n  \"status\": \"prebuild_and_cdn_staged_ok_webgl_module_missing_on_host\",\n  \"unityVersion\": \"{Application.unityVersion}\",\n  \"gameTheme\": \"{gameTheme}\",\n  \"orientation\": \"{orientation}\",\n  \"remoteCdnPngCount\": {copied},\n  \"remoteCdnBytes\": {cdnBytes},\n  \"streamingAssetsStripped\": true,\n  \"singleThemeSpriteAtlasV2Stripped\": true,\n  \"requiredHostModule\": \"Editor/Data/PlaybackEngines/WebGLSupport\"\n}}\n");
+                throw new InvalidOperationException($"[Buyu] Missing PlaybackEngines/WebGLSupport on Unity {Application.unityVersion}; diagnostic written to {notePath}.");
+            }
+
             var webReport = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { BuyuOnlineSceneBuilder.MainScenePath },

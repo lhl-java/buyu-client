@@ -1421,22 +1421,26 @@ namespace BuyuClient.UI
             sideVlg.childForceExpandHeight = false;
             sideVlg.padding = new RectOffset(4, 6, 8, 8);
 
-            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, "icons/shop", "仙港物资", tab == "supplies", () => OpenShopPanel("supplies"), 248f, 88f);
-            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, "icons/cannon-skin", "纯外观", tab == "cosmetics", () => OpenShopPanel("cosmetics"), 248f, 88f);
-            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, BuyuArtCatalog.IconAdFreeCard, "良心权益", tab == "fair", () => OpenShopPanel("fair"), 248f, 88f);
+            bool isPortraitShop = BuyuThemeManager.Instance.ActiveOrientation == UiOrientation.Portrait;
+            float sideW = isPortraitShop ? 156f : 248f;
+            float sideH = isPortraitShop ? 74f : 88f;
+            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, "icons/shop", "仙港物资", tab == "supplies", () => OpenShopPanel("supplies"), sideW, sideH);
+            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, "icons/cannon-skin", "纯外观", tab == "cosmetics", () => OpenShopPanel("cosmetics"), sideW, sideH);
+            BuyuUiToolkit.CreateSidebarTab(sideRt, _catalog, BuyuArtCatalog.IconAdFreeCard, "良心权益", tab == "fair", () => OpenShopPanel("fair"), sideW, sideH);
 
             var pledgePill = BuyuUiToolkit.CreateImage(body, "ZeroGachaSeal", _catalog.LoadSprite(BuyuArtCatalog.V3TablePillJade));
             BuyuUiToolkit.ApplySlicedHeightScale(pledgePill, 40f);
-            pledgePill.rectTransform.anchorMin = pledgePill.rectTransform.anchorMax = new Vector2(0.095f, 0.08f);
-            pledgePill.rectTransform.sizeDelta = new Vector2(230f, 40f);
-            var pTxt = BuyuUiToolkit.CreateText(pledgePill.rectTransform, "Txt", _catalog.DisplayFont, "0数值 · 绝不抽卡", 17, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
+            pledgePill.rectTransform.anchorMin = pledgePill.rectTransform.anchorMax = new Vector2(0.105f, 0.08f);
+            pledgePill.rectTransform.sizeDelta = new Vector2(isPortraitShop ? 156f : 230f, 40f);
+            var pTxt = BuyuUiToolkit.CreateText(pledgePill.rectTransform, "Txt", _catalog.DisplayFont, "0数值 · 绝不抽卡", isPortraitShop ? 14 : 17, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
             BuyuUiToolkit.AddTextShadow(pTxt, 0.80f);
             BuyuUiToolkit.StretchFull(pTxt.rectTransform);
 
             // Top-Right Currency Bar inside Modal matching 18-shop.png (灵币 + 灵玉 + 灵贝)
+            float rightX0 = isPortraitShop ? 0.23f : 0.21f;
             var curBar = BuyuUiToolkit.CreateImage(body, "ShopCurrencyBar", _catalog.LoadSprite(BuyuArtCatalog.V3RowCleanIvory));
             BuyuUiToolkit.ApplySlicedHeightScale(curBar, 48f);
-            curBar.rectTransform.anchorMin = new Vector2(0.21f, 0.915f);
+            curBar.rectTransform.anchorMin = new Vector2(rightX0, 0.915f);
             curBar.rectTransform.anchorMax = new Vector2(1f, 0.99f);
             curBar.rectTransform.offsetMin = curBar.rectTransform.offsetMax = Vector2.zero;
 
@@ -1460,11 +1464,11 @@ namespace BuyuClient.UI
                 cLbl.rectTransform.offsetMin = cLbl.rectTransform.offsetMax = Vector2.zero;
             }
 
-            // Right Content Panel (0.21..1.00, y=0..0.90)
+            // Right Content Panel (rightX0..1.00, y=0..0.90)
             var rightHostGo = new GameObject("ShopRightHost", typeof(RectTransform));
             rightHostGo.transform.SetParent(body, false);
             var rightHost = rightHostGo.GetComponent<RectTransform>();
-            rightHost.anchorMin = new Vector2(0.21f, 0f);
+            rightHost.anchorMin = new Vector2(rightX0, 0f);
             rightHost.anchorMax = new Vector2(1f, 0.90f);
             rightHost.offsetMin = rightHost.offsetMax = Vector2.zero;
 
@@ -1487,7 +1491,9 @@ namespace BuyuClient.UI
             }
 
             var grid = BuyuUiToolkit.CreateScrollGridContainer(rightHost, Vector2.zero, Vector2.one,
-                new Vector2(352f, 294f), new Vector2(16f, 12f), 3);
+                isPortraitShop ? new Vector2(284f, 278f) : new Vector2(352f, 294f),
+                new Vector2(14f, 12f),
+                isPortraitShop ? 2 : 3);
 
             foreach (var item in shop)
             {
@@ -1553,8 +1559,11 @@ namespace BuyuClient.UI
             long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             bool hasLightCard = prof.light_card_expires_at_ms > nowMs;
 
+            bool isPortraitCos = BuyuThemeManager.Instance.ActiveOrientation == UiOrientation.Portrait;
             var grid = BuyuUiToolkit.CreateScrollGridContainer(body, Vector2.zero, Vector2.one,
-                new Vector2(352f, 294f), new Vector2(16f, 12f), 3);
+                isPortraitCos ? new Vector2(284f, 278f) : new Vector2(352f, 294f),
+                new Vector2(14f, 12f),
+                isPortraitCos ? 2 : 3);
 
             // 0. Seasonal 4-Choose-1 Choice Boxes (unique crimson-gold chest art, clean 1-line button!)
             if (allowIap && mon.choice_boxes != null)
@@ -3214,19 +3223,20 @@ namespace BuyuClient.UI
             rewRib.anchorMin = rewRib.anchorMax = new Vector2(0.5f, 0.36f);
             rewRib.anchoredPosition = Vector2.zero;
 
+            bool isPortraitSettle = BuyuThemeManager.Instance.ActiveOrientation == UiOrientation.Portrait;
             if (_catalog.HasAsset(BuyuArtCatalog.V4SettlementMascotBoy))
             {
                 var boy = BuyuUiToolkit.CreateImage(body, "MascotBoy", _catalog.LoadSprite(BuyuArtCatalog.V4SettlementMascotBoy));
                 boy.preserveAspect = true;
-                boy.rectTransform.anchorMin = boy.rectTransform.anchorMax = new Vector2(0.11f, 0.21f);
-                boy.rectTransform.sizeDelta = new Vector2(210f, 190f);
+                boy.rectTransform.anchorMin = boy.rectTransform.anchorMax = isPortraitSettle ? new Vector2(0.08f, 0.08f) : new Vector2(0.11f, 0.21f);
+                boy.rectTransform.sizeDelta = isPortraitSettle ? new Vector2(118f, 108f) : new Vector2(210f, 190f);
             }
             if (_catalog.HasAsset(BuyuArtCatalog.V4SettlementMascotBunny))
             {
                 var bunny = BuyuUiToolkit.CreateImage(body, "MascotBunny", _catalog.LoadSprite(BuyuArtCatalog.V4SettlementMascotBunny));
                 bunny.preserveAspect = true;
-                bunny.rectTransform.anchorMin = bunny.rectTransform.anchorMax = new Vector2(0.89f, 0.21f);
-                bunny.rectTransform.sizeDelta = new Vector2(200f, 186f);
+                bunny.rectTransform.anchorMin = bunny.rectTransform.anchorMax = isPortraitSettle ? new Vector2(0.92f, 0.08f) : new Vector2(0.89f, 0.21f);
+                bunny.rectTransform.sizeDelta = isPortraitSettle ? new Vector2(112f, 104f) : new Vector2(200f, 186f);
             }
 
             var rewards = new (string ic, string txt)[]
@@ -3237,10 +3247,10 @@ namespace BuyuClient.UI
             };
             for (int r = 0; r < rewards.Length; r++)
             {
-                float cx = 0.5f + (r - 1) * 0.19f;
+                float cx = 0.5f + (r - 1) * (isPortraitSettle ? 0.28f : 0.19f);
                 var rCard = BuyuUiToolkit.CreateGridCard(body, _catalog, r == 0);
-                rCard.anchorMin = rCard.anchorMax = new Vector2(cx, 0.22f);
-                rCard.sizeDelta = new Vector2(226f, 128f);
+                rCard.anchorMin = rCard.anchorMax = new Vector2(cx, 0.225f);
+                rCard.sizeDelta = isPortraitSettle ? new Vector2(194f, 122f) : new Vector2(226f, 128f);
 
                 var rIc = BuyuUiToolkit.CreateImage(rCard, "RewIc", _catalog.LoadSprite(rewards[r].ic));
                 rIc.preserveAspect = true;
@@ -3270,8 +3280,8 @@ namespace BuyuClient.UI
             {
                 var petCameo = BuyuUiToolkit.CreateImage(body, "SettlementCompanionPetCameo", _catalog.LoadSprite(petArtKey));
                 petCameo.preserveAspect = true;
-                petCameo.rectTransform.anchorMin = petCameo.rectTransform.anchorMax = new Vector2(0.22f, 0.21f);
-                petCameo.rectTransform.sizeDelta = new Vector2(106f, 106f);
+                petCameo.rectTransform.anchorMin = petCameo.rectTransform.anchorMax = isPortraitSettle ? new Vector2(0.19f, 0.06f) : new Vector2(0.22f, 0.21f);
+                petCameo.rectTransform.sizeDelta = isPortraitSettle ? new Vector2(72f, 72f) : new Vector2(106f, 106f);
             }
 
             BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", canChallenge ? $"复制挑衅码 {duelCode}" : "复制战报",

@@ -171,10 +171,12 @@ namespace BuyuClient.UI
                 fx._beams[i] = bRt;
             }
 
-            var banner = BuyuUiToolkit.CreateImage(rt, "CoopBanner", catalog.LoadSprite(BuyuArtCatalog.CelebrationBanner));
+            var banner = BuyuUiToolkit.CreateImage(rt, "CoopBanner", catalog.LoadSprite(BuyuArtCatalog.V3TablePillJade));
+            BuyuUiToolkit.ApplySlicedHeightScale(banner, 108f);
             banner.raycastTarget = false;
-            banner.rectTransform.anchorMin = banner.rectTransform.anchorMax = new Vector2(0.5f, 0.72f);
-            banner.rectTransform.sizeDelta = new Vector2(820f, 118f);
+            banner.rectTransform.anchorMin = banner.rectTransform.anchorMax = new Vector2(0.5f, 0.56f);
+            banner.rectTransform.sizeDelta = new Vector2(760f, 108f);
+            banner.transform.SetAsLastSibling();
 
             var title = BuyuUiToolkit.CreateText(banner.rectTransform, "Headline", catalog.DisplayFont,
                 $"【四海龙魂合击阵】 +{bonusCoins:N0} 灵币", 32, BuyuUiToolkit.WarmGold, TextAnchor.MiddleCenter);
@@ -279,7 +281,7 @@ namespace BuyuClient.UI
             hdr.rectTransform.offsetMin = hdr.rectTransform.offsetMax = Vector2.zero;
 
             var titleIn = BuyuUiToolkit.CreateInputField(right, catalog, "输入自创工坊标题（如：大圣满屏激光爽局）", "卧龙双脑智斗挑战",
-                new Vector2(0.50f, 0.80f), Vector2.zero, new Vector2(540f, 52f));
+                new Vector2(0.50f, 0.80f), Vector2.zero, new Vector2(450f, 50f));
 
             string[] personalities = { "tactical_coop", "aggressive_boss", "trickster_feint", "balanced" };
             int pIdx = 0;
@@ -317,7 +319,7 @@ namespace BuyuClient.UI
             llmNote.rectTransform.anchorMax = new Vector2(0.95f, 0.40f);
             llmNote.rectTransform.offsetMin = llmNote.rectTransform.offsetMax = Vector2.zero;
 
-            BuyuUiToolkit.CreateRegisteredButton(right, catalog, "primary", "生成 6 位工坊码并建房开战 >",
+            BuyuUiToolkit.CreateRegisteredButton(right, catalog, "primary", "生成6位码开战 >",
                 new Vector2(0.50f, 0.11f), Vector2.zero, () =>
                 {
                     onSaveAndLaunchTemplate?.Invoke(new PveWorkshopTemplateDto
