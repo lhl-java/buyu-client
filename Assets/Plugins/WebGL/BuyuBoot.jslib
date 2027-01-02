@@ -18,15 +18,21 @@ mergeInto(LibraryManager.library, {
         if (w !== 1920 || h !== 1080 || size < 25616 || src < 0 || dst < 0 ||
             end > HEAPU8.length || dst + bytes > HEAPU8.length ||
             (src < dst + bytes && dst < end)) return 0;
-        var lookup = new Uint32Array(50 * 4096);
+        // Slots repeat the same symbol range. Store the symbol in one byte
+        // and keep its frequency and first slot only once per context.
+        var lookup = new Uint8Array(50 * 4096);
+        var ranges = new Uint32Array(50 * 256);
         var p = src + 12;
         for (var bin = 0; bin < 50; bin++) {
             var slot = 0;
             for (var sym = 0; sym < 256; sym++) {
                 var f = HEAPU8[p++] | (HEAPU8[p++] << 8);
                 if (slot + f > 4096) return 0;
-                for (var i = 0; i < f; i++)
-                    lookup[bin * 4096 + slot++] = ((f - 1) << 20) | (i << 8) | sym;
+                if (f) {
+                    ranges[bin * 256 + sym] = (f << 12) | slot;
+                    lookup.fill(sym, bin * 4096 + slot, bin * 4096 + slot + f);
+                    slot += f;
+                }
             }
             if (slot !== 4096) return 0;
         }
@@ -51,8 +57,10 @@ mergeInto(LibraryManager.library, {
                         errors[now-6] + errors[older] + errors[above+6] + errors[older-3] + 2 * Math.abs(ge);
                     var group = c ? c * 2 - (ge === 0 ? 1 : 0) : 0;
                     var ctx = group * 10 + Math.min(9, 31 - Math.clz32(z+1));
-                    var word = lookup[ctx * 4096 + (state & 4095)];
-                    state = (state >>> 12) * ((word >>> 20) + 1) + ((word >>> 8) & 4095);
+                    var low = state & 4095;
+                    var word = lookup[ctx * 4096 + low];
+                    var range = ranges[ctx * 256 + word];
+                    state = (state >>> 12) * (range >>> 12) + low - (range & 4095);
                     while (state < 8388608) {
                         if (p >= end) return 0;
                         state = state * 256 + HEAPU8[p++];
