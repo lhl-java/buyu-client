@@ -182,25 +182,39 @@ namespace Buyu
 
 #if BUYU_PACKAGED_WEBGL
         [System.Runtime.InteropServices.DllImport("__Internal")]
-        private static extern int BuyuBootDecode(byte[] data, int size,
-            [System.Runtime.InteropServices.Out] byte[] rgb, int width, int height);
+        private static extern int BuyuBootDecode(IntPtr data, int size, IntPtr rgb, int width, int height);
 
-        private static Texture2D DecodeSplash(string path, byte[] data)
+        private static unsafe Texture2D DecodeSplash(string path, TextAsset startup)
         {
             const int width = 1920, height = 1080;
-            if (data.Length != 12 + width * height * 3 ||
-                BitConverter.ToInt32(data, 4) != width || BitConverter.ToInt32(data, 8) != height)
+            var data = startup.GetData<byte>();
+            if (data.Length < 12 || data[0] != 'B' || data[1] != 'R' || data[2] != 'G' || data[3] != '2')
+                return DecodePng(path, startup.bytes);
+            if ((data[4] | data[5] << 8 | data[6] << 16 | data[7] << 24) != width ||
+                (data[8] | data[9] << 8 | data[10] << 16 | data[11] << 24) != height)
                 throw new InvalidDataException("Invalid splash dimensions");
-            var rgb = new byte[width * height * 3];
-            if (BuyuBootDecode(data, data.Length, rgb, width, height) != 1)
-                throw new InvalidDataException("Invalid WebGL splash");
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false, false)
             {
                 name = path, hideFlags = HideFlags.DontSave,
                 filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
             };
-            tex.LoadRawTextureData(rgb);
-            tex.Apply(false, true);
+            try
+            {
+                // Borrow Unity storage for this synchronous call only. Apply discards
+                // the writable texture buffer and the caller unloads the TextAsset.
+                var rgb = tex.GetRawTextureData<byte>();
+                if (rgb.Length != width * height * 3 ||
+                    BuyuBootDecode((IntPtr)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(data),
+                        data.Length, (IntPtr)Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafePtr(rgb),
+                        width, height) != 1)
+                    throw new InvalidDataException("Invalid WebGL splash");
+                tex.Apply(false, true);
+            }
+            catch
+            {
+                UnityEngine.Object.Destroy(tex);
+                throw;
+            }
             OwnedTextures.Add(tex);
             Textures[path] = tex;
             return tex;
@@ -209,11 +223,6 @@ namespace Buyu
 
         private static Texture2D DecodePng(string path, byte[] png)
         {
-#if BUYU_PACKAGED_WEBGL
-            if (path == "assets/ui/ui-fidelity-v4/loading-shell-empty.png" &&
-                png.Length >= 12 && BitConverter.ToUInt32(png, 0) == 0x31475242) // BRG1
-                return DecodeSplash(path, png);
-#endif
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false, false)
             {
                 name = path, hideFlags = HideFlags.DontSave,
@@ -283,7 +292,14 @@ namespace Buyu
                 var startup = Resources.Load<TextAsset>("Buyu/Boot/" + Path.GetFileNameWithoutExtension(relativePath));
                 if (startup != null)
                 {
-                    try { return DecodePng(relativePath, startup.bytes); }
+                    try
+                    {
+#if BUYU_PACKAGED_WEBGL
+                        if (relativePath == "assets/ui/ui-fidelity-v4/loading-shell-empty.png")
+                            return DecodeSplash(relativePath, startup);
+#endif
+                        return DecodePng(relativePath, startup.bytes);
+                    }
                     finally { Resources.UnloadAsset(startup); }
                 }
             }
