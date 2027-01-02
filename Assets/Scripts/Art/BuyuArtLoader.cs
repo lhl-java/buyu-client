@@ -188,7 +188,7 @@ namespace Buyu
         {
             const int width = 1920, height = 1080;
             var data = startup.GetData<byte>();
-            if (data.Length < 12 || data[0] != 'B' || data[1] != 'R' || data[2] != 'G' || data[3] != '2')
+            if (data.Length < 12 || data[0] != 'B' || data[1] != 'R' || data[2] != 'G' || (data[3] != '2' && data[3] != '3'))
                 return DecodePng(path, startup.bytes);
             if ((data[4] | data[5] << 8 | data[6] << 16 | data[7] << 24) != width ||
                 (data[8] | data[9] << 8 | data[10] << 16 | data[11] << 24) != height)

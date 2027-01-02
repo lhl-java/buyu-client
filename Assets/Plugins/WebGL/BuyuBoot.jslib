@@ -11,13 +11,16 @@ mergeInto(LibraryManager.library, {
         box.style.setProperty("--buyu-width", portrait ? "9" : "16");
         box.style.setProperty("--buyu-height", portrait ? "16" : "9");
     },
-    // Decode BRG2 directly between two Unity-owned buffers. Only the 50
+    // Decode BRG2 and BRG3 directly between two Unity-owned buffers. Only the 50
     // lookup tables and three rows of prediction history are allocated here.
     BuyuBootDecode: function (src, size, dst, w, h) {
         var end = src + size, bytes = w * h * 3;
         if (w !== 1920 || h !== 1080 || size < 25616 || src < 0 || dst < 0 ||
             end > HEAPU8.length || dst + bytes > HEAPU8.length ||
             (src < dst + bytes && dst < end)) return 0;
+        var version = HEAPU8[src + 3];
+        if (HEAPU8[src] !== 66 || HEAPU8[src+1] !== 82 || HEAPU8[src+2] !== 71 ||
+            (version !== 50 && version !== 51)) return 0;
         // Slots repeat the same symbol range. Store the symbol in one byte
         // and keep its frequency and first slot only once per context.
         var lookup = new Uint8Array(50 * 4096);
@@ -51,8 +54,22 @@ mergeInto(LibraryManager.library, {
                 for (var c = 0; c < 3; c++, now++, above++, older++) {
                     var a = values[now-3], b = values[above], u = values[above-3];
                     var med = u >= Math.max(a,b) ? Math.min(a,b) : u <= Math.min(a,b) ? Math.max(a,b) : a + b - u;
-                    var pred = (5 * med + 10 * (a+b) - 5 * u +
-                        2 * (values[above+3] - b - values[now-6] - values[older]) + 8) >> 4;
+                    var pred;
+                    if (version === 50) {
+                        pred = (5 * med + 10 * (a+b) - 5 * u +
+                            2 * (values[above+3] - b - values[now-6] - values[older]) + 8) >> 4;
+                    } else {
+                        // Same three history rows. No per-pixel arrays or extra copies.
+                        var r = values[above+3], l = values[now-6], t = values[older];
+                        var ul = values[above-6], lu = values[older-3], ru = values[older+3];
+                        var rr = values[above+6], corner = values[older-6];
+                        var sum = c === 0
+                            ? 30*med + 61*a + 42*b - 65*u + 3*r - 30*l - 31*t + 24*ul + 35*lu + ru + 2*rr - 8*corner
+                            : c === 1
+                                ? 15*med + 69*a + 31*b - 48*u + 18*r - 23*l - 13*t + 7*ul + 14*lu - 9*ru + 3*corner - 6*ge
+                                : 16*med + 63*a + 30*b - 40*u + 17*r - 20*l - 15*t + 3*ul + 14*lu - 8*ru + rr + 3*corner - 11*ge;
+                        pred = (sum + 32) >> 6;
+                    }
                     var z = 3 * (errors[now-3] + errors[above]) + errors[above-3] + errors[above+3] +
                         errors[now-6] + errors[older] + errors[above+6] + errors[older-3] + 2 * Math.abs(ge);
                     var group = c ? c * 2 - (ge === 0 ? 1 : 0) : 0;
