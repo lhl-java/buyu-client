@@ -160,20 +160,37 @@ namespace BuyuClient.Editor
         /// Physically strips non-target theme assets & SpriteAtlas V2 bundles so each single-theme
         /// WebGL / Mini-Game first package stays strictly <= 4 MiB!
         /// </summary>
+        [Serializable]
+        private sealed class ThemeBuildConfigDto
+        {
+            public string default_theme = "dao_q";
+            public string orientation = "both";
+            public bool allow_runtime_theme_switch = true;
+        }
+
         public static void BuildFromCommandLine()
         {
-            string gameTheme = GetCliArg("-GameTheme", "dao_q").ToLowerInvariant();
-            string orientation = GetCliArg("-Orientation", "landscape").ToLowerInvariant();
-            string targetName = GetCliArg("-BuildTargetName", "WebGL").ToLowerInvariant();
-
-            ApplyThemeAndOrientationDefines(gameTheme, orientation);
-            BuyuOnlineSceneBuilder.CreateOrOpenMainScene();
-
-            // Prebuild SpriteAtlas V2 generation & physical stripping of non-target themes
-            BuyuSpriteAtlasPrebuildGenerator.GenerateThemeAtlasesForBuild(gameTheme, packPreview: true);
-
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             string repoRoot = Directory.GetParent(projectRoot).FullName;
+            var cfg = new ThemeBuildConfigDto();
+            string cfgPath = Path.Combine(repoRoot, "config", "theme_build_config.json");
+            if (File.Exists(cfgPath))
+            {
+                try { cfg = JsonUtility.FromJson<ThemeBuildConfigDto>(File.ReadAllText(cfgPath)) ?? cfg; }
+                catch { }
+            }
+
+            string cliTheme = GetCliArg("-DefaultTheme", GetCliArg("-GameTheme", ""));
+            string gameTheme = (!string.IsNullOrWhiteSpace(cliTheme) ? cliTheme : cfg.default_theme).ToLowerInvariant();
+            string cliOrient = GetCliArg("-Orientation", "");
+            string orientation = (!string.IsNullOrWhiteSpace(cliOrient) ? cliOrient : cfg.orientation).ToLowerInvariant();
+            string targetName = GetCliArg("-BuildTargetName", "WebGL").ToLowerInvariant();
+
+            ApplyThemeAndOrientationDefines(cfg.allow_runtime_theme_switch ? "all" : gameTheme, orientation);
+            BuyuOnlineSceneBuilder.CreateOrOpenMainScene();
+
+            // Pack only the configured priority default_theme's SpriteAtlas V2 into the initial package!
+            BuyuSpriteAtlasPrebuildGenerator.GenerateThemeAtlasesForBuild(gameTheme, packPreview: true);
 
             if (targetName == "win64" || targetName == "windows")
             {

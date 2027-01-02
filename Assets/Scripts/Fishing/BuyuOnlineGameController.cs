@@ -410,6 +410,8 @@ namespace BuyuClient.Fishing
                 cupId => EnterTournamentOnline(cupId),
                 () => _preferWsOnNative, v => _preferWsOnNative = v, SetStatus)
             {
+                CityGate = _cityGate,
+                GetCurrentSeaId = () => _inTable ? (int)_currentSea : CityPackageGate.Harbor,
                 RequestTheme = RequestTheme,
                 RequestOrientation = (next, apply) =>
                 {
@@ -4758,6 +4760,7 @@ namespace BuyuClient.Fishing
             _panels?.OpenSettlementPanel(sample, ShowLobby);
         }
         public void VisualAuditOpenThemeModal() => _panels?.OpenTableThemeSwitcherModal(1001UL);
+        public void VisualAuditOpenThemePackageSelectorModal() => _panels?.OpenThemePackageSelectorModal();
         public void VisualAuditOpenCloneVoteModal()
         {
             _activeRotationState = new FishingRotationState

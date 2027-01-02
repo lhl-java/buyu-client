@@ -89,10 +89,14 @@ namespace BuyuClient.Art
             string secondAtlas = preferIcons ? $"Atlas_UI_Common_{tKey}" : $"Atlas_Icons_{tKey}";
 
             var spr = QueryAtlas(firstAtlas, spriteKey) ?? QueryAtlas(secondAtlas, spriteKey);
-            if (spr == null && !string.Equals(tKey, "dao_q", StringComparison.Ordinal))
+            if (spr == null)
             {
-                // Shared gameplay icons (coin, jade, skills) fall back cleanly to dao_q shared icon atlas when present
-                spr = QueryAtlas("Atlas_Icons_dao_q", spriteKey);
+                // Shared gameplay icons fall back to the configured default-priority icon atlas (or dao_q in multi-theme Editor)
+                string defaultTheme = BuyuClient.Theme.CityPackageGate.Settings?.default_theme;
+                if (!string.IsNullOrEmpty(defaultTheme) && !string.Equals(tKey, defaultTheme, StringComparison.Ordinal))
+                    spr = QueryAtlas($"Atlas_Icons_{defaultTheme}", spriteKey);
+                if (spr == null && !string.Equals(tKey, "dao_q", StringComparison.Ordinal))
+                    spr = QueryAtlas("Atlas_Icons_dao_q", spriteKey);
             }
             if (spr != null)
             {

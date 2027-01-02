@@ -44,6 +44,8 @@ namespace BuyuClient.UI
         private readonly Action<string> _toast;
 
         public Func<GameplayRotationCatalogDto> GetRotationCatalog { get; set; }
+        public ICityPackageGate CityGate { get; set; }
+        public Func<int> GetCurrentSeaId { get; set; }
         public Action<ThemeId, Action> RequestTheme { get; set; }
         public Action<UiOrientation, Action> RequestOrientation { get; set; }
         public Func<string, Action, bool> RequestFeature { get; set; }
@@ -1542,7 +1544,7 @@ namespace BuyuClient.UI
                 return BuyuArtCatalog.V6ShopChoiceBox;
             if (itemId.Contains("weapon") || itemId.Contains("sword") || itemId.Contains("ruyi") || itemId.Contains("spear"))
                 return _catalog.HasAsset(BuyuArtCatalog.V6ShopWeaponSkinBox) ? BuyuArtCatalog.V6ShopWeaponSkinBox : fallbackIconId;
-            if (itemId.Contains("room") || itemId.Contains("banquet") || itemId.Contains("theme") || itemId.Contains("celebrat"))
+            if (itemId.Contains("room") || itemId.Contains("banquet") || itemId.Contains("theme") || itemId.Contains("celebrat") || itemId.Contains("dlc"))
                 return _catalog.HasAsset(BuyuArtCatalog.V6ShopThemeScroll) ? BuyuArtCatalog.V6ShopThemeScroll : fallbackIconId;
             if (itemId.Contains("bundle") && _catalog.HasAsset(BuyuArtCatalog.V6ShopBundleGift))
                 return BuyuArtCatalog.V6ShopBundleGift;
@@ -2084,6 +2086,92 @@ namespace BuyuClient.UI
                         }, e => _toast(e)));
                     }, 0.56f);
             }
+        }
+
+        public void OpenThemePackageSelectorModal()
+        {
+            OpenWindow("美术画风版本 · 按需拉取切换", true, out var body);
+            var tm = BuyuThemeManager.Instance;
+            var prof = _getProfile();
+            int sea = GetCurrentSeaId?.Invoke() ?? CityPackageGate.Harbor;
+            bool isPortrait = tm.ActiveOrientation == UiOrientation.Portrait;
+
+            string defaultName = BuyuThemeManager.ToThemeDisplayName(tm.DefaultPriorityTheme);
+            var hdr = BuyuUiToolkit.CreateText(body, "ThemePkgHdr", _catalog.PrimaryFont,
+                tm.IsSingleThemeLocked
+                    ? $"当前出包默认优先版本：【{defaultName}】（单版本锁定构建，其余版本未发布）"
+                    : $"当前出包默认优先版本：【{defaultName}】 · 非优先版本不打入首包，选择目标版本后按需拉取远端资源包即可热切换",
+                isPortrait ? 17 : 19, BuyuUiToolkit.DarkInk, TextAnchor.MiddleCenter);
+            hdr.rectTransform.anchorMin = new Vector2(0.04f, 0.84f);
+            hdr.rectTransform.anchorMax = new Vector2(0.96f, 0.97f);
+            hdr.rectTransform.offsetMin = hdr.rectTransform.offsetMax = Vector2.zero;
+
+            var versions = new (ThemeId id, string title, string styleDesc, string iconId)[]
+            {
+                (ThemeId.DaoQ, "道家Q版国风版 (dao_q)", "朱砂鎏金宣纸雕花 UI · 道家Q版护法灵宠 · 仙山龙宫海域", "icons/cannon-skin"),
+                (ThemeId.CocCartoon, "欧美奇幻卡通版 (coc_cartoon)", "暖木石砖黄铜立体 UI · 部落风原创大头Q版伴宠 · 明亮翡翠海湾", "icons/chest"),
+                (ThemeId.Native, "深海琉璃幻海版 (native)", "珍珠母贝珊瑚琉璃 UI · 晶莹海洋精灵伴宠 · 海底水晶珊瑚宫", "icons/shell"),
+            };
+
+            var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0f, 0.14f), new Vector2(1f, 0.82f), Vector2.zero, Vector2.zero, 12f);
+            foreach (var v in versions)
+            {
+                bool isCurrent = tm.ActiveTheme == v.id;
+                bool isBuildDefault = tm.DefaultPriorityTheme == v.id;
+                bool lockedOut = tm.IsSingleThemeLocked && !isCurrent;
+                bool readyLocally = isCurrent || CityGate == null || CityGate.IsThemeReadyLocally(v.id, sea);
+                long pendingBytes = readyLocally ? 0L : (CityGate?.EstimatePendingThemeBytes(v.id, sea) ?? -1L);
+
+                string pkgBadge = isBuildDefault ? "【出包默认优先包】" : "【远端按需资源包】";
+                string stateLine = isCurrent
+                    ? "状态：当前正在使用"
+                    : lockedOut
+                        ? "状态：当前渠道单包已锁定关闭其他版本"
+                        : readyLocally
+                            ? "状态：本地资源已就绪（点击 0 等待秒切）"
+                            : pendingBytes > 0
+                                ? $"状态：未占用首包 · 需按需拉取 {pendingBytes / 1048576f:F1} MiB 远端资源包"
+                                : "状态：未占用首包 · 点击按需拉取远端资源包并校验切换";
+
+                var row = BuyuUiToolkit.CreateListRow(list, _catalog, isPortrait ? 132f : 114f, isCurrent);
+                var icon = BuyuUiToolkit.CreateImage(row, "VerIc", _catalog.LoadSprite(v.iconId));
+                icon.preserveAspect = true;
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(isPortrait ? 52f : 64f, 0f);
+                icon.rectTransform.sizeDelta = new Vector2(64f, 64f);
+
+                var txt = BuyuUiToolkit.CreateText(row, "VerTxt", _catalog.PrimaryFont,
+                    $"{v.title}  {pkgBadge}\n{v.styleDesc}\n{stateLine}",
+                    isPortrait ? 17 : 19, BuyuUiToolkit.DarkInk);
+                txt.rectTransform.anchorMin = Vector2.zero;
+                txt.rectTransform.anchorMax = new Vector2(isPortrait ? 0.70f : 0.76f, 1f);
+                txt.rectTransform.offsetMin = new Vector2(isPortrait ? 96f : 116f, 6f);
+                txt.rectTransform.offsetMax = new Vector2(-8f, -6f);
+
+                string btnLabel = isCurrent ? "当前版本"
+                                : lockedOut ? "已锁定"
+                                : readyLocally ? "立即切换"
+                                : "拉取并切换";
+                ThemeId targetId = v.id;
+                BuyuUiToolkit.CreateRegisteredButton(row, _catalog,
+                    (isCurrent || lockedOut) ? "secondary" : "primary",
+                    btnLabel,
+                    new Vector2(isPortrait ? 0.85f : 0.88f, 0.5f), Vector2.zero, () =>
+                    {
+                        if (isCurrent) { _toast($"当前已是【{BuyuThemeManager.ToThemeDisplayName(targetId)}】"); return; }
+                        if (lockedOut) { _toast("当前构建包已配置锁定单版本"); return; }
+                        RequestTheme?.Invoke(targetId, () =>
+                        {
+                            if (prof != null)
+                                _host.StartCoroutine(_metaApi.UpdateTutorialAndPrefs(prof.player_id, "", 0, tm.ActiveThemeKey, "", _ => { }, _ => { }));
+                            _toast($"资源就绪，已切换至【{BuyuThemeManager.ToThemeDisplayName(targetId)}】");
+                            OpenThemePackageSelectorModal();
+                        });
+                    }, isPortrait ? 0.56f : 0.64f);
+            }
+
+            BuyuUiToolkit.CreateRegisteredButton(body, _catalog, "secondary", "返回设置",
+                new Vector2(0.5f, 0.06f), Vector2.zero, () => OpenSettingsPanel(false), 0.66f);
         }
 
         // ==================== Live 4-Player Shared Room Theme Switcher ====================
@@ -2960,23 +3048,14 @@ namespace BuyuClient.UI
             var tm = BuyuThemeManager.Instance;
             var list = BuyuUiToolkit.CreateScrollContainer(body, new Vector2(0.21f, 0.16f), new Vector2(1f, 0.98f), Vector2.zero, Vector2.zero, 10f);
 
-            // V6 Row 1: 1-Client 3-Theme Live Switcher (dao_q / coc_cartoon / native)
+            // V6 Row 1: Config-Driven 3-Theme Package Selector & On-Demand Switcher (dao_q / coc_cartoon / native)
             AddActionRow(list, "icons/cannon-skin",
                 $"美术画风：{BuyuThemeManager.ToThemeDisplayName(tm.ActiveTheme)}",
-                tm.IsSingleThemeLocked ? "单包锁定" : "一键换肤",
+                tm.IsSingleThemeLocked ? "单包锁定" : "选择版本",
                 () =>
                 {
-                    if (tm.IsSingleThemeLocked) { _toast("当前为单画风物理裁剪构建包"); return; }
-                    ThemeId next = tm.ActiveTheme == ThemeId.DaoQ ? ThemeId.CocCartoon
-                                 : tm.ActiveTheme == ThemeId.CocCartoon ? ThemeId.Native
-                                 : ThemeId.DaoQ;
-                    RequestTheme?.Invoke(next, () =>
-                    {
-                        if (prof != null)
-                            _host.StartCoroutine(_metaApi.UpdateTutorialAndPrefs(prof.player_id, "", 0, tm.ActiveThemeKey, "", _ => { }, _ => { }));
-                        _toast($"已切换为{BuyuThemeManager.ToThemeDisplayName(next)}");
-                        OpenSettingsPanel(false);
-                    });
+                    if (tm.IsSingleThemeLocked) { _toast("当前为单版本锁定构建包（allow_runtime_theme_switch=false）"); return; }
+                    OpenThemePackageSelectorModal();
                 });
 
             // V6 Row 2: Independent Landscape (1920x1080) / Portrait (1080x1920) UI Switcher

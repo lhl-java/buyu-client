@@ -83,6 +83,7 @@ namespace BuyuClient.Theme
     /// </summary>
     public interface IThemeAssetResolver
     {
+        ThemeId DefaultPriorityTheme { get; }
         ThemeId ActiveTheme { get; }
         UiOrientation ActiveOrientation { get; }
         string ActiveThemeKey { get; }
@@ -98,11 +99,21 @@ namespace BuyuClient.Theme
 
     public sealed class BuyuThemeManager : IThemeAssetResolver
     {
+        [Serializable]
+        private sealed class LocalThemeBuildConfig
+        {
+            public string default_theme = "dao_q";
+            public string orientation = "both";
+            public bool allow_runtime_theme_switch = true;
+        }
+
         private static BuyuThemeManager _instance;
         public static BuyuThemeManager Instance => _instance ??= new BuyuThemeManager();
 
         public event Action<ThemeId, UiOrientation> OnThemeOrOrientationChanged;
 
+        public ThemeId DefaultPriorityTheme { get; private set; } = ThemeId.DaoQ;
+        public string DefaultPriorityThemeKey => ToThemeKey(DefaultPriorityTheme);
         public ThemeId ActiveTheme { get; private set; }
         public UiOrientation ActiveOrientation { get; private set; }
 
@@ -130,16 +141,18 @@ namespace BuyuClient.Theme
         private BuyuThemeManager()
         {
 #if GAME_THEME_COC_CARTOON && !GAME_THEME_ALL
-            ActiveTheme = ThemeId.CocCartoon;
+            DefaultPriorityTheme = ActiveTheme = ThemeId.CocCartoon;
             _availableThemes.Add(ThemeId.CocCartoon);
 #elif GAME_THEME_NATIVE && !GAME_THEME_ALL
-            ActiveTheme = ThemeId.Native;
+            DefaultPriorityTheme = ActiveTheme = ThemeId.Native;
             _availableThemes.Add(ThemeId.Native);
 #elif GAME_THEME_DAO_Q && !GAME_THEME_ALL
-            ActiveTheme = ThemeId.DaoQ;
+            DefaultPriorityTheme = ActiveTheme = ThemeId.DaoQ;
             _availableThemes.Add(ThemeId.DaoQ);
 #else
-            ActiveTheme = LoadSavedTheme();
+            var localCfg = TryReadLocalBuildConfig();
+            DefaultPriorityTheme = ParseThemeKey(localCfg?.default_theme ?? "dao_q");
+            ActiveTheme = LoadSavedThemeForDefault(DefaultPriorityTheme);
             _availableThemes.Add(ThemeId.DaoQ);
             _availableThemes.Add(ThemeId.CocCartoon);
             _availableThemes.Add(ThemeId.Native);
@@ -156,16 +169,31 @@ namespace BuyuClient.Theme
             if (boot != null)
             {
                 _availableThemes.Clear();
-                ActiveTheme = ParseThemeKey(boot.default_theme);
+                DefaultPriorityTheme = ParseThemeKey(boot.default_theme);
+                ActiveTheme = DefaultPriorityTheme;
                 if (boot.allow_runtime_theme_switch)
                 {
                     _availableThemes.AddRange(new[] { ThemeId.DaoQ, ThemeId.CocCartoon, ThemeId.Native });
-                    if (PlayerPrefs.HasKey("buyu_active_theme")) ActiveTheme = LoadSavedTheme();
+                    ActiveTheme = LoadSavedThemeForDefault(DefaultPriorityTheme);
                 }
                 else _availableThemes.Add(ActiveTheme);
                 ActiveOrientation = boot.orientation == "both" ? LoadSavedOrientation() : ParseOrientation(boot.orientation);
             }
             BuildBuiltInThemeTables();
+        }
+
+        private static LocalThemeBuildConfig TryReadLocalBuildConfig()
+        {
+#if UNITY_EDITOR || UNITY_STANDALONE
+            try
+            {
+                string cfgPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../../config/theme_build_config.json"));
+                if (System.IO.File.Exists(cfgPath))
+                    return JsonUtility.FromJson<LocalThemeBuildConfig>(System.IO.File.ReadAllText(cfgPath));
+            }
+            catch { }
+#endif
+            return null;
         }
 
         public static string ToThemeKey(ThemeId id) => id switch
@@ -195,10 +223,16 @@ namespace BuyuClient.Theme
             _                        => UiOrientation.Landscape,
         };
 
-        private static ThemeId LoadSavedTheme()
+        private static ThemeId LoadSavedThemeForDefault(ThemeId buildDefault)
         {
-            try { return ParseThemeKey(PlayerPrefs.GetString("buyu_active_theme", "dao_q")); }
-            catch { return ThemeId.DaoQ; }
+            try
+            {
+                string scopedKey = "buyu_selected_theme_" + ToThemeKey(buildDefault);
+                if (PlayerPrefs.HasKey(scopedKey))
+                    return ParseThemeKey(PlayerPrefs.GetString(scopedKey, ToThemeKey(buildDefault)));
+                return buildDefault;
+            }
+            catch { return buildDefault; }
         }
 
         private static UiOrientation LoadSavedOrientation()
@@ -218,7 +252,13 @@ namespace BuyuClient.Theme
                 return;
             if (ActiveTheme == theme) return;
             ActiveTheme = theme;
-            try { PlayerPrefs.SetString("buyu_active_theme", ToThemeKey(theme)); } catch { }
+            try
+            {
+                string key = ToThemeKey(theme);
+                PlayerPrefs.SetString("buyu_active_theme", key);
+                PlayerPrefs.SetString("buyu_selected_theme_" + DefaultPriorityThemeKey, key);
+            }
+            catch { }
             OnThemeOrOrientationChanged?.Invoke(ActiveTheme, ActiveOrientation);
         }
 

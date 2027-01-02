@@ -92,7 +92,8 @@ namespace BuyuClient.Editor
             var createdAtlasPaths = new List<string>();
             foreach (string theme in targetThemes)
             {
-                StageThemeSpritesIntoAssetsFolder(db, pkg.resolvedPath, theme, out string iconsDir, out string uiCommonDir);
+                bool includeSharedCommon = theme == "dao_q" || targetThemes.Length == 1;
+                StageThemeSpritesIntoAssetsFolder(db, pkg.resolvedPath, theme, includeSharedCommon, out string iconsDir, out string uiCommonDir);
 
                 string iconsAtlasPath = $"{AtlasResourcesRoot}/Atlas_Icons_{theme}.spriteatlasv2";
                 string uiAtlasPath = $"{AtlasResourcesRoot}/Atlas_UI_Common_{theme}.spriteatlasv2";
@@ -144,6 +145,7 @@ namespace BuyuClient.Editor
             ArtDatabase db,
             string packageResolvedRoot,
             string theme,
+            bool includeSharedCommon,
             out string iconsFolder,
             out string uiCommonFolder)
         {
@@ -178,7 +180,7 @@ namespace BuyuClient.Editor
                     belongsToTheme = true;
                     isIconBucket = true;
                 }
-                else if (theme == "dao_q")
+                else if (includeSharedCommon)
                 {
                     if (asset.id.StartsWith("icons/", StringComparison.Ordinal) || asset.id.StartsWith("skills/", StringComparison.Ordinal))
                     {

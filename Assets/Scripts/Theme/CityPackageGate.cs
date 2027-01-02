@@ -17,6 +17,8 @@ namespace BuyuClient.Theme
     {
         bool Busy { get; }
         bool HasFeature(string feature);
+        bool IsThemeReadyLocally(ThemeId theme, int sea);
+        long EstimatePendingThemeBytes(ThemeId theme, int sea);
         IEnumerator EnsurePortrait(string file);
         IEnumerator EnsureOrientation(UiOrientation orientation, Action ready);
         IEnumerator EnsureFeature(string feature, Action ready);
@@ -51,6 +53,7 @@ namespace BuyuClient.Theme
         {
             public string theme, name, id, sha256, feature;
             public int sea;
+            public long size;
         }
         [Serializable] private sealed class Index { public City[] cities, features; }
         [Serializable] private sealed class Pack { public string id; public Block[] blocks; }
@@ -74,6 +77,7 @@ namespace BuyuClient.Theme
         private byte[] received;
         private string error;
         private bool cancel;
+        private bool actionConfirmed;
         private bool boot = true;
         public bool Busy { get; private set; }
 
@@ -208,6 +212,79 @@ namespace BuyuClient.Theme
         private readonly HashSet<string> activeFeatures = new(StringComparer.Ordinal);
         public bool HasFeature(string feature) => activeFeatures.Contains(feature);
 
+        private bool TryGetCachedPack(City city, out Pack pack)
+        {
+            pack = null;
+            if (city == null) return false;
+            if (packs.TryGetValue(city.id, out pack) && pack?.blocks != null) return true;
+            var file = CachePath(city.sha256);
+            if (!File.Exists(file)) return false;
+            try
+            {
+                byte[] raw = File.ReadAllBytes(file);
+                if (!Valid(raw, city.sha256)) return false;
+                var parsed = JsonUtility.FromJson<Pack>(Encoding.UTF8.GetString(raw));
+                if (parsed == null || parsed.id != city.id || parsed.blocks == null || parsed.blocks.Length == 0)
+                    return false;
+                packs[city.id] = pack = parsed;
+                return true;
+            }
+            catch { return false; }
+        }
+
+        private bool IsSingleCityReadyLocally(string key, int sea)
+        {
+            var city = Array.Find(index.cities, c => c.theme == key && c.sea == sea);
+            if (!TryGetCachedPack(city, out var pack)) return false;
+            bool portrait = BuyuThemeManager.Instance.ActiveOrientation == UiOrientation.Portrait;
+            foreach (var block in pack.blocks)
+            {
+                if (block.portraitOnly && !portrait) continue;
+                if (mounted.Contains(block.sha256)) continue;
+                var path = CachePath(block.sha256);
+                if (!File.Exists(path)) return false;
+                try { if (new FileInfo(path).Length != block.size) return false; }
+                catch { return false; }
+            }
+            return true;
+        }
+
+        public bool IsThemeReadyLocally(ThemeId theme, int sea)
+        {
+            if (Settings == null) return true;
+            if (theme == BuyuThemeManager.Instance.ActiveTheme && sea == Harbor && !boot) return true;
+            if (index?.cities == null) return false;
+            string key = BuyuThemeManager.ToThemeKey(theme);
+            if (!IsSingleCityReadyLocally(key, Harbor)) return false;
+            return sea == Harbor || IsSingleCityReadyLocally(key, sea);
+        }
+
+        public long EstimatePendingThemeBytes(ThemeId theme, int sea)
+        {
+            if (Settings == null) return 0L;
+            if (IsThemeReadyLocally(theme, sea)) return 0L;
+            if (index?.cities == null) return -1L;
+            string key = BuyuThemeManager.ToThemeKey(theme);
+            bool portrait = BuyuThemeManager.Instance.ActiveOrientation == UiOrientation.Portrait;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            long pending = 0L;
+            foreach (int targetSea in sea == Harbor ? new[] { Harbor } : new[] { Harbor, sea })
+            {
+                var city = Array.Find(index.cities, c => c.theme == key && c.sea == targetSea);
+                if (city == null || !TryGetCachedPack(city, out var pack)) return -1L;
+                foreach (var block in pack.blocks)
+                {
+                    if (block.portraitOnly && !portrait) continue;
+                    if (!seen.Add(block.sha256) || mounted.Contains(block.sha256)) continue;
+                    var path = CachePath(block.sha256);
+                    try { if (File.Exists(path) && new FileInfo(path).Length == block.size) continue; }
+                    catch { }
+                    pending += block.size;
+                }
+            }
+            return pending;
+        }
+
         public IEnumerator EnsurePortrait(string file)
         {
             if (string.IsNullOrEmpty(file)) throw new ArgumentException(nameof(file));
@@ -239,6 +316,7 @@ namespace BuyuClient.Theme
                 {
                     cancel = false;
                     error = null;
+                    actionConfirmed = false;
 #if UNITY_WEBGL && !UNITY_EDITOR
                     if (boot) yield return LoadWebAtlas();
 #endif
@@ -340,13 +418,25 @@ namespace BuyuClient.Theme
             // Auto-load only the signed single block for the player's own avatar.
             if (!boot && portrait == null)
             {
-                bool waiting = true;
-                BuyuUiToolkit.ShowConfirmDialog(root, art, city.name,
-                    $"需要下载 {total / mib:F1} MiB，校验通过后自动进入。",
-                    () => waiting = false, "立即下载并进入", () => cancel = true, "暂不进入");
-                while (waiting && !cancel) yield return null;
-                if (cancel) yield break;
-                dialog = BuyuUiToolkit.ShowConfirmDialog(root, art, city.name, "正在连接…",
+                bool isThemeSwitch = feature == null && orientation == null &&
+                                     !string.Equals(theme, BuyuThemeManager.Instance.ActiveThemeKey, StringComparison.Ordinal);
+                string dlgTitle = isThemeSwitch
+                    ? $"切换版本 · {BuyuThemeManager.ToThemeDisplayName(BuyuThemeManager.ParseThemeKey(theme))}"
+                    : city.name;
+                string dlgBody = isThemeSwitch
+                    ? $"该版本未打入当前默认首包，需按需拉取【{city.name}】主题资源包（{total / mib:F1} MiB），校验通过后立即切换。"
+                    : $"需要下载 {total / mib:F1} MiB，校验通过后自动进入。";
+                string okLabel = isThemeSwitch ? "拉取资源并切换" : "立即下载并进入";
+                string cancelLabel = isThemeSwitch ? "暂不切换" : "暂不进入";
+                if (!actionConfirmed)
+                {
+                    bool waiting = true;
+                    BuyuUiToolkit.ShowConfirmDialog(root, art, dlgTitle, dlgBody,
+                        () => { waiting = false; actionConfirmed = true; }, okLabel, () => cancel = true, cancelLabel);
+                    while (waiting && !cancel) yield return null;
+                    if (cancel) yield break;
+                }
+                dialog = BuyuUiToolkit.ShowConfirmDialog(root, art, dlgTitle, "正在连接…",
                     null, null, () => cancel = true, "取消下载");
                 status = Array.Find(dialog.GetComponentsInChildren<Text>(true), t => t.name == "Message");
                 if (status != null)
